@@ -1,0 +1,10 @@
+name: flashback_workspace
+description: Pub workspace root for Flashback Chats.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/flashback_core
+  - app

@@ -1,0 +1,12 @@
+name: flashback_core
+description: Pure-Dart parsing and stats for Flashback Chats. No Flutter, no dart:io, no web imports.
+publish_to: none
+version: 0.0.1
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dev_dependencies:
+  test: any

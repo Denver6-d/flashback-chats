@@ -1,0 +1,25 @@
+# --- Dart / Flutter (workspace root) ---
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+*.ipr
+*.iws
+.idea/
+.DS_Store
+*.log
+
+# --- PRIVACY: never commit chat exports or real data ---
+*.zip
+_chat.txt
+WhatsApp Chat*
+# JSON is ignored everywhere except synthetic test fixtures
+# and the web app manifest that Flutter needs to build.
+*.json
+!**/test/fixtures/**/*.json
+!app/web/manifest.json
