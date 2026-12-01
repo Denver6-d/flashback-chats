@@ -1,0 +1,3 @@
+# Fixtures are byte-exact copies of real WhatsApp/Instagram output formats.
+# Never convert line endings or encodings.
+packages/flashback_core/test/fixtures/** -text

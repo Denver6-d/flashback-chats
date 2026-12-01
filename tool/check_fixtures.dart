@@ -1,25 +1,18 @@
 // Fixture gate (docs/plan.md, section 10). Run from the repo root:
 //   dart run tool/check_fixtures.dart
 //
-// Every file under any test/fixtures/ directory must be smaller than 20 KB
-// and contain the ASCII marker SYNTHETIC. This keeps real chat exports out of
-// the repository.
+// For every file under any test/fixtures/ directory:
+//  - the file must be smaller than 20 KB;
+//  - the folder that holds it must contain a MANIFEST.md that includes the
+//    word SYNTHETIC and explains where the files come from.
+// Fixture files themselves are never required to carry a marker, because
+// verified fixtures must stay byte-exact.
 import 'dart:io';
 
 const maxBytes = 20 * 1024;
 const marker = 'SYNTHETIC';
+const manifestName = 'MANIFEST.md';
 const skipDirs = {'.git', '.dart_tool', 'build', 'node_modules', '.idea'};
-
-bool _contains(List<int> haystack, List<int> needle) {
-  outer:
-  for (var i = 0; i + needle.length <= haystack.length; i++) {
-    for (var j = 0; j < needle.length; j++) {
-      if (haystack[i + j] != needle[j]) continue outer;
-    }
-    return true;
-  }
-  return false;
-}
 
 Iterable<File> _walk(Directory dir) sync* {
   for (final e in dir.listSync(followLinks: false)) {
@@ -34,25 +27,33 @@ Iterable<File> _walk(Directory dir) sync* {
 
 void main() {
   final errors = <String>[];
-  final markerBytes = marker.codeUnits;
+  final manifestOk = <String, bool>{};
   var checked = 0;
 
   for (final f in _walk(Directory.current)) {
     final p = f.path.replaceAll('\\', '/');
     if (!p.contains('/test/fixtures/')) continue;
+    final name = p.substring(p.lastIndexOf('/') + 1);
+    if (name == manifestName || name == '.gitkeep') continue;
     checked++;
+
     final size = f.lengthSync();
     if (size >= maxBytes) {
       errors.add('$p: $size bytes (limit ${maxBytes - 1})');
-      continue;
     }
-    if (!_contains(f.readAsBytesSync(), markerBytes)) {
-      errors.add('$p: missing marker "$marker"');
+
+    final folder = p.substring(0, p.lastIndexOf('/'));
+    final ok = manifestOk.putIfAbsent(folder, () {
+      final m = File('$folder/$manifestName');
+      return m.existsSync() && m.readAsStringSync().contains(marker);
+    });
+    if (!ok) {
+      errors.add('$p: folder has no $manifestName containing "$marker"');
     }
   }
 
   if (errors.isEmpty) {
-    stdout.writeln('check_fixtures: OK ($checked file(s) checked)');
+    stdout.writeln('check_fixtures: OK ($checked fixture file(s) checked)');
   } else {
     stderr.writeln('check_fixtures: FAILED');
     errors.forEach(stderr.writeln);

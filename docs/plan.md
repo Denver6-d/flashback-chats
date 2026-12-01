@@ -7,19 +7,19 @@ Conventions used in this document:
 
 - **[TO VERIFY]** marks a fact taken from memory or third-party sources that must be confirmed before we rely on it.
 - **Q1, Q2, …** point to the DECISIONS table in section 14 (the former open questions, now decided).
-- Invisible characters are written as tokens: `⟦LRM⟧` = U+200E, `⟦RLM⟧` = U+200F, `⟦NNBSP⟧` = U+202F, `⟦LRE⟧` = U+202A, `⟦PDF⟧` = U+202C.
+- Invisible characters are written as tokens: `⟦LRM⟧` = U+200E, `⟦RLM⟧` = U+200F, `⟦NNBSP⟧` = U+202F, `⟦NBSP⟧` = U+00A0, `⟦LRE⟧` = U+202A, `⟦PDF⟧` = U+202C.
 - Every chat example below is invented. Names like Sara / Omar / سارة / عمر are placeholders.
 
 ---
 
 ## 1. Hard rules
 
-1. No real chat export is ever searched for, opened, read, printed or copied on the development machine, by a person or by a tool. Tests and examples use only small synthetic fixtures we invent.
+1. No real chat export is ever searched for, opened, read, printed or copied on the development machine, by a person or by a tool. Tests and examples use only synthetic fixtures: ones we invent, plus the approved, sanitized fixtures from a throwaway test conversation between the developer's own phones (each such folder has a `MANIFEST.md` marked SYNTHETIC).
 2. No analytics, no crash reporting, no network call that carries chat data. The app makes no network calls at all after its own static files load (web) and has no network permission (Android).
 3. Chat content lives in memory only, for the duration of one analysis. Nothing is written to disk except the exported card image the user explicitly asks for.
 4. One-to-one chats only. Groups, one-sided chats (only one person ever wrote) and non-Gregorian exports are detected and politely rejected.
 
-Because of rule 1, real-world format details are confirmed through a **verification checklist that you run by hand** (section 6.6): you look at a throwaway test chat on your own phones and report line *shapes*, never content.
+Because of rule 1, real-world format details are confirmed by hand on a throwaway test chat on your own phones. WhatsApp was verified on 1 Dec 2026: the results are in `docs/whatsapp-formats.md` and the fixtures in `packages/flashback_core/test/fixtures/whatsapp/`. These fixtures are byte-exact and must never be edited or "cleaned"; `.gitattributes` stops git from converting them.
 
 ---
 
@@ -29,7 +29,7 @@ Because of rule 1, real-world format details are confirmed through a **verificat
 |---|---|
 | Platforms | Flutter Android app, and the same Flutter code built as a website for iPhone users. No server. |
 | Names | "Flashback Chats" (English) / "فلاش باك" (Arabic). |
-| Sources | WhatsApp exported chat: a `.txt`, or the iOS `.zip` (only the chat text entry is read); on Android the export can also arrive directly from WhatsApp's share sheet. Instagram "Download your information" export (JSON). |
+| Sources | WhatsApp exported chat: the `.zip` that both Android and iPhone produce, or a bare `.txt` (only the chat text entry is read); on Android the export can also arrive directly from WhatsApp's share sheet. Instagram "Download your information" export (JSON). |
 | Scope | One chat, two people. |
 | Periods | Rolling 7 / 30 / 365 days ending on the last message in the export, or the whole chat; clamped to the chat's length. Card label «آخر أسبوع / آخر شهر / آخر سنة / كل المحادثة», never a calendar year. |
 | Setup | Names from the file or a nickname per side; he/she per side, always asked. |
@@ -42,8 +42,8 @@ Because of rule 1, real-world format details are confirmed through a **verificat
 
 User flow:
 
-1. Home: pick source (WhatsApp / Instagram), language toggle. On Android the user can also arrive here directly from WhatsApp's share sheet, which skips steps 2–3.
-2. Guide: how to export (WhatsApp steps; Instagram steps plus a button to Meta Accounts Center).
+1. Home: pick source, with **Instagram listed first, then WhatsApp**; language toggle. On Android the user can also arrive directly from WhatsApp's share sheet, which skips steps 2–3.
+2. Guide: how to export. Instagram: steps plus a button to Meta Accounts Center (7.5). WhatsApp: per-platform menu names, including the Android Arabic «نقل الدردشة», and what to do when the option is missing (6.7).
 3. Pick file(s).
 4. Inspect (background): detect format; reject groups, one-sided chats and non-Gregorian exports; list Instagram conversations.
 5. Instagram only: pick one conversation by name.
@@ -102,7 +102,8 @@ enum MessageKind {
   text, photo, sticker, video, gif, voice, audioFile, document,
   reel, postShare, otherShare, location, contact,
   mediaUnknown,   // WhatsApp "<Media omitted>" with no type information
-  call, deleted, system
+  call, deleted, system,
+  blank           // WhatsApp Android empty body: view-once photo or call (indistinguishable)
 }
 
 enum MediaTyping { full, partial, none } // how much media type info the export carried
@@ -205,7 +206,7 @@ Versions are not pinned here; at M0 we take the latest stable of each and commit
 |---|---|---|---|
 | File picking, Android | `file_picker` | Mature, multi-select, extension filter, uses the system picker so no storage permission. | It copies the picked file into the app cache [TO VERIFY for the version we pin]. Fine for WhatsApp files. For multi-GB Instagram zips this doubles storage and takes time: see the spike in 9.3. We delete the cache copy in a `finally` block and again at startup. |
 | File picking, web | Our own ~40-line `<input type="file" multiple>` wrapper using `package:web` | We need the browser's real `File` objects: they can be posted to a Web Worker with zero copy and read with `slice()`. Picker packages hide the `File` or load all bytes into memory. | `accept=".zip,.txt"`. |
-| Receiving a shared export, Android (decided, Q3; on the cut list) | Small Kotlin intent handler, or `receive_sharing_intent` | Lets the user do "WhatsApp → Export chat → Flashback" with no file manager step. | Only the `.txt` URI is ever opened. |
+| Receiving a shared export, Android (decided, Q3; on the cut list) | Small Kotlin intent handler, or `receive_sharing_intent` | Lets the user do "WhatsApp → Export chat → Flashback" with no file manager step. | WhatsApp shares a zip (verified); only its chat text entry is read. |
 | Zip | `archive` (pure Dart) for inflate; our own small zip *index* reader on top of `ByteSource` | `archive` works on VM, web, and inside a worker. Our index reader (end-of-central-directory, zip64 records, central directory; about 200 lines) gives async random access on both platforms, so the whole zip is never loaded. | Entries we read are small text files. Possible later optimisation: the browser's native `DecompressionStream('deflate-raw')`. |
 | Card → image | Flutter built-in `RepaintBoundary.toImage` + `toByteData(png)` | No package needed; works with CanvasKit on web and on Android. | |
 | Share, Android + web | `share_plus` | Android: system share sheet (Instagram Stories, WhatsApp Status, etc.). Web: `navigator.share({files})`, which iOS Safari supports, with a download fallback. | Web requires the tap to still be "active", so the PNG is pre-rendered when the intro animation ends. In-app browsers that cannot share files get a "save image" fallback. |
@@ -221,116 +222,112 @@ Deliberately not used: any HTTP client, Firebase, Sentry, analytics SDKs, `googl
 
 ## 6. WhatsApp parser
 
-### 6.1 What the user hands us
+Source of truth for formats: [`docs/whatsapp-formats.md`](whatsapp-formats.md), verified on real phones on 1 Dec 2026. It covers Android Arabic and English, with and without media, and iPhone Arabic without media. The five byte-exact fixtures in `packages/flashback_core/test/fixtures/whatsapp/` come from that throwaway test conversation, with names and coordinates sanitized (see its `MANIFEST.md`). Everything that is still unverified is listed in 6.8 and marked [TO VERIFY] below.
 
-| Platform | Without media | With media |
+### 6.1 What the user hands us (verified)
+
+| | Without media | With media |
 |---|---|---|
-| Android | A single `.txt` (named like `WhatsApp Chat with <name>.txt`), sent through the share sheet. | The `.txt` plus each media file as separate share attachments [TO VERIFY whether current versions zip them]. |
-| iOS | A `.zip` containing `_chat.txt`. | A `.zip` containing `_chat.txt` plus media files. |
+| Android (Arabic and English) | **A `.zip`**: the chat `.txt` plus any shared contact cards (`.vcf`). Not a bare `.txt`. | A `.zip`: the chat `.txt` plus media files and `.vcf` files. |
+| iPhone | A `.zip` named `WhatsApp Chat - <name>.zip` containing `_chat.txt`. | Expected to be the same zip plus media [TO VERIFY]. |
 
-Consequence: iPhone users on the website will almost always have a **zip**, not a bare `.txt`. Decided (Q2): we accept both a bare `.txt` and a zip containing the chat text (`_chat.txt`, or a single `.txt` entry). From a zip we read only that text entry; media entries are never inflated. On Android the app also receives the export directly from WhatsApp's share sheet (Q3) and opens only the `.txt` URI, even when media files are shared alongside it.
+Finding the chat text entry inside the zip, in this order:
+
+1. `_chat.txt` (iPhone);
+2. `WhatsApp Chat with <name>.txt` (Android, English);
+3. `⟦RLM⟧دردشة في واتساب مع <name>.txt` (Android, Arabic; the file name itself starts with RLM);
+4. otherwise, the only `.txt` entry in the zip.
+
+If several entries qualify and none matches rules 1–3, the app shows a friendly error. Every other entry (media, `.vcf`) is ignored and never inflated or read.
+
+Decided (Q2, updated by the verification): the app accepts a zip on **both** platforms, and still accepts a bare `.txt` for users who unzip it themselves. On Android the share-target (Q3) receives the same zip from WhatsApp's share sheet.
+
+Encoding (verified in all five fixtures): UTF-8, no BOM, LF line endings. The parser still tolerates a BOM and CRLF.
 
 Export size limits reported by third-party guides: about 40,000 most recent messages without media and about 10,000 with media, truncated silently [TO VERIFY; no first-party page found]. If true, "whole chat" may not be the whole chat. We always show the real covered date range, and we warn when a chat starts abruptly at a suspiciously round message count.
 
-### 6.2 Line shapes
+### 6.2 Header lines (verified)
 
-Android, English (US), 12-hour. Newer versions put `⟦NNBSP⟧` before AM/PM:
+| Variant | Example | Notes |
+|---|---|---|
+| Android, Arabic | `١⟦RLM⟧/١٢⟦RLM⟧/٢٠٢٦، ٩:٠٠ م - Omar: هلا` | **Day first**, 4-digit year, Arabic-Indic digits, RLM after day and after month, Arabic comma `،`, 12-hour with `ص`/`م`, no seconds, ` - ` separator. |
+| Android, English | `12/1/26, 9:00⟦NNBSP⟧pm - Omar: هلا` | **Month first**, 2-digit year, ASCII digits, lowercase `am`/`pm` after NNBSP, no seconds. |
+| iPhone, Arabic | `[⟦RLM⟧12/1/26، 9:00:19⟦NBSP⟧م] عمر🥷🏻💞.: هلا` | **Month first**, 2-digit year, **Western digits although the language is Arabic**, RLM right after `[`, Arabic comma, seconds, NBSP before `م`. |
+| iPhone, Arabic, non-text body | `⟦RLM⟧[⟦RLM⟧12/1/26، 9:01:08⟦NBSP⟧م] عمر🥷🏻💞.: ⟦RLM⟧لم يتم إدراج الصورة` | Extra RLM at the very start of the line **and** at the start of the body. |
+| iPhone, English | expected `[12/1/26, 9:00:19 PM] Name: text` [TO VERIFY] | — |
+| 24-hour clocks, Arabic-Indic digits on iPhone | [TO VERIFY] | The parser supports both anyway. |
 
-```
-1/5/24, 9:07 PM - Messages and calls are end-to-end encrypted. Tap to learn more.
-1/5/24, 9:07 PM - Sara: hi lol
-1/5/24, 9:08 PM - Omar: first line
-second line of the same message
-1/5/24, 9:09 PM - Sara: <Media omitted>
-```
+**Date order depends on WhatsApp's language, not on the phone.** The same Android phone wrote D/M/YYYY in Arabic and M/D/YY in English. Date order is therefore always inferred from the file (6.3 step 4), never assumed from the platform or language.
 
-Android, English (UK), 24-hour:
+System line at the top of the chat:
 
-```
-05/01/2024, 21:07 - Sara: hi
-```
+- Android, no sender: `<date> - ⟦RLM⟧الرسائل والمكالمات مشفرة تمامًا بين الطرفين. …` / `<date> - Messages and calls are end-to-end encrypted. …`
+- iPhone, with a sender name: `[<date>] Name: ⟦RLM⟧الرسائل والمكالمات مشفرة تمامًا بين الطرفين. …`
 
-Android, Arabic locale with Arabic-Indic digits [TO VERIFY exact marks and separators]:
-
-```
-٥⟦RLM⟧/١⟦RLM⟧/٢٠٢٤، ٩:٠٧ م - سارة: ههههه
-٥⟦RLM⟧/١⟦RLM⟧/٢٠٢٤، ٩:٠٨ م - عمر: <تم استبعاد الوسائط>
-```
-
-iOS, 24-hour, with seconds and square brackets. Lines whose body is not typed text start with `⟦LRM⟧`:
-
-```
-[05/01/2024, 21:07:15] Sara: hi
-⟦LRM⟧[05/01/2024, 21:08:02] Omar: ⟦LRM⟧<attached: 00000012-PHOTO-2024-01-05-21-08-02.jpg>
-⟦LRM⟧[05/01/2024, 21:09:40] Sara: ⟦LRM⟧sticker omitted
-```
-
-iOS, English (US), 12-hour:
-
-```
-[1/5/24, 9:07:15 PM] Sara: hi
-```
-
-Unsaved contact (fake number), wrapped in direction marks:
-
-```
-1/5/24, 9:07 PM - ⟦LRE⟧+000 00 000 0000⟦PDF⟧: hello
-```
+An unsaved contact, whose sender is a phone number, has not been seen in a verified export yet; it is treated like any other name [TO VERIFY].
 
 ### 6.3 Parsing algorithm
 
-1. **Decode** as UTF-8 in chunks (64–256 KB), strip the BOM, split on `\n`, drop trailing `\r`.
-2. **Normalise the header region only** (the part before the sender): remove `⟦LRM⟧ ⟦RLM⟧` and U+202A–U+202E, U+2066–U+2069, U+FEFF; turn `⟦NNBSP⟧` and U+00A0 into a space; map Arabic-Indic (U+0660–0669) and Persian (U+06F0–06F9) digits to ASCII; map `،` to `,`. Message bodies are left untouched.
-3. **Sniff** the first ~200 header-looking lines to fix one format for the file: Android dash style or iOS bracket style, separators, 2- or 4-digit year, seconds present or not, 12/24-hour, and the AM/PM tokens (`AM PM am pm a.m. p.m. ص م`).
+1. **Decode** as UTF-8 in chunks (64–256 KB), strip a BOM if present, split on `\n`, and drop a trailing `\r`. Do **not** trim lines otherwise: trailing spaces and empty continuation lines are real data.
+2. **Normalise the header region only** (the part before the sender): remove RLM/LRM, U+202A–U+202E, U+2066–U+2069 and U+FEFF; turn NNBSP and NBSP into a space; map Arabic-Indic (U+0660–0669) and Persian (U+06F0–06F9) digits to ASCII; map `،` to `,`. Sender names and bodies are left untouched.
+3. **Sniff** the first ~200 header-looking lines to fix one format for the file: Android dash style or iPhone bracket style, 2- or 4-digit year, seconds present or not, 12/24-hour, and the AM/PM tokens (`am pm AM PM a.m. p.m. ص م`).
 4. **Date order** (day/month ambiguity), in this order:
    1. A 4-digit first component means year-month-day.
    2. Any first component above 12 means day-first; any second component above 12 means month-first.
    3. Otherwise score each reading over the whole file: fewer backwards jumps wins, then the smaller total time span wins (the wrong reading makes consecutive days look like monthly jumps).
-   4. If still tied, ask the user one question ("Is the first message on 5 January or 1 May?").
-5. **Header match** with one tolerant pattern per style, then field validation (month 1–12, hour range, and so on):
-   - Android: `date[,] time[ AM/PM] - rest`
-   - iOS: `[date[,] time[:ss][ AM/PM]] rest`
-   Patterns avoid look-behind so they run on older Safari.
-6. **Sender split**: `rest` is split at the first `": "`. No `": "` means a system line (Android). Once both senders are known, a split that yields a known sender is preferred, which protects names containing `": "`.
-7. **Continuation lines**: any line that fails the header match is appended to the previous message with `\n`.
+   4. If still tied (for example a chat that lies entirely within days 1–12 of one month), ask the user one question ("Is the first message on 5 January or 1 May?"). The answer is pre-selected from the verified formats: Android with Arabic-Indic digits and a 4-digit year → day-first; Android English and iPhone → month-first. These defaults come from one test device each, and region settings may change them.
+5. **Header match**, one tolerant pattern per style, then field validation (month 1–12, hour range, and so on). Patterns avoid look-behind.
+   - Android: `date, time[ am/pm|ص|م] - rest`
+   - iPhone: `[optional RLM][date, time:ss[ AM/PM|ص|م]] rest`
+6. **Sender split**: `rest` is split at the **first** `": "`. The sender is kept exactly as written; it is never trimmed or normalised during the split. iPhone saved-contact names can contain emoji, trailing periods and invisible combining marks at the start (`ًسارة💞.` starts with U+064B). No `": "` means a system line (Android). Once two senders are known, a split that yields a known sender is preferred, which protects names that contain `": "`.
+7. **Continuation lines**: any line that fails the header match, **including an empty line**, is appended to the previous message with `\n`. This covers multi-line messages, Android captions, and the empty line after an Android live location.
 8. **Fake headers inside messages** (someone pasted a chat log): a header candidate is demoted to a continuation line if its timestamp jumps backwards by more than a day relative to the previous message, or if its sender is unknown while two senders are already established and the "third" sender never appears with consistent timestamps.
 9. **Classify the body** (6.4) and write one row into the `MessageTable`.
 
-### 6.4 Body classification
+### 6.4 Body classification (verified tokens)
 
-Matched on the body with direction marks stripped, case-insensitive. Filename patterns are language-independent, which makes them the most reliable signal:
+**Rule: exact tokens per locale, never a loose keyword search** (see the sticker trap below). Matching runs on the body after removing one leading RLM/LRM; Latin tokens are case-insensitive. All tokens live in one table, `wa_locale_tokens.dart`, with one entry per platform and language.
 
-| Signal | Kind |
-|---|---|
-| `IMG-<8 digits>-WA<digits>.<ext>` (Android) / `<8 digits>-PHOTO-<date-time>.<ext>` (iOS) | photo |
-| `STK-…webp` / `…-STICKER-…` | sticker |
-| `PTT-…opus` (Android voice note) | voice |
-| `AUD-…` (Android audio file) | audioFile |
-| `…-AUDIO-…` (iOS: voice notes and audio files look alike [TO VERIFY]) | voice |
-| `VID-…` / `…-VIDEO-…` | video |
-| `…-GIF-…` (iOS); Android GIFs appear as `VID-…mp4` [TO VERIFY] | gif / video |
-| `DOC-…`, any other `(file attached)` or `<attached: …>` | document |
-| iOS typed placeholders: `image omitted`, `sticker omitted`, `audio omitted`, `video omitted`, `GIF omitted`, `document omitted`, `Contact card omitted` | the matching kind |
-| Android `<Media omitted>` and localized equivalents | mediaUnknown |
-| `location: https://maps.google.com/…` / `Location: …` | location |
-| `….vcf (file attached)` | contact |
-| "This message was deleted" / "You deleted this message" and localized equivalents | deleted |
-| Missed/answered call lines | call |
-| Trailing `<This message was edited>` | stripped; the message stays `text` |
-| Android `null` body (reported for view-once media) [TO VERIFY] | mediaUnknown |
-| Anything else | text |
+| Meaning | Android Arabic | Android English | iPhone Arabic | Kind |
+|---|---|---|---|---|
+| Any media, export without media | `<تم استبعاد الوسائط>` | `<Media omitted>` | typed, see below | mediaUnknown |
+| Photo | `IMG-YYYYMMDD-WA####.jpg (الملف مرفق)` | `IMG-….jpg (file attached)` | `لم يتم إدراج الصورة` | photo |
+| Sticker | `STK-….webp (الملف مرفق)` | `STK-….webp (file attached)` | `تم حذف الملصقات` ⚠ | sticker |
+| Voice note | `PTT-….opus (الملف مرفق)` | `PTT-….opus (file attached)` | `لم يتم إدراج المقاطع الصوتية` | voice |
+| Video | `VID-….mp4 (الملف مرفق)` | `VID-….mp4 (file attached)` | `لم يتم إدراج الفيديوهات` | video |
+| GIF | `VID-….mp4`, indistinguishable from video | same | `لم يتم إدراج صورة GIF` | video on Android, gif on iPhone |
+| Document | `DOC-… (الملف مرفق)` | `DOC-… (file attached)` | `<original file name> ⟦RLM⟧لم يتم إدراج المستند` | document |
+| Contact card | `<name>.vcf (الملف مرفق)`, also present **without** media | `<name>.vcf (file attached)` | `لم يتم إدراج بطاقة جهة اتصال` | contact |
+| Location | `الموقع: https://maps.google.com/?q=…` | `location: https://maps.google.com/?q=…` | `موقع: https://maps.google.com/?q=…` | location |
+| Live location | `تمت مشاركة الموقع المباشر` plus an empty continuation line | `live location shared` plus an empty line | a normal `موقع: https://…` line | location |
+| Deleted by me | `لقد حذفت أنت هذه الرسالة` | `You deleted this message` | not observed | deleted |
+| Deleted, seen by the other person | [TO VERIFY] | [TO VERIFY] | `تم حذف هذه الرسالة.` (with a final period) | deleted |
+| Edited | suffix ` <تم تعديل هذه الرسالة>` | suffix ` <This message was edited>` | suffix ` ⟦RLM⟧<تم تعديل هذه الرسالة>` | suffix stripped; the rest is classified normally |
+| Calls | **empty body** | **empty body** | `مكالمة صوتية, ⟦RLM⟧لم يتم الرد` / `مكالمة صوتية تم إسكاتها, ⟦RLM⟧وضع التركيز` / `مكالمة صوتية, ⟦RLM⟧15 ثانية` (ASCII comma) | blank on Android; call on iPhone |
+| View-once photo | **empty body** | **empty body** | `لم يتم إدراج الصورة`, same as a normal photo | blank on Android; photo on iPhone |
+| Anything else | | | | text |
 
-All localized strings (English and Arabic) live in one table, `wa_locale_tokens.dart`, and every Arabic entry is [TO VERIFY] until confirmed through the checklist in 6.6.
+Notes:
 
-System lines to drop. On Android they have no sender. On iOS they carry the contact's name as sender and an `⟦LRM⟧`-prefixed body [TO VERIFY]:
+- Android Arabic body tokens start with RLM, which is removed before matching.
+- File-name tokens (`IMG-`, `STK-`, `PTT-`, `VID-`, `DOC-`) are language-independent. A file sent as a document keeps `DOC-` even when it is an image, so it counts as a document.
+- Dates inside media file names are **not** message dates (a photo taken 28 Nov and sent 1 Dec is `IMG-20261128-…`). The same file name can appear twice, and `WA####` counters repeat across types. Always use the header timestamp, and never de-duplicate by file name.
+- iPhone call lines have the form `<call type>, <status>`. The call type is matched exactly at the start of the body. Video calls and English call lines (`Voice call…`) are [TO VERIFY].
+- [TO VERIFY]: Android `AUD-` audio files (planned kind audioFile), whether iPhone separates voice notes from other audio, and iPhone with-media lines (`<attached: …>`).
 
-```
-1/5/24, 9:07 PM - Messages and calls are end-to-end encrypted. Tap to learn more.
-1/5/24, 9:30 PM - Your security code with Sara changed. Tap to learn more.
-[05/01/2024, 21:07:15] Sara: ⟦LRM⟧Messages and calls are end-to-end encrypted. …
-```
+⚠ **Sticker trap**: the iPhone Arabic sticker placeholder `تم حذف الملصقات` literally says "stickers deleted". A deleted-message detector that looked for «حذف» would mark every sticker as deleted. Exact-token matching prevents this, and a fixture test pins it.
 
-Rule for iOS: a body that starts with `⟦LRM⟧` and is not an attachment or an "omitted" placeholder is treated as system.
+**Empty bodies** (kind `blank`): on Android a sender line with nothing after `": "` is a view-once photo or a call, and the two cannot be told apart. These rows are excluded from every count (section 8). On iPhone an album starts with an empty-body line before one placeholder line per item; that line is also `blank`. Albums on Android are [TO VERIFY].
+
+**Captions** (stored on the message; the message keeps its media kind):
+
+- Android with media: the caption is on the next line(s) after the attachment line, so it arrives as continuation lines.
+- Android without media: the caption is lost.
+- iPhone: the caption comes **before** the placeholder on the same line, as in `فديتني تركي ⟦RLM⟧لم يتم إدراج الصورة`. The text before `⟦RLM⟧` + token is the caption.
+- Exception: iPhone document lines put the **original file name** in that position (`gymbro-1.png ⟦RLM⟧لم يتم إدراج المستند`). For documents that text is a file name, not a caption, and it is not searched.
+- Captions are searched for laughs and the custom word (section 8).
+
+**System lines**: on Android, a line without a sender in any language. On iPhone, a line with a sender whose body starts with RLM and matches no known token, such as the encryption notice. Such lines are dropped and counted in diagnostics as masked shapes. Other iPhone system wordings (security-code changes and so on) are [TO VERIFY].
 
 ### 6.5 Other edge cases
 
@@ -338,57 +335,78 @@ Rule for iOS: a body that starts with `⟦LRM⟧` and is not an attachment or an
 |---|---|
 | Group chat | Three or more consistent senders, or group system lines (created group, added, left, changed the group name). Polite rejection screen. A group where only two people ever spoke and no group system line survived cannot be told apart; accepted. |
 | Only one sender (other side never wrote, or "Message yourself") | Rejected politely: "this chat needs two people" (Q14). |
+| Names (verified) | Android shows the exporting user under their WhatsApp profile name and the other person under the saved contact name. iPhone shows saved contact names, which may contain emoji, trailing periods and leading combining marks. Names are kept byte-exact for matching and shown inside Unicode isolates; the setup screen always offers a nickname instead. |
 | Non-Gregorian calendar on the phone (Hijri years 14xx, Buddhist 25xx) | Detected by year range [TO VERIFY that WhatsApp exports follow the device calendar]. Rejected politely (Q12) with instructions: switch the phone's calendar to Gregorian, export again, and pick the new file. |
 | Out-of-order timestamps (clock changes) | File order is kept; negative gaps are clamped to zero. |
 | Empty file, non-WhatsApp `.txt` | Sniffer finds fewer than N valid headers → "this does not look like a WhatsApp export". |
-| Windows line endings, BOM, trailing blank lines | Normalised in step 1. |
+| Windows line endings, BOM | Not seen in verified exports; tolerated anyway (6.3 step 1). |
 | Unknown lines | Counted, never shown. A developer-only diagnostic can print *masked shapes* (letters → `a`, digits → `9`) so a format problem can be reported without exposing content. |
 
-### 6.6 KNOWN RISK — media types in WhatsApp exports (decided: option C)
+### 6.6 KNOWN RISK — media types in WhatsApp exports (decided: option C, now verified)
 
-What each platform writes, to the best of current knowledge:
+What each platform writes (verified unless marked):
 
 | | Without media | With media |
 |---|---|---|
-| **Android, English** | One generic line for photos, stickers, videos, GIFs and voice notes: `<Media omitted>`. Documents probably too [TO VERIFY]. No type information at all. | `IMG-20240105-WA0007.jpg (file attached)`, `STK-20240105-WA0003.webp (file attached)`, `PTT-20240105-WA0011.opus (file attached)`, `AUD-…`, `VID-…`, `DOC-…`. A caption follows on the next line. Media no longer on the phone, or older than the attachment cap, still appear as `<Media omitted>`. |
-| **Android, Arabic** | Expected `<تم استبعاد الوسائط>` [TO VERIFY exact wording]. | Same filenames; suffix expected `(الملف مرفق)` [TO VERIFY]. |
-| **iOS, English** | Typed placeholders, each prefixed with `⟦LRM⟧`: `image omitted`, `sticker omitted`, `audio omitted`, `video omitted`, `GIF omitted`, `document omitted`. Type information survives. Voice notes and other audio share `audio omitted`. | `⟦LRM⟧<attached: 00000012-PHOTO-2024-01-05-21-08-02.jpg>`, and likewise `-STICKER-`, `-AUDIO-`, `-VIDEO-`, `-GIF-`. |
-| **iOS, Arabic** | Typed placeholders in Arabic, exact wording unknown [TO VERIFY]. | The word "attached" is localized [TO VERIFY]; the filename tokens (`PHOTO`, `STICKER`, `AUDIO`, …) are expected to stay in English [TO VERIFY]. |
+| **Android, Arabic and English** | One generic token for every media type: `<تم استبعاد الوسائط>` / `<Media omitted>`. No type information. Contact cards still appear as `.vcf` lines. | Typed by file name: `IMG-`, `STK-`, `PTT-`, `VID-` (GIFs too), `DOC-`. View-once photos and calls are empty bodies. Whether media missing from the phone still shows the generic token is [TO VERIFY]. |
+| **iPhone, Arabic** | Typed placeholders for each kind (6.4). Type information survives. | [TO VERIFY] |
+| **iPhone, English** | [TO VERIFY] | [TO VERIFY] |
 
 What this means:
 
 - iPhone exports keep enough information for "voice messages" and "photos + stickers" even without media.
 - Android exports without media do not. That is the default export most Android users will make, and Android is our native app.
-- Android exports with media keep type information only for media that was actually attached, so old messages can still be untyped (`MediaTyping.partial`).
+- Android exports with media are typed, except that GIFs count as videos.
 
 Options:
 
 | | Option | For | Against |
 |---|---|---|---|
-| A | Ask Android users to export **with media**; we read only the `.txt` and never open a media file. | Exact voice and photo+sticker counts where media is attached. | Export is slow and large for long chats. Without a share-target (Q3) the user must first save dozens or thousands of files somewhere. Old media may still be untyped. Users may feel uneasy handing photos to the app even though we do not read them. Possible 10,000-message cap. |
-| B | **Merge**: on WhatsApp the pink tile becomes "media shared" (everything together) and the voice tile is replaced by a stat that needs no media types (candidates: most active day, longest message, late-night messages, emoji count, links shared). | Works for every export. Simple guide ("Export chat → Without media"). | WhatsApp card differs from the decided design; no voice stat on WhatsApp. |
-| C | **Adaptive**: the card follows what the file contains. Typed export (iOS, or Android with media) → the decided tiles. Untyped export → option B's tiles, plus an optional hint on how to re-export with media. | Best result each file allows. | Two card variants to design and test; two Android users can get different cards. |
+| A | Ask Android users to export **with media**; we read only the `.txt` and never open a media file. | Exact voice and photo+sticker counts where media is attached. | Export is slow and large for long chats. Old media may still be untyped. Users may feel uneasy handing photos to the app even though we do not read them. Possible 10,000-message cap. |
+| B | **Merge**: on WhatsApp the pink tile becomes "media shared" (everything together) and the voice tile is replaced by a stat that needs no media types. | Works for every export. Simple guide ("Export chat → Without media"). | WhatsApp card differs from the decided design; no voice stat on WhatsApp. |
+| C | **Adaptive**: the card follows what the file contains. Typed export (iPhone, or Android with media) → the decided tiles. Untyped export → option B's tiles. | Best result each file allows. | Two card variants to design and test; two Android users can get different cards. |
 | D | Keep the decided tiles and show "—" for stats the file cannot support. | Least work. | Looks broken on the most common Android export. |
 | E | Guess types from context. | — | Not reliable; rejected. |
 
 **Decision (Q1): option C, adaptive card.** It applies to WhatsApp only; Instagram always uses its own card.
 
-- *Media messages* = countable messages in the window of kind photo, sticker, video, gif, voice, audioFile, document or mediaUnknown. Location and contact are not media.
+- *Media messages* = countable messages in the window of kind photo, sticker, video, gif, voice, audioFile, document or mediaUnknown. Location and contact are not media. `blank` rows are not countable, so they are not media either.
 - *Typed ratio* = (media messages − mediaUnknown) / media messages.
-- Typed ratio ≥ 90 % → **typed card**, the decided design: pink tile = photos + stickers, small tile = voice messages. This happens with iOS exports and with Android exports made with media.
+- Typed ratio ≥ 90 % → **typed card**, the decided design: pink tile = photos + stickers, small tile = voice messages. This happens with iPhone exports and with Android exports made with media.
 - Typed ratio < 90 % → **untyped card**:
   - The pink tile becomes **"media shared"**: all media messages, including mediaUnknown, with per-person split. Its sheet shows a one-line note that this export does not separate photos, stickers, videos and voice notes.
   - The voice tile is replaced by **"most active day"** (definition in section 8).
 - No media messages in the window → typed card. Its zeros are truthful.
 - The variant is decided per window (`card_variant.dart`), so changing the period can change the card. The parser still reports `MediaTyping` (full / partial / none) and every stat carries `available: true/false`.
-- The WhatsApp guide recommends "Without media" for speed. One line tells Android users that "Include media" unlocks the photos and voice tiles; we still read only the text.
+- The WhatsApp guide (6.7) recommends "Without media" for speed. One line tells Android users that "Include media" unlocks the photos and voice tiles; we still read only the text.
 
-Verification checklist (you run it on your own Android phone and iPhone at M0; nothing is read on the development machine):
+Verification status: the M0 checklist was run on 1 Dec 2026 on your Android phone and iPhone. The results are in `docs/whatsapp-formats.md` and the fixtures. What remains is in 6.8.
 
-1. On an Android phone and an iPhone, create a throwaway chat (two test accounts, or with someone who agrees) containing exactly: one text, one multi-line text, one photo, one photo with caption, one sticker, one video, one GIF, one voice note, one document, one deleted message, one edited message, one view-once photo, one missed call.
-2. Export it eight ways: {Android, iOS} × {English, Arabic phone language} × {with media, without media}. Also note what kind of file(s) each export produces.
-3. For each line type, report its *shape* (the placeholder or filename pattern and any invisible characters), retyped with invented names. These become the synthetic fixtures.
-4. Separately, note whether a long real chat of yours exports completely or stops at a message cap (just the first date and the message count; no content).
+### 6.7 WhatsApp guide screen
+
+Steps shown to the user, per platform and language:
+
+- **Android, Arabic UI**: ⋮ → المزيد → **«نقل الدردشة»** (it is *not* called «تصدير الدردشة» on Android) → «بلا وسائط» (recommended, faster) or «تضمين الوسائط».
+- **Android, English UI**: ⋮ → More → **Export chat** → Without media / Include media.
+- **iPhone, Arabic UI**: tap the contact's name → **«تصدير الدردشة»**. The English label (expected "Export Chat") is [TO VERIFY].
+- Then pick the resulting zip as-is, without unzipping. On Android the zip can also be shared straight to Flashback.
+- One line for Android: "Include media" unlocks the photos + stickers and voice tiles; the app still reads only the text.
+- **If the export option is missing**: "Advanced chat privacy" («خصوصية الدردشة المتقدمة») is turned on for that chat, which hides export. Either person can turn it off in the chat's settings and then export. The exact path to that setting is [TO VERIFY].
+
+### 6.8 Still not verified
+
+From `docs/whatsapp-formats.md` section 6, all still [TO VERIFY]:
+
+- iPhone English;
+- iPhone with media (`<attached: …>`);
+- 24-hour clocks;
+- Arabic-Indic digits on iPhone;
+- "deleted" as seen on Android by the other person;
+- albums on Android;
+- Hijri calendar;
+- the message cap on very long chats.
+
+Added by this plan: Android `AUD-` audio files, video calls, unsaved-contact (phone-number) senders, other iPhone system lines, and the English iPhone guide labels.
 
 ---
 
@@ -474,7 +492,12 @@ The link opens in the external browser. The app itself never talks to Meta.
 
 Common terms:
 
-- **Countable message**: a row whose kind is not `system`, `call`, or `deleted`. Deleted messages and calls are excluded from every total (Q9).
+- **Countable message**: a row whose kind is not `system`, `call`, `deleted` or `blank`. Deleted messages and calls are excluded from every total (Q9). The rules verified in `docs/whatsapp-formats.md` section 5 also apply:
+  - Empty-body WhatsApp lines (Android view-once photos and calls, which cannot be told apart, and the empty line that starts an iPhone album) are `blank` and excluded from all counts, including streaks, conversation starts and reply times.
+  - iPhone call lines («مكالمة صوتية…», and "Voice call…" [TO VERIFY]) are `call` and excluded.
+  - A caption counts as text for laughs and the custom word, and its message stays a media message (counted once, as media).
+  - A live location counts as one `location` message; its empty continuation line is not a new message.
+  - Classification uses exact tokens per locale, never a loose keyword search (6.4).
 - **Period window** (Q4): anchored on the day of the **last message in the export**, not on today, so an older export still has a meaningful "last week". Last week = the 7 calendar days ending on the anchor day; last month = 30 days; last year = 365 days; whole chat = first to last message. The window start is clamped to the first message.
 - **Period label**: «آخر أسبوع / آخر شهر / آخر سنة / كل المحادثة» (English: Last week / Last month / Last year / Whole chat), never a calendar year such as "2026". If clamping makes the window equal to the whole chat, the label shows «كل المحادثة».
 - **Day**: local calendar day, `dayIndex` from 3.4.
@@ -499,7 +522,7 @@ Each stat also carries `available: true/false`; the card variant (6.6) decides w
 
 ### 8.1 Laugh detection
 
-Decided (Q7): a message counts once if it contains at least one laugh. Laughs are looked for only in `text` messages.
+Decided (Q7): a message counts once if it contains at least one laugh. Laughs are looked for in `text` messages and in media captions (6.4), never in placeholders, file names or system lines.
 
 Normalisation for laugh detection: lower-case Latin; remove tatweel `ـ`, Arabic diacritics and zero-width characters; map the Heh variants ھ (U+06BE) and ە (U+06D5) to ه. The word-matching folds from 8.3 (such as ة → ه) are **not** applied here.
 
@@ -540,7 +563,7 @@ Matching:
 
 - Single word W: a token T matches if T = W, or T = P + W where P is one or two letters, each from و ف ب ك ل. So وحبيبي, فحبيبي, بحبيبي, لحبيبي, وبحبيبي all match حبيبي. Prefixes apply only to Arabic words.
 - Phrase W1 W2 …: matches consecutive tokens; only the first token may carry a prefix.
-- Count every occurrence; two in one message count as 2. Only `text` messages are searched.
+- Count every occurrence; two in one message count as 2. `text` messages and media captions are searched; placeholders, file names (including iPhone document names) and system lines are not.
 - Accepted consequences: «ال» is not a prefix, so الحب does not match حب. Rarely, a real word starting with those letters matches by accident (حر matches بحر).
 
 ### 8.4 Arabic sentences
@@ -604,7 +627,7 @@ Remaining main-thread work on web is small and bounded: PNG encoding of the card
 | No tracking code ships | No analytics, crash-reporting, ad, HTTP-client or font-download packages. | `tool/check_privacy.dart` in CI: fails if `pubspec.lock` contains a denied package (http, dio, firebase*, sentry*, google_fonts, *analytics*, …) or if source contains network APIs (`HttpClient`, `Socket`, `fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`). Core additionally forbids `dart:io` and web imports. |
 | Chat content is never stored | In-memory only. Picker cache copies are deleted in `finally` and at startup. No logging of message text; errors carry masked shapes only. `android:allowBackup="false"`. On web, nothing but the language preference goes to local storage. | Unit test on the error/diagnostic types; integration test asserts the cache directory is empty after a run. |
 | The shared image contains only what the user sees | The export captures the card's own `RepaintBoundary`. | Golden test of the exported PNG (size 1080×1920, no buttons, no hint text). |
-| No real chats in the repository | `.gitignore` for `*.zip`, `_chat.txt`, `WhatsApp Chat*`; fixtures must be tiny and carry a `SYNTHETIC` marker. | `tool/check_fixtures.dart` in CI. |
+| No real chats in the repository | `.gitignore` excludes `*.zip`, `_chat.txt`, `WhatsApp Chat*`, every `*.json` and every `*.txt` except under `test/fixtures/` (Arabic exports have Arabic file names). Every fixture file is under 20 KB, and its folder has a `MANIFEST.md` containing the word SYNTHETIC that explains where the files come from. Verified fixtures are byte-exact and protected by `.gitattributes` (`-text`). | `tool/check_fixtures.dart` in CI. |
 
 User-facing: a short privacy screen ("your chat never leaves this device — try it in airplane mode"), and a Play "Data safety" declaration of no data collected or shared.
 
@@ -619,7 +642,7 @@ The code is published in a public GitHub repository (Q20), so anyone can check t
 | Layer | What | How |
 |---|---|---|
 | Core unit tests | WhatsApp header parsing, date-order resolution, continuation lines, body classification, system lines, group detection; Instagram mojibake, kinds, thread merge, split zips, HTML detection; zip index incl. zip64 records; text normalisation (each fold in 8.3), laughs (every row of the 8.1 table, positive and negative), custom word including one- and two-letter prefixes and phrases; every stat; rejection of groups, one-sided chats and non-Gregorian exports. | `dart test`, run on the VM **and** on Chrome (`-p chrome`) to catch JS number and RegExp differences. |
-| Fixture matrix | WhatsApp: {Android, iOS} × {en, ar} × {12h, 24h} × {with, without media}, plus date-order and digit variants. Each fixture is 5–15 invented lines with a golden expected output. Instagram: tiny JSON threads; zips are built inside the test with `archive`. | Golden comparisons. |
+| Fixture matrix | WhatsApp, verified: the five byte-exact fixtures (Android ar/en × with/without media, iPhone ar without media). Each has a golden expected output, and a cross-check asserts that all five parse to the same message sequence except where the format loses information: Android without media → mediaUnknown and lost captions; Android GIF → video; iPhone view-once → photo; Android calls/view-once → blank. Dedicated tests cover the sticker trap (`تم حذف الملصقات` is a sticker, never deleted), names with emoji and leading combining marks, empty continuation lines, and iPhone document file names not counted as captions. Unverified variants (iPhone English, 24-hour, with-media iPhone) use small invented fixtures with their own MANIFEST.md, marked as such. Instagram: tiny JSON threads; zips are built inside the test with `archive`. | Golden comparisons. |
 | Round-trip / fuzz | Generate random synthetic chats → serialise in a random supported format → parse → must equal the original. Random garbage lines must never throw. | Seeded generator in `test/generators/`. |
 | Stat edge cases | Midnight boundaries, exactly 6 hours, streak ties, window clamping, empty window, one-sided days, silent first days in rolling windows, most-active-day ties, card variant at 89 / 90 / 91 % typed media and with zero media. Fastest replier: bursts (the reply is measured from the last message of A's run, and B's follow-up messages are not replies); gaps of 5 h 59 m vs exactly 6 h; window edge (A's message before the window and B's inside counts, B's before the window does not); ties at the 1-minute and 10 % thresholds; minute-precision data with many 0-minute replies (median 0, both-zero tie, even-count median); 9 vs 10 replies per person. | Hand-built timelines with known answers. |
 | Arabic phrases | 0, 1, 2, 3, 10, 11, 12, 20, 21, 99, 100, 101 × noun gender × he/she. | Table-driven tests reviewed by a native speaker (you). |
@@ -661,7 +684,7 @@ Assumption: you are available as needed, and about 22 working days remain before
 | M0 | Foundations: you run the 6.6 checklist on your Android phone and iPhone and report line shapes; create the public GitHub repo under Denver6-d; workspace skeleton; CI with privacy checks; synthetic fixture generator. Android package `io.github.denver6d.flashback`, Flutter's default icon until your assets arrive. | 2 days | 2–3 Dec | Empty app builds for Android and web; CI green; checklist results turned into synthetic fixtures. |
 | M1 | WhatsApp core: sniffer, parser, classifier, rejection of groups / one-sided / non-Gregorian exports, message table, period windows, all stats including the card variant and most active day. | 5 days | 4–10 Dec | Fixture matrix and stat tests pass on VM and Chrome; 100k synthetic chat within budget on the VM. |
 | M2 | App UI, developed on Android: flow, setup, isolate runner, result card (typed and untyped WhatsApp variants), sheets, intro animation, Arabic/English phrases, system share sheet. | 6 days | 11–17 Dec | Full WhatsApp flow on your Android phone with a synthetic file; you have reviewed the first batch of Arabic copy. |
-| M3 | Web: worker build, worker handshake and "open in Safari or Chrome" screen, web picker, `.txt` and iOS zip input, web share, self-hosted assets, CSP, staging deploy. | 3 days | 18–20 Dec | **WhatsApp complete** on Android and on iPhone Safari; Playwright privacy test green. |
+| M3 | Web: worker build, worker handshake and "open in Safari or Chrome" screen, web picker, `.txt` and zip input, web share, self-hosted assets, CSP, staging deploy. | 3 days | 18–20 Dec | **WhatsApp complete** on Android and on iPhone Safari; Playwright privacy test green. |
 | M4 | Instagram: zip index (zip64, multi-part), thread parser, mojibake, conversation list, guide screen with Meta link, reels tile, HTML-export error. Android reads big zips with plan B (9.3). | 5 days | 21–27 Dec | Full Instagram flow on both platforms with synthetic zips. |
 | M5 | Website release: performance on real devices, manual device pass, final Arabic copy review, privacy screen, verify every [TO VERIFY] and the Meta URL, production deploy. | 3 days | 28–30 Dec | **Website live with both sources.** 31 Dec is buffer. |
 | M6 | Android release, after the website, with no fixed date: Play developer account, upload with package `io.github.denver6d.flashback` (fixed forever after this), your final icon, signing, store listing, Data safety form ("no data collected"), APK permission check, big-zip spike (9.3), share-target if it was cut earlier. | ~3–4 days of work, plus Google's waiting time | When the account exists | App in production on Google Play. |
@@ -690,7 +713,9 @@ Top schedule risks:
 | Q | Decision | Where in the plan |
 |---|---|---|
 | Q1 | Option C, adaptive WhatsApp card. Typed card when ≥ 90 % of media messages in the window are typed; otherwise the untyped card: pink tile = "media shared" (all media kinds, including mediaUnknown) with a one-line note in its sheet, and the voice tile replaced by "most active day" (ties → most recent; sheet shows that day's total and split). | 6.6, 8, 12 |
-| Q2 | Accept `.txt` and the iOS zip; read only the chat text entry. | 6.1 |
+| Q2 | Accept a `.txt` and a zip, on **both** platforms (verified: Android exports are zips too); read only the chat text entry. | 6.1 |
+| Home order | The home screen lists Instagram first, then WhatsApp. | 2 |
+| WhatsApp formats | Verified 1 Dec 2026 (`docs/whatsapp-formats.md`); its section 5 rules are adopted. The guide names «نقل الدردشة» / "Export chat" and explains "Advanced chat privacy". | 6, 8 |
 | Q3 | Android share-target: yes. On the cut list, but not first. | 5, 6.1, 13 |
 | Q4 | Anchor on the last message in the export; rolling 7 / 30 / 365 days. Card label «آخر أسبوع / آخر شهر / آخر سنة / كل المحادثة», never a calendar year. | 2, 8, 12 |
 | Q5 | A streak day counts if either person wrote. | 8 |

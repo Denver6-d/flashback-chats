@@ -20,7 +20,7 @@ In development. Nothing is released yet. The plan is in [`docs/plan.md`](docs/pl
 
 ## Test data
 
-All test data is **synthetic**: small, invented chats. No real chat export is ever used or committed. Fixtures must carry the marker `SYNTHETIC`, and CI enforces this.
+All test data is **synthetic**: small invented chats, plus sanitized exports of a throwaway test conversation between the developer's own phones, used to pin down the exact export formats. No real chat export is ever used or committed. Every fixture folder has a `MANIFEST.md` marked `SYNTHETIC` that explains where its files come from, and CI enforces this.
 
 ## Layout
 
