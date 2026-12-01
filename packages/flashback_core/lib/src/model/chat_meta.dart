@@ -15,6 +15,10 @@ enum ChatWarning {
 
   /// Text appeared before the first message header.
   leadingLinesSkipped,
+
+  /// Lines from a third person who is not established were kept as text of
+  /// the previous message (a pasted block from another chat).
+  pastedLines,
 }
 
 /// Chat-level facts produced by a parser.
@@ -30,6 +34,7 @@ class ChatMeta {
     this.systemLines = 0,
     this.skippedLines = 0,
     this.demotedHeaders = 0,
+    this.pastedLines = 0,
     this.warnings = const [],
   });
 
@@ -58,6 +63,9 @@ class ChatMeta {
   /// Header-looking lines kept as message text.
   final int demotedHeaders;
 
+  /// Third-person lines kept as message text; included in [demotedHeaders].
+  final int pastedLines;
+
   final List<ChatWarning> warnings;
 
   Map<String, Object?> toJson() => {
@@ -71,6 +79,7 @@ class ChatMeta {
         'systemLines': systemLines,
         'skippedLines': skippedLines,
         'demotedHeaders': demotedHeaders,
+        'pastedLines': pastedLines,
         'warnings': [for (final w in warnings) w.name],
       };
 }

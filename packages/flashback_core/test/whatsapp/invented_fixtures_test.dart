@@ -78,6 +78,39 @@ void main() {
         throwsFlashback(FlashbackErrorCode.groupChat));
   });
 
+  test('a three-person chat over several days, no system line, is rejected',
+      () async {
+    await expectLater(parseBytes(fx['android_en_group_no_system.txt']!),
+        throwsFlashback(FlashbackErrorCode.groupChat));
+  });
+
+  test('a 1:1 chat with a pasted block from a third person is accepted',
+      () async {
+    final p = await parseBytes(fx['android_en_pasted_third_person.txt']!);
+    final meta = p.chat.meta;
+    expect(meta.participants, ['Sara Test', 'Omar Test']);
+    expect(meta.pastedLines, 4);
+    expect(meta.demotedHeaders, 4);
+    expect(meta.warnings, contains(ChatWarning.pastedLines));
+    expect(meta.warnings, isNot(contains(ChatWarning.demotedHeaders)),
+        reason: 'all demoted lines are the pasted third-person block');
+    expect(p.senders, [0, 1, 0, 1, 0]);
+    expect(p.rows[0].text.split('\n'), [
+      'look what my cousin wrote in the family group:',
+      '3/14/26, 7:10${nnbsp}pm - Khalid Test: who is bringing the cake',
+      '3/14/26, 7:11${nnbsp}pm - Khalid Test: I can bring juice',
+      '3/14/26, 7:12${nnbsp}pm - Khalid Test: and the chairs',
+      '3/14/26, 7:15${nnbsp}pm - Khalid Test: see you all at 9',
+    ]);
+    expect(p.times, [
+      at(2026, 3, 14, 20, 0),
+      at(2026, 3, 14, 20, 5),
+      at(2026, 3, 14, 20, 6),
+      at(2026, 3, 15, 9, 0),
+      at(2026, 3, 15, 9, 2),
+    ]);
+  });
+
   test('a chat where only one person wrote is rejected', () async {
     await expectLater(parseBytes(fx['android_en_one_sender.txt']!),
         throwsFlashback(FlashbackErrorCode.oneSidedChat));

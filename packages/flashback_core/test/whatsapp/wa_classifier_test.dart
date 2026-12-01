@@ -197,6 +197,16 @@ void main() {
   test('group system lines', () {
     expect(isGroupSystemLine('Omar Test created group "Trip"'), isTrue);
     expect(isGroupSystemLine('You were added'), isTrue);
+    expect(isGroupSystemLine('Omar Test added Sara Test'), isTrue);
+    expect(isGroupSystemLine('Omar Test removed Khalid Test'), isTrue);
+    expect(isGroupSystemLine('Khalid Test left'), isTrue);
+    expect(isGroupSystemLine('Omar changed the group name from "a" to "b"'),
+        isTrue);
+    expect(isGroupSystemLine("Omar changed this group's icon"), isTrue);
+    expect(isGroupSystemLine("Omar deleted this group's icon"), isTrue);
+    expect(isGroupSystemLine('Your security code with Sara changed.'), isFalse);
+    expect(isGroupSystemLine('You blocked this contact. Tap to unblock.'),
+        isFalse);
     expect(
         isGroupSystemLine(
             'Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them.'),

@@ -13,7 +13,9 @@ Invisible characters used: U+200E (LRM) and U+202F (NNBSP). Line endings are LF.
 |---|---|
 | ios_en_media_12h.txt | iPhone, English, 12-hour clock, `<attached: …>` lines, midnight and noon, edited marker, a call |
 | android_en_24h.txt | Android, 24-hour clock, day-first dates with a 4-digit year, an `AUD-` audio file |
-| android_en_group.txt | A three-person group: must be rejected |
+| android_en_group.txt | A three-person group with a "created group" system line: must be rejected |
+| android_en_group_no_system.txt | A three-person chat over three days with no system line; each person has 5 messages on 3 days: must be rejected |
 | android_en_one_sender.txt | Only one person wrote: must be rejected |
 | android_en_pasted_header.txt | Pasted chat lines inside a message (two from the past, one from the future): must stay message text |
+| android_en_pasted_third_person.txt | A 1:1 chat with a pasted block of 4 lines from a third person on one day: must be accepted, the block stays message text |
 | android_en_ambiguous_scored.txt | No date component above 12; the order is settled by the backwards-jump score |

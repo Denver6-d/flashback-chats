@@ -180,27 +180,100 @@ void main() {
       expect(p.rows[0].text, contains('C: just this once'));
     });
 
-    test('a third name that appears twice makes it a group', () async {
+    // A third person makes the chat a group only when established: at least
+    // five messages on at least two different days (plan 6.3 step 8).
+    // The base is a real 1:1 chat: A and B write on three days.
+    List<String> withThird(Map<String, List<String>> third) => [
+          for (final day in ['1/13/26', '1/14/26', '1/15/26']) ...[
+            a(day, '10:00', 'A: hi'),
+            ...?third[day],
+            a(day, '10:10', 'B: hello'),
+            a(day, '10:11', 'A: how are you'),
+            a(day, '10:12', 'B: fine'),
+          ],
+        ];
+
+    test('a third person with five messages on ONE day is a pasted block',
+        () async {
+      final p = await parseText(withThird({
+        '1/14/26': [
+          for (var i = 1; i <= 5; i++) a('1/14/26', '10:0$i', 'C: pasted $i'),
+        ],
+      }).join('\n'));
+      expect(p.chat.meta.participants, ['A', 'B']);
+      expect(p.rows, hasLength(12));
+      expect(p.rows[4].text.split('\n'), hasLength(6),
+          reason: 'A\'s message carries the five pasted lines');
+      expect(p.chat.meta.pastedLines, 5);
+      expect(p.chat.meta.warnings, contains(ChatWarning.pastedLines));
+      expect(p.chat.meta.warnings, isNot(contains(ChatWarning.demotedHeaders)));
+    });
+
+    test('a third person with four messages on two days is a pasted block',
+        () async {
+      final p = await parseText(withThird({
+        '1/13/26': [a('1/13/26', '10:01', 'C: one'), a('1/13/26', '10:02', 'C: two')],
+        '1/15/26': [
+          a('1/15/26', '10:01', 'C: three'),
+          a('1/15/26', '10:02', 'C: four'),
+        ],
+      }).join('\n'));
+      expect(p.chat.meta.participants, ['A', 'B']);
+      expect(p.chat.meta.pastedLines, 4);
+      expect(p.rows, hasLength(12));
+    });
+
+    test('a third person with five messages on two days makes it a group',
+        () async {
       await expectLater(
-        parseText([
-          a('1/13/26', '10:00', 'A: x'),
-          a('1/13/26', '10:01', 'B: y'),
-          a('1/13/26', '10:02', 'C: z'),
-          a('1/13/26', '10:03', 'C: w'),
-        ].join('\n')),
+        parseText(withThird({
+          '1/13/26': [
+            a('1/13/26', '10:01', 'C: one'),
+            a('1/13/26', '10:02', 'C: two'),
+            a('1/13/26', '10:03', 'C: three'),
+          ],
+          '1/14/26': [
+            a('1/14/26', '10:01', 'C: four'),
+            a('1/14/26', '10:02', 'C: five'),
+          ],
+        }).join('\n')),
         throwsFlashback(FlashbackErrorCode.groupChat),
       );
     });
 
+    test('the partner is the one active on more days, not the one with more '
+        'messages', () async {
+      // C has more messages than B, but all on one day: C is the pasted block.
+      final p = await parseText([
+        a('1/13/26', '10:00', 'A: look'),
+        for (var i = 1; i <= 4; i++) a('1/13/26', '10:0$i', 'C: pasted $i'),
+        a('1/13/26', '10:05', 'B: ha'),
+        a('1/14/26', '10:00', 'A: morning'),
+        a('1/14/26', '10:01', 'B: morning'),
+      ].join('\n'));
+      expect(p.chat.meta.participants, ['A', 'B']);
+      expect(p.chat.meta.pastedLines, 4);
+    });
+
     test('a group system line rejects even with two senders', () async {
-      await expectLater(
-        parseText([
-          a('1/13/26', '10:00', 'A created group "Trip"'),
-          a('1/13/26', '10:00', 'A: x'),
-          a('1/13/26', '10:01', 'B: y'),
-        ].join('\n')),
-        throwsFlashback(FlashbackErrorCode.groupChat),
-      );
+      for (final line in [
+        'A created group "Trip"',
+        'A added C',
+        'A removed C',
+        'C left',
+        'A changed the group name from "Trip" to "Trip 2"',
+        "A changed this group's icon",
+      ]) {
+        await expectLater(
+          parseText([
+            a('1/13/26', '10:00', 'A: x'),
+            a('1/13/26', '10:01', line),
+            a('1/13/26', '10:02', 'B: y'),
+          ].join('\n')),
+          throwsFlashback(FlashbackErrorCode.groupChat),
+          reason: line,
+        );
+      }
     });
 
     test('one-sided: the other person has only calls or deleted messages',
@@ -232,7 +305,7 @@ void main() {
   });
 
   group('calendar', () {
-    test('Hijri years with four digits are rejected', () async {
+    test('a 4-digit Hijri year (1448) is rejected', () async {
       await expectLater(
         parseText([
           a('13/6/1448', '10:00', 'A: x'),
@@ -242,7 +315,18 @@ void main() {
       );
     });
 
-    test('a 2-digit year far in the future is rejected (Hijri 48, Buddhist 69)',
+    test('a 4-digit Hijri year in an Android Arabic export is rejected',
+        () async {
+      await expectLater(
+        parseText([
+          '١٣\u{200F}/٦\u{200F}/١٤٤٨\u{60C} ١٠:٠٠ ص - A: x',
+          '١٤\u{200F}/٦\u{200F}/١٤٤٨\u{60C} ١٠:٠٠ ص - B: y',
+        ].join('\n')),
+        throwsFlashback(FlashbackErrorCode.nonGregorianCalendar),
+      );
+    });
+
+    test('a 2-digit Hijri year (48) is rejected as too far in the future',
         () async {
       for (final yy in ['48', '69']) {
         await expectLater(
@@ -254,6 +338,30 @@ void main() {
           reason: yy,
         );
       }
+    });
+
+    test('the first message must be in 2009 or later', () async {
+      await expectLater(
+        parseText([
+          a('31/12/2008', '23:59', 'A: x'),
+          a('1/1/2009', '10:00', 'B: y'),
+        ].join('\n')),
+        throwsFlashback(FlashbackErrorCode.nonGregorianCalendar),
+      );
+      final p = await parseText([
+        a('1/1/2009', '00:00', 'A: x'),
+        a('13/1/2009', '10:00', 'B: y'),
+      ].join('\n'));
+      expect(p.rows.first.tMs, at(2009, 1, 1, 0, 0));
+    });
+
+    test('up to 400 days in the future is still accepted', () async {
+      // testNow is 2 Dec 2026; 400 days later is 6 Jan 2028.
+      final p = await parseText([
+        a('13/1/27', '10:00', 'A: x'),
+        a('14/1/27', '10:00', 'B: y'),
+      ].join('\n'));
+      expect(p.rows, hasLength(2));
     });
   });
 

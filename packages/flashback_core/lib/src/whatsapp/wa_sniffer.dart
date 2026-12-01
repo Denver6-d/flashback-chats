@@ -17,6 +17,7 @@ class WaFormat {
     required this.participants,
     required this.manySenders,
     required this.demotedHeaders,
+    required this.pastedLines,
     required this.hasSeconds,
     required this.twelveHour,
     required this.arabicDigits,
@@ -41,12 +42,30 @@ class WaFormat {
   final bool manySenders;
 
   final int demotedHeaders;
+
+  /// Lines from a third person that is not established (fewer than
+  /// [minGroupMemberMessages] messages, or all on one day). They are kept as
+  /// text of the previous message, like any pasted chat log. Included in
+  /// [demotedHeaders].
+  final int pastedLines;
   final bool hasSeconds;
   final bool twelveHour;
   final bool arabicDigits;
 }
 
 const double _dayMs = 86400000.0;
+
+/// A third sender makes the chat a group only when established: at least this
+/// many messages…
+const int minGroupMemberMessages = 5;
+
+/// …on at least this many different days. Anything less is treated as a
+/// pasted block from another chat.
+const int minGroupMemberDays = 2;
+
+/// WhatsApp did not exist before 2009: an earlier first message means the
+/// dates are in another calendar (for example Hijri 1448).
+const int firstWhatsAppYear = 2009;
 
 /// The result of [WaCandidates.decide]: the format, plus the timestamp of
 /// every header-looking line (NaN where it is not a valid header).
@@ -260,19 +279,26 @@ class WaCandidates {
       wall.month,
       wall.day,
     ).millisecondsSinceEpoch.toDouble();
-    final earliest = DateTime.utc(1990).millisecondsSinceEpoch.toDouble();
+    final earliest =
+        DateTime.utc(firstWhatsAppYear).millisecondsSinceEpoch.toDouble();
     if (firstChainT! < earliest || firstChainT > nowMs + 400 * _dayMs) {
       throw const FlashbackException(FlashbackErrorCode.nonGregorianCalendar);
     }
 
-    // 6. Senders. Two people are established; a further name that appears only
-    //    once is treated as pasted text, two or more times as a group member.
+    // 6. Senders. The two people active on the most days (then with the most
+    //    messages) are the chat. Any further name makes it a group only when
+    //    that person is established: at least five messages on at least two
+    //    different days. Otherwise their lines are a pasted block and stay
+    //    text of the previous message. (Group system lines are checked by the
+    //    parser.)
     final counts = List<int>.filled(senderNames.length, 0);
     final firstSeen = List<int>.filled(senderNames.length, -1);
+    final days = List<Set<int>>.generate(senderNames.length, (_) => <int>{});
     for (var k = 0; k < n; k++) {
       if (accept[k] == 0 || snd[k] < 0) continue;
       counts[snd[k]]++;
       if (firstSeen[snd[k]] < 0) firstSeen[snd[k]] = k;
+      days[snd[k]].add((t[k] / _dayMs).floor());
     }
     final present = <int>[
       for (var s = 0; s < counts.length; s++)
@@ -280,22 +306,25 @@ class WaCandidates {
     ]..sort((a, b) => firstSeen[a].compareTo(firstSeen[b]));
     var manySenders = false;
     var kept = present;
+    var pasted = 0;
     if (present.length > 2) {
       final byCount = [...present]
         ..sort((a, b) {
-          final c = counts[b].compareTo(counts[a]);
+          var c = days[b].length.compareTo(days[a].length);
+          if (c == 0) c = counts[b].compareTo(counts[a]);
           return c != 0 ? c : firstSeen[a].compareTo(firstSeen[b]);
         });
       final extras = byCount.sublist(2);
-      // Extra names can only be dismissed as pasted text when two senders are
-      // clearly established (two or more messages each).
-      if (counts[byCount[1]] < 2 || extras.any((s) => counts[s] >= 2)) {
+      if (extras.any((s) =>
+          counts[s] >= minGroupMemberMessages &&
+          days[s].length >= minGroupMemberDays)) {
         manySenders = true;
       } else {
         final drop = extras.toSet();
         for (var k = 0; k < n; k++) {
           if (accept[k] != 0 && snd[k] >= 0 && drop.contains(snd[k])) {
             accept[k] = 0;
+            pasted++;
           }
         }
         kept = [
@@ -318,6 +347,7 @@ class WaCandidates {
       participants: [for (final s in kept) senderNames[s]],
       manySenders: manySenders,
       demotedHeaders: demoted,
+      pastedLines: pasted,
       hasSeconds: seconds * 2 > inStyle,
       twelveHour: twelve * 2 > inStyle,
       arabicDigits: arabic * 2 > inStyle,

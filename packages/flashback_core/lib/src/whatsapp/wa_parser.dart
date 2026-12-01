@@ -232,7 +232,8 @@ Future<WhatsAppChat> parseWhatsAppChat(
       : (untyped == media ? MediaTyping.none : MediaTyping.partial);
   final warnings = <ChatWarning>[
     if (format.dateOrderAmbiguous) ChatWarning.dateOrderAmbiguous,
-    if (format.demotedHeaders > 0) ChatWarning.demotedHeaders,
+    if (format.demotedHeaders > format.pastedLines) ChatWarning.demotedHeaders,
+    if (format.pastedLines > 0) ChatWarning.pastedLines,
     if (stats.skippedLines > 0) ChatWarning.leadingLinesSkipped,
   ];
   final meta = ChatMeta(
@@ -246,6 +247,7 @@ Future<WhatsAppChat> parseWhatsAppChat(
     systemLines: stats.systemLines,
     skippedLines: stats.skippedLines,
     demotedHeaders: format.demotedHeaders,
+    pastedLines: format.pastedLines,
     warnings: warnings,
   );
   return WhatsAppChat(table, meta, format);

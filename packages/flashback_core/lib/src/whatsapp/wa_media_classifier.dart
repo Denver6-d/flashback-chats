@@ -214,9 +214,12 @@ class WaClassifier {
 
 /// True when a system line can only come from a group chat.
 bool isGroupSystemLine(String systemText) {
-  final lower = systemText.toLowerCase();
+  final lower = systemText.toLowerCase().trimRight();
   for (final f in groupSystemFragments) {
     if (lower.contains(f)) return true;
+  }
+  for (final e in groupSystemEndings) {
+    if (lower.endsWith(e)) return true;
   }
   return false;
 }

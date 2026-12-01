@@ -102,16 +102,37 @@ const String iphoneAttachedPrefix = '<attached: ';
 
 // ------------------------------------------------------- group detection
 
-/// Fragments of system lines that only appear in group chats (lower-cased).
-/// English entries are widely documented; Arabic entries are UNVERIFIED.
+/// Fragments of system lines that only appear in group chats (lower-cased):
+/// created group, added, left, removed, changed the group name or icon.
+/// English entries follow widely documented wording; Arabic entries are
+/// UNVERIFIED. They are only ever matched against system lines (lines with no
+/// sender), never against message text.
 const List<String> groupSystemFragments = [
+  // English
   'created group',
   'created this group',
+  ' added ',
+  'were added',
+  ' added you',
+  ' removed ',
+  'were removed',
+  'joined using this group',
   'changed the subject',
   'changed the group',
   "changed this group's",
-  'joined using this group',
-  'were added',
-  ' added you',
+  "deleted this group's",
+  // Arabic (UNVERIFIED)
   'المجموعة',
+  'أنشأ',
+  'أضاف',
+  'أضافك',
+  'أزال',
+  'أزالك',
+  'غادر',
+  'قام بإضافة',
+  'قام بإزالة',
 ];
+
+/// System lines that end with one of these (lower-cased) are group events:
+/// "Khalid left", "Khalid Test left".
+const List<String> groupSystemEndings = [' left', 'left the group'];
