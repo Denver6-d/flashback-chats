@@ -4,6 +4,8 @@ import '../model/chat_meta.dart';
 import '../model/errors.dart';
 import '../model/message_kind.dart';
 import '../model/message_table.dart';
+import '../text/laugh_detector.dart';
+import '../text/word_counter.dart';
 import 'wa_header.dart';
 import 'wa_media_classifier.dart';
 import 'wa_sniffer.dart';
@@ -119,7 +121,8 @@ class WhatsAppChat {
 ///
 /// Pass [dateOrder] to override the detected order after asking the user.
 /// [onMessage] also receives every message with its text, which the table
-/// does not keep. [flagsFor] may add table flags derived from the text.
+/// does not keep. Laughs are detected here, in text messages and captions,
+/// and stored as a flag on the row.
 ///
 /// Throws [FlashbackException]: `notWhatsApp`, `nonGregorianCalendar`,
 /// `groupChat`, `oneSidedChat` or `emptyChat`.
@@ -128,7 +131,6 @@ Future<WhatsAppChat> parseWhatsAppChat(
   DateOrder? dateOrder,
   DateTime? now,
   WaMessageCallback? onMessage,
-  int Function(MessageKind kind, String text)? flagsFor,
   void Function(int bytesRead, int totalBytes)? onProgress,
 }) async {
   final format = await sniffWhatsApp(source, dateOrder: dateOrder, now: now);
@@ -146,7 +148,7 @@ Future<WhatsAppChat> parseWhatsAppChat(
       if (kind == MessageKind.mediaUnknown) untyped++;
       if (text.isNotEmpty) flags |= MessageTable.flagHasText;
     }
-    if (flagsFor != null && text.isNotEmpty) flags |= flagsFor(kind, text);
+    if (text.isNotEmpty && containsLaugh(text)) flags |= MessageTable.flagLaugh;
     if (kind.isCountable) countable[sender]++;
     table.add(t, sender, kind, flags);
     onMessage?.call(t, sender, kind, text);
@@ -184,4 +186,25 @@ Future<WhatsAppChat> parseWhatsAppChat(
     warnings: warnings,
   );
   return WhatsAppChat(table, meta, format);
+}
+
+/// Second, cheap pass for the custom word: re-reads the chat text and stores
+/// how often [matcher] occurs in each message (text messages and captions;
+/// never placeholders, file names or system lines).
+///
+/// [text] must be the same chat text [chat] was parsed from.
+Future<void> countWhatsAppWord(
+  WhatsAppChat chat,
+  ByteSource text,
+  CustomWordMatcher matcher, {
+  void Function(int bytesRead, int totalBytes)? onProgress,
+}) async {
+  final table = chat.table..clearWordHits();
+  var row = 0;
+  await parseWhatsAppText(text, chat.format, (t, sender, kind, body) {
+    if (row < table.length && body.isNotEmpty) {
+      table.setWordHits(row, matcher.count(body));
+    }
+    row++;
+  }, onProgress: onProgress);
 }

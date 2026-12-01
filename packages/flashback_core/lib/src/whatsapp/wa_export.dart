@@ -1,7 +1,6 @@
 import '../io/byte_source.dart';
 import '../model/chat_meta.dart';
 import '../model/errors.dart';
-import '../model/message_kind.dart';
 import '../zip/zip_index.dart';
 import 'wa_parser.dart';
 
@@ -81,7 +80,6 @@ Future<WhatsAppChat> parseWhatsAppExport(
   DateOrder? dateOrder,
   DateTime? now,
   WaMessageCallback? onMessage,
-  int Function(MessageKind kind, String text)? flagsFor,
 }) async {
   final text = await openWhatsAppExport(source);
   return parseWhatsAppChat(
@@ -89,6 +87,5 @@ Future<WhatsAppChat> parseWhatsAppExport(
     dateOrder: dateOrder,
     now: now,
     onMessage: onMessage,
-    flagsFor: flagsFor,
   );
 }
