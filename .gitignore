@@ -23,3 +23,7 @@ WhatsApp Chat*
 *.json
 !**/test/fixtures/**/*.json
 !app/web/manifest.json
+# All .txt files too: Arabic-locale WhatsApp exports have Arabic file names
+# that "WhatsApp Chat*" does not catch.
+*.txt
+!**/test/fixtures/**/*.txt

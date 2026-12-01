@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve workspace
+        run: flutter pub get
+
+      - name: Privacy check (lockfile, network APIs, core purity)
+        run: dart run tool/check_privacy.dart
+
+      - name: Fixture check (synthetic only, < 20 KB)
+        run: dart run tool/check_fixtures.dart
+
+      - name: Core tests (VM + Chrome)
+        working-directory: packages/flashback_core
+        run: dart test -p vm,chrome
+
+      - name: Analyze core
+        working-directory: packages/flashback_core
+        run: dart analyze --fatal-infos
+
+      - name: Analyze app
+        working-directory: app
+        run: flutter analyze
+
+      - name: Build web
+        working-directory: app
+        run: flutter build web
+
+      - name: Release APK + permission check
+        run: dart run tool/check_apk_permissions.dart
