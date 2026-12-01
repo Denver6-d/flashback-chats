@@ -6,5 +6,16 @@
 /// - no network code of any kind.
 library;
 
+export 'src/io/byte_source.dart';
+export 'src/io/chunked_utf8_lines.dart';
+export 'src/model/chat_meta.dart';
+export 'src/model/errors.dart';
+export 'src/model/message_kind.dart';
+export 'src/model/message_table.dart';
+export 'src/whatsapp/wa_header.dart';
+export 'src/whatsapp/wa_media_classifier.dart';
+export 'src/whatsapp/wa_parser.dart';
+export 'src/whatsapp/wa_sniffer.dart';
+
 /// Version of the core analysis logic.
-const String flashbackCoreVersion = '0.0.1';
+const String flashbackCoreVersion = '0.1.0';
