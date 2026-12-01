@@ -11,25 +11,18 @@ enum WaStyle {
 
 const int msPerDay = 86400000;
 
-// Digits: ASCII, Arabic-Indic, Persian.
-const _d = '[0-9\u{660}-\u{669}\u{6F0}-\u{6F9}]';
-// Direction marks that WhatsApp sprinkles into headers.
-const _m = '[\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}\u{FEFF}]*';
-// Space, NBSP, NNBSP.
-const _sp = '[ \u{A0}\u{202F}]';
-const _ampm = '([aApP]\\.?[mM]\\.?|[\u{635}\u{645}])';
-const _date = '($_d{1,4})$_m[./-]$_m($_d{1,2})$_m[./-]$_m($_d{1,4})$_m';
-const _time = '($_d{1,2})[:.]($_d{2})(?:[:.]($_d{2}))?(?:$_sp*$_m$_ampm)?';
-
-final RegExp _android = RegExp('^$_m$_date[,\u{60C}]?$_sp+$_m$_time$_m$_sp-$_sp');
-final RegExp _iphone =
-    RegExp('^$_m\\[$_m$_date[,\u{60C}]?$_sp+$_m$_time$_m\\]$_sp');
-
 /// Reusable header matcher. [match] fills the fields and returns true when the
-/// line starts with a syntactically valid WhatsApp header of either style.
+/// line starts with a syntactically valid WhatsApp header of either style:
 ///
-/// Only the header region is normalized (marks, special spaces, Arabic-Indic
-/// digits, Arabic comma). The rest of the line is left untouched.
+/// - Android: `date[,] time[ am/pm] - rest`
+/// - iPhone: `[date[,] time[:ss][ am/pm]] rest`
+///
+/// Only the header region is normalized: direction marks are skipped, NBSP and
+/// NNBSP count as spaces, Arabic-Indic and Persian digits are read as digits,
+/// and the Arabic comma is accepted. The rest of the line is left untouched.
+///
+/// This is a hand-written scanner rather than a regular expression: it runs on
+/// every line of the file and is about twenty times faster.
 class WaHeader {
   WaStyle style = WaStyle.android;
 
@@ -48,46 +41,119 @@ class WaHeader {
   /// Index in the line where the part after the header starts.
   int restStart = 0;
 
-  bool match(String line) {
-    if (line.length < 12) return false;
-    final c0 = line.codeUnitAt(0);
-    // Cheap rejection: a header starts with a digit, '[' or a direction mark.
-    final plausible = (c0 >= 0x30 && c0 <= 0x39) ||
-        c0 == 0x5B ||
-        (c0 >= 0x0660 && c0 <= 0x0669) ||
-        (c0 >= 0x06F0 && c0 <= 0x06F9) ||
-        (c0 >= 0x200E && c0 <= 0x202E) ||
-        (c0 >= 0x2066 && c0 <= 0x2069) ||
-        c0 == 0xFEFF;
-    if (!plausible) return false;
+  // Scanner state.
+  String _s = '';
+  int _i = 0;
+  int _n = 0;
+  int _count = 0; // digits read by the last _number call
 
-    var m = _android.matchAsPrefix(line);
-    if (m != null) {
-      style = WaStyle.android;
-    } else {
-      m = _iphone.matchAsPrefix(line);
-      if (m == null) return false;
-      style = WaStyle.iphone;
+  bool match(String line) {
+    final n = line.length;
+    if (n < 12) return false;
+    _s = line;
+    _n = n;
+    _i = 0;
+    arabicDigits = false;
+
+    _skipMarks();
+    final bracket = _peek() == 0x5B; // [
+    if (bracket) {
+      _i++;
+      _skipMarks();
     }
 
-    arabicDigits = false;
-    final g1 = m.group(1)!, g3 = m.group(3)!;
-    c1 = _num(g1);
-    c2 = _num(m.group(2)!);
-    c3 = _num(g3);
-    c1Digits = g1.length;
-    c3Digits = g3.length;
+    // Date: 1-4 digits, separator, 1-2 digits, separator, 1-4 digits.
+    final a = _number(4);
+    if (a < 0) return false;
+    final aDigits = _count;
+    _skipMarks();
+    if (!_dateSeparator()) return false;
+    _skipMarks();
+    final b = _number(2);
+    if (b < 0) return false;
+    _skipMarks();
+    if (!_dateSeparator()) return false;
+    _skipMarks();
+    final c = _number(4);
+    if (c < 0) return false;
+    final cDigits = _count;
+    _skipMarks();
 
-    var hour = _num(m.group(4)!);
-    final minute = _num(m.group(5)!);
-    final sec = m.group(6);
-    hasSeconds = sec != null;
-    final second = sec == null ? 0 : _num(sec);
-    final ap = m.group(7);
-    twelveHour = ap != null;
-    if (ap != null) {
-      final a = ap.codeUnitAt(0);
-      final isPm = a == 0x70 || a == 0x50 || a == 0x0645; // p, P, م
+    // Optional comma (ASCII or Arabic), then at least one space.
+    var ch = _peek();
+    if (ch == 0x2C || ch == 0x060C) _i++;
+    final spaceStart = _i;
+    _skipSpaces();
+    if (_i == spaceStart) return false;
+    _skipMarks();
+
+    // Time: 1-2 digits, ':' or '.', exactly 2 digits, optional seconds.
+    var hour = _number(2);
+    if (hour < 0) return false;
+    ch = _peek();
+    if (ch != 0x3A && ch != 0x2E) return false;
+    _i++;
+    final minute = _number(2);
+    if (minute < 0 || _count != 2) return false;
+    var second = 0;
+    hasSeconds = false;
+    ch = _peek();
+    if (ch == 0x3A || ch == 0x2E) {
+      final save = _i;
+      _i++;
+      final sec = _number(2);
+      if (sec >= 0 && _count == 2) {
+        second = sec;
+        hasSeconds = true;
+      } else {
+        _i = save;
+      }
+    }
+
+    // Optional am / pm / a.m. / p.m. / ص / م, after optional spaces and marks.
+    twelveHour = false;
+    final beforeAmPm = _i;
+    _skipSpaces();
+    _skipMarks();
+    ch = _peek();
+    var isPm = false;
+    if (ch == 0x0635 || ch == 0x0645) {
+      twelveHour = true;
+      isPm = ch == 0x0645;
+      _i++;
+    } else if (ch == 0x61 || ch == 0x41 || ch == 0x70 || ch == 0x50) {
+      var j = _i + 1;
+      if (j < n && line.codeUnitAt(j) == 0x2E) j++;
+      if (j < n) {
+        final m = line.codeUnitAt(j);
+        if (m == 0x6D || m == 0x4D) {
+          j++;
+          if (j < n && line.codeUnitAt(j) == 0x2E) j++;
+          twelveHour = true;
+          isPm = ch == 0x70 || ch == 0x50;
+          _i = j;
+        }
+      }
+    }
+    if (!twelveHour) _i = beforeAmPm;
+    _skipMarks();
+
+    // Closing: " - " on Android, "] " on the iPhone.
+    if (bracket) {
+      if (_peek() != 0x5D) return false;
+      _i++;
+      if (!_isSpace(_peek())) return false;
+      _i++;
+    } else {
+      if (!_isSpace(_peek())) return false;
+      _i++;
+      if (_peek() != 0x2D) return false;
+      _i++;
+      if (!_isSpace(_peek())) return false;
+      _i++;
+    }
+
+    if (twelveHour) {
       if (hour < 1 || hour > 12) return false;
       if (isPm) {
         if (hour != 12) hour += 12;
@@ -96,24 +162,77 @@ class WaHeader {
       }
     }
     if (hour > 23 || minute > 59 || second > 59) return false;
+
+    style = bracket ? WaStyle.iphone : WaStyle.android;
+    c1 = a;
+    c2 = b;
+    c3 = c;
+    c1Digits = aDigits;
+    c3Digits = cDigits;
     secondOfDay = (hour * 60 + minute) * 60 + second;
-    restStart = m.end;
+    restStart = _i;
     return true;
   }
 
-  int _num(String s) {
-    var v = 0;
-    for (var i = 0; i < s.length; i++) {
-      var c = s.codeUnitAt(i);
-      if (c >= 0x0660) {
-        arabicDigits = true;
-        c = c >= 0x06F0 ? c - 0x06F0 : c - 0x0660;
+  int _peek() => _i < _n ? _s.codeUnitAt(_i) : -1;
+
+  static bool _isSpace(int c) => c == 0x20 || c == 0xA0 || c == 0x202F;
+
+  void _skipSpaces() {
+    while (_i < _n && _isSpace(_s.codeUnitAt(_i))) {
+      _i++;
+    }
+  }
+
+  /// Skips LRM, RLM, embeddings, isolates and BOM.
+  void _skipMarks() {
+    while (_i < _n) {
+      final c = _s.codeUnitAt(_i);
+      if (c < 0x200E) return;
+      if (c == 0x200E ||
+          c == 0x200F ||
+          (c >= 0x202A && c <= 0x202E) ||
+          (c >= 0x2066 && c <= 0x2069) ||
+          c == 0xFEFF) {
+        _i++;
       } else {
+        return;
+      }
+    }
+  }
+
+  bool _dateSeparator() {
+    final c = _peek();
+    if (c == 0x2F || c == 0x2E || c == 0x2D) {
+      _i++;
+      return true;
+    }
+    return false;
+  }
+
+  /// Reads 1 to [max] digits (ASCII, Arabic-Indic or Persian). Returns the
+  /// value, or -1 when there is no digit. Sets [_count].
+  int _number(int max) {
+    var v = 0, count = 0;
+    while (count < max && _i < _n) {
+      var c = _s.codeUnitAt(_i);
+      if (c >= 0x30 && c <= 0x39) {
         c -= 0x30;
+      } else if (c >= 0x0660 && c <= 0x0669) {
+        c -= 0x0660;
+        arabicDigits = true;
+      } else if (c >= 0x06F0 && c <= 0x06F9) {
+        c -= 0x06F0;
+        arabicDigits = true;
+      } else {
+        break;
       }
       v = v * 10 + c;
+      count++;
+      _i++;
     }
-    return v;
+    _count = count;
+    return count == 0 ? -1 : v;
   }
 
   /// Local wall-clock milliseconds for the matched header under [order],

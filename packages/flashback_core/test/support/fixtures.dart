@@ -60,14 +60,29 @@ class Parsed {
   List<double> get times => [for (final r in rows) r.tMs];
 }
 
+/// Parses a chat the way the app does (one pass, no text kept), then reads
+/// it again with the decided format to collect the text of every message.
+/// The two readings must agree row by row, which checks the single-pass parse
+/// against the second pass on every chat the tests use.
 Future<Parsed> parseBytes(Uint8List bytes, {DateOrder? dateOrder}) async {
+  final source = MemoryByteSource(bytes);
+  final chat =
+      await parseWhatsAppChat(source, dateOrder: dateOrder, now: testNow);
   final rows = <Row>[];
-  final chat = await parseWhatsAppChat(
-    MemoryByteSource(bytes),
-    dateOrder: dateOrder,
-    now: testNow,
-    onMessage: (t, s, k, text) => rows.add(Row(t, s, k, text)),
-  );
+  await parseWhatsAppText(source, chat.format,
+      (t, s, k, text) => rows.add(Row(t, s, k, text)));
+  final table = chat.table;
+  expect(table.length, rows.length, reason: 'single pass vs second pass');
+  for (var i = 0; i < rows.length; i++) {
+    expect(table.timeAt(i), rows[i].tMs, reason: 'row $i time');
+    expect(table.senderAt(i), rows[i].sender, reason: 'row $i sender');
+    expect(table.kindAt(i), rows[i].kind, reason: 'row $i kind');
+    expect(table.hasText(i), rows[i].kind.isMedia && rows[i].text.isNotEmpty,
+        reason: 'row $i hasText');
+    expect(table.hasLaugh(i),
+        rows[i].text.isNotEmpty && containsLaugh(rows[i].text),
+        reason: 'row $i laugh flag');
+  }
   return Parsed(chat, rows);
 }
 

@@ -27,40 +27,61 @@ class CustomWordMatcher {
     return CustomWordMatcher._(tokens, first >= 0x0600 && first <= 0x06FF);
   }
 
+  final List<int> _spans = []; // token start, end, start, end, …
+
   /// Number of occurrences in [text]. Occurrences do not overlap.
   int count(String text) {
     if (text.isEmpty) return 0;
-    final words = tokenize(normalizeForWords(text));
-    final n = tokens.length;
+    final s = normalizeForWords(text);
+    final first = tokens.first;
+    final single = tokens.length == 1;
+    final spans = _spans..clear();
     var hits = 0;
-    var i = 0;
-    while (i + n <= words.length) {
-      if (_matchesAt(words, i)) {
+    var start = -1;
+    final n = s.length;
+    for (var i = 0; i <= n; i++) {
+      if (i < n && isWordChar(s.codeUnitAt(i))) {
+        if (start < 0) start = i;
+      } else if (start >= 0) {
+        if (single) {
+          if (_firstMatches(s, start, i, first)) hits++;
+        } else {
+          spans..add(start)..add(i);
+        }
+        start = -1;
+      }
+    }
+    if (single) return hits;
+
+    final count = tokens.length;
+    final total = spans.length >> 1;
+    var t = 0;
+    while (t + count <= total) {
+      var ok = _firstMatches(s, spans[2 * t], spans[2 * t + 1], first);
+      for (var k = 1; ok && k < count; k++) {
+        final a = spans[2 * (t + k)], b = spans[2 * (t + k) + 1];
+        final w = tokens[k];
+        ok = b - a == w.length && s.startsWith(w, a);
+      }
+      if (ok) {
         hits++;
-        i += n;
+        t += count;
       } else {
-        i++;
+        t++;
       }
     }
     return hits;
   }
 
-  bool _matchesAt(List<String> words, int i) {
-    if (!_firstMatches(words[i])) return false;
-    for (var k = 1; k < tokens.length; k++) {
-      if (words[i + k] != tokens[k]) return false;
-    }
-    return true;
-  }
-
-  bool _firstMatches(String token) {
-    final w = tokens.first;
-    if (token == w) return true;
-    if (!_arabic) return false;
-    final extra = token.length - w.length;
-    if (extra < 1 || extra > 2 || !token.endsWith(w)) return false;
+  /// True when the token `s[a, b)` is [w], or an Arabic [w] with one or two
+  /// attached prefix letters.
+  bool _firstMatches(String s, int a, int b, String w) {
+    final extra = (b - a) - w.length;
+    if (extra == 0) return s.startsWith(w, a);
+    if (!_arabic || extra < 1 || extra > 2) return false;
+    if (!s.startsWith(w, a + extra)) return false;
     for (var k = 0; k < extra; k++) {
-      if (!_isPrefixLetter(token.codeUnitAt(k))) return false;
+      if (!_isPrefixLetter(s.codeUnitAt(a + k))) return false;
     }
     return true;
   }

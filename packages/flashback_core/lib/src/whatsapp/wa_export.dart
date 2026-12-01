@@ -79,13 +79,7 @@ Future<WhatsAppChat> parseWhatsAppExport(
   ByteSource source, {
   DateOrder? dateOrder,
   DateTime? now,
-  WaMessageCallback? onMessage,
 }) async {
   final text = await openWhatsAppExport(source);
-  return parseWhatsAppChat(
-    text,
-    dateOrder: dateOrder,
-    now: now,
-    onMessage: onMessage,
-  );
+  return parseWhatsAppChat(text, dateOrder: dateOrder, now: now);
 }

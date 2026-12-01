@@ -58,6 +58,8 @@ class MessageTable {
   bool hasText(int i) => _flags[i] & flagHasText != 0;
   int wordHitsAt(int i) => _wordHits[i];
 
+  void setTime(int i, double tMs) => _tMs[i] = tMs;
+
   void setWordHits(int i, int hits) {
     _wordHits[i] = hits > maxWordHits ? maxWordHits : hits;
   }

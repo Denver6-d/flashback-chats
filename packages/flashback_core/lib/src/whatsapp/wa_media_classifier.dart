@@ -8,7 +8,14 @@ final RegExp _iphoneFile = RegExp(
     r'^[0-9]+-(PHOTO|STICKER|AUDIO|VIDEO|GIF)-[0-9]{4}(-[0-9]{2}){5}\.[A-Za-z0-9]+$');
 final RegExp _hasExtension = RegExp(r'\.[A-Za-z0-9]{1,8}$');
 
-const int _maxTokenLength = 64;
+// Lengths of the exact tokens: a cheap filter before lower-casing a body and
+// looking it up, since almost every message is ordinary text.
+final Set<int> _androidTokenLengths = {
+  for (final k in androidExactTokens.keys) k.length
+};
+final Set<int> _iphoneTokenLengths = {
+  for (final k in iphoneExactTokens.keys) k.length
+};
 
 /// Classifies one message body with exact per-locale tokens.
 ///
@@ -38,7 +45,7 @@ class WaClassifier {
 
   void _android(String body) {
     final b = _stripSuffix(body, androidEditedSuffixes);
-    final nl = b.indexOf('\n');
+    final nl = _indexOfUnit(b, 0x0A);
     var first = nl < 0 ? b : b.substring(0, nl);
     if (first.isNotEmpty) {
       final c0 = first.codeUnitAt(0);
@@ -62,9 +69,8 @@ class WaClassifier {
       }
     }
 
-    if (first.length <= _maxTokenLength) {
-      final key = first.toLowerCase();
-      final exact = androidExactTokens[key];
+    if (_androidTokenLengths.contains(first.length)) {
+      final exact = androidExactTokens[first.toLowerCase()];
       if (exact != null) {
         kind = exact;
         return;
@@ -129,9 +135,12 @@ class WaClassifier {
     }
 
     // "<caption> ⟦mark⟧<placeholder>" or "<file name> ⟦mark⟧<document token>".
-    var i = b.lastIndexOf(rlmChar);
-    final j = b.lastIndexOf(lrmChar);
-    if (j > i) i = j;
+    var i = b.length - 1;
+    while (i > 0) {
+      final u = b.codeUnitAt(i);
+      if (u == rlm || u == lrm) break;
+      i--;
+    }
     if (i > 0) {
       final k = _iphoneToken(b.substring(i + 1));
       if (k != null && k.isMedia) {
@@ -150,7 +159,7 @@ class WaClassifier {
   }
 
   MessageKind? _iphoneToken(String f) {
-    if (f.length <= _maxTokenLength) {
+    if (_iphoneTokenLengths.contains(f.length)) {
       final exact = iphoneExactTokens[f.toLowerCase()];
       if (exact != null) return exact;
     }
@@ -173,6 +182,13 @@ class WaClassifier {
   }
 
   // -------------------------------------------------------------- helpers
+
+  static int _indexOfUnit(String s, int unit) {
+    for (var i = 0; i < s.length; i++) {
+      if (s.codeUnitAt(i) == unit) return i;
+    }
+    return -1;
+  }
 
   static String _stripSuffix(String body, List<String> suffixes) {
     if (!body.endsWith('>')) return body;

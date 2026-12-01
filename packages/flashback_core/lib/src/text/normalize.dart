@@ -2,6 +2,8 @@
 // (docs/plan.md, sections 8.1 and 8.3). All functions work on UTF-16 code
 // units; every character they care about is in the Basic Multilingual Plane.
 
+import 'dart:typed_data';
+
 const int _tatweel = 0x0640;
 const int _heh = 0x0647;
 
@@ -78,6 +80,8 @@ String normalizeForLaughs(String s) {
   return String.fromCharCodes(out);
 }
 
+Uint16List _buffer = Uint16List(256);
+
 /// Normalisation for custom-word matching (plan 8.3), applied identically to
 /// the user's word and to message text:
 ///
@@ -86,31 +90,65 @@ String normalizeForLaughs(String s) {
 /// 3. fold أ إ آ ٱ → ا, ى → ي, ئ → ي, ؤ → و, ة → ه;
 /// 4. drop standalone ء;
 /// 5. collapse any letter repeated three or more times to one.
+///
+/// Returns [s] itself when nothing changes.
 String normalizeForWords(String s) {
-  final lower = s.toLowerCase();
-  final out = <int>[];
+  // Lower-casing: ASCII is done inline below. Only text with letters of
+  // other scripts (accented Latin, Greek, Cyrillic…) needs toLowerCase().
+  var src = s;
+  for (var i = 0; i < s.length; i++) {
+    final c = s.codeUnitAt(i);
+    if (c >= 0x00C0 &&
+        !(c >= 0x0600 && c <= 0x06FF) &&
+        !(c >= 0x2000 && c <= 0x206F) &&
+        !(c >= 0xD800 && c <= 0xDFFF)) {
+      src = s.toLowerCase();
+      break;
+    }
+  }
+  final n = src.length;
+  if (_buffer.length < n) _buffer = Uint16List(n * 2);
+  final out = _buffer;
+  var len = 0;
+  var changed = !identical(src, s);
   var run = 0; // length of the current run of one letter, as written to out
   var last = -1;
-  for (var i = 0; i < lower.length; i++) {
-    var c = lower.codeUnitAt(i);
-    if (c >= 0x00AD && isIgnorable(c)) continue;
-    switch (c) {
-      case 0x0623 || 0x0625 || 0x0622 || 0x0671:
-        c = 0x0627;
-      case 0x0649 || 0x0626:
-        c = 0x064A;
-      case 0x0624:
-        c = 0x0648;
-      case 0x0629:
-        c = _heh;
-      case 0x0621:
+  for (var i = 0; i < n; i++) {
+    var c = src.codeUnitAt(i);
+    if (c < 0x80) {
+      if (c >= 0x41 && c <= 0x5A) {
+        c += 0x20;
+        changed = true;
+      }
+    } else {
+      if (c >= 0x00AD && isIgnorable(c)) {
+        changed = true;
         continue;
+      }
+      switch (c) {
+        case 0x0623 || 0x0625 || 0x0622 || 0x0671:
+          c = 0x0627;
+          changed = true;
+        case 0x0649 || 0x0626:
+          c = 0x064A;
+          changed = true;
+        case 0x0624:
+          c = 0x0648;
+          changed = true;
+        case 0x0629:
+          c = _heh;
+          changed = true;
+        case 0x0621:
+          changed = true;
+          continue;
+      }
     }
     if (c == last && isLetter(c)) {
       run++;
       if (run == 3) {
         // A third repeat: keep a single copy of this letter from now on.
-        out.removeLast();
+        len--;
+        changed = true;
         continue;
       }
       if (run > 3) continue;
@@ -118,9 +156,9 @@ String normalizeForWords(String s) {
       run = 1;
       last = c;
     }
-    out.add(c);
+    out[len++] = c;
   }
-  return String.fromCharCodes(out);
+  return changed ? String.fromCharCodes(out, 0, len) : s;
 }
 
 /// Splits normalised text into tokens of letters and digits.
