@@ -10,3 +10,5 @@ resolution: workspace
 
 dev_dependencies:
   test: any
+dependencies:
+  archive: ^4.7.1
