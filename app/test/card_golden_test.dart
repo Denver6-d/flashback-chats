@@ -1,11 +1,9 @@
 // Golden images of the summary card: every variant in Arabic and English,
-// plus long names, zeros and large numbers.
+// plus long names, zeros and large numbers. All names and numbers are
+// invented.
 //
-// The images are made on Windows (`flutter test --update-goldens`) and are
-// compared pixel-exactly there; other systems compare block by block, see
-// support/golden_comparator.dart. All names and numbers are invented.
-import 'dart:typed_data';
-
+// Golden images are made and compared on Linux (the CI runner) only, exactly:
+// see support/goldens.dart. The layout checks run on every system.
 import 'package:flashback/app.dart';
 import 'package:flashback/features/result/result_model.dart';
 import 'package:flashback/features/result/summary_card.dart';
@@ -15,7 +13,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
-import 'support/golden_comparator.dart';
+import 'support/goldens.dart';
 import 'support/pump.dart';
 import 'support/sample_results.dart';
 
@@ -51,8 +49,11 @@ Future<void> pumpCard(
 String wordFor(String language) =>
     language == 'ar' ? 'صباح الخير' : 'good morning';
 
-void main() {
-  final cases = <String, AnalysisResult Function(String language)>{
+/// One golden image: its file name, language, result and people.
+typedef CardCase = (String, String, AnalysisResult, List<Person>?);
+
+List<CardCase> cardCases() {
+  final builders = <String, AnalysisResult Function(String language)>{
     'typed': (l) => sampleResult(word: wordFor(l)),
     'untyped': (l) => sampleResult(
       variant: CardVariant.untyped,
@@ -108,112 +109,55 @@ void main() {
       withinUnits: const ['hour', 'hour'],
     ),
   };
+  return [
+    for (final language in ['ar', 'en']) ...[
+      for (final e in builders.entries)
+        ('card_${e.key}_$language', language, e.value(language), null),
+      (
+        'card_long_names_$language',
+        language,
+        sampleResult(word: wordFor(language)),
+        language == 'ar'
+            ? const [
+                Person('عبدالرحمن بن عبدالعزيز', Gender.he),
+                Person('فاطمة الزهراء العلي', Gender.she),
+              ]
+            : const [
+                Person('Mohammed Abdulrahman', Gender.he),
+                Person('Fatima Al-Zahraa Ali', Gender.she),
+              ],
+      ),
+    ],
+    // A Latin name on an Arabic card.
+    (
+      'card_mixed_names_ar',
+      'ar',
+      sampleResult(),
+      const [Person('Omar', Gender.he), sara],
+    ),
+  ];
+}
 
-  for (final language in ['ar', 'en']) {
-    cases.forEach((name, build) {
-      testWidgets('card $name ($language)', (tester) async {
-        await pumpCard(tester, build(language), language: language);
-        expect(tester.takeException(), isNull);
-        await expectLater(
-          find.byKey(cardKey),
-          matchesGoldenFile('goldens/card_${name}_$language.png'),
-        );
-      });
+void main() {
+  for (final (name, language, result, people) in cardCases()) {
+    testWidgets('$name lays out without overflow', (tester) async {
+      await pumpCard(tester, result, language: language, people: people);
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byKey(cardKey)), cardCanvasSize);
     });
 
-    testWidgets('card long names ($language)', (tester) async {
-      final people = language == 'ar'
-          ? const [
-              Person('عبدالرحمن بن عبدالعزيز', Gender.he),
-              Person('فاطمة الزهراء العلي', Gender.she),
-            ]
-          : const [
-              Person('Mohammed Abdulrahman', Gender.he),
-              Person('Fatima Al-Zahraa Ali', Gender.she),
-            ];
-      await pumpCard(
-        tester,
-        sampleResult(word: wordFor(language)),
-        language: language,
-        people: people,
-      );
-      expect(tester.takeException(), isNull);
+    testWidgets('$name matches its golden image', skip: skipGoldens, (
+      tester,
+    ) async {
+      await pumpCard(tester, result, language: language, people: people);
       await expectLater(
         find.byKey(cardKey),
-        matchesGoldenFile('goldens/card_long_names_$language.png'),
+        matchesGoldenFile('goldens/$name.png'),
       );
     });
   }
 
-  testWidgets('a Latin name on an Arabic card, and the reverse', (
-    tester,
-  ) async {
-    await pumpCard(
-      tester,
-      sampleResult(),
-      language: 'ar',
-      people: const [Person('Omar', Gender.he), sara],
-    );
-    expect(tester.takeException(), isNull);
-    await expectLater(
-      find.byKey(cardKey),
-      matchesGoldenFile('goldens/card_mixed_names_ar.png'),
-    );
-  });
-
-  group('the structural comparison used off Windows', () {
-    Uint8List flat(int w, int h, int r, int g, int b) {
-      final bytes = Uint8List(w * h * 4);
-      for (var i = 0; i < bytes.length; i += 4) {
-        bytes[i] = r;
-        bytes[i + 1] = g;
-        bytes[i + 2] = b;
-        bytes[i + 3] = 255;
-      }
-      return bytes;
-    }
-
-    test('ignores scattered edge pixels', () {
-      final a = flat(64, 64, 13, 11, 26);
-      final b = Uint8List.fromList(a);
-      // One changed pixel in every block, like anti-aliasing noise.
-      for (var y = 0; y < 64; y += 8) {
-        for (var x = 0; x < 64; x += 8) {
-          b[(y * 64 + x) * 4] = 200;
-        }
-      }
-      final diff = compareBlocks(a, b, width: 64, height: 64);
-      expect(diff.sameSize, isTrue);
-      expect(diff.blocks, 64);
-      expect(diff.differing, 0);
-    });
-
-    test('catches a missing or recoloured element', () {
-      final a = flat(64, 64, 13, 11, 26);
-      final b = Uint8List.fromList(a);
-      // A 16x16 "tile" in another colour.
-      for (var y = 8; y < 24; y++) {
-        for (var x = 8; x < 24; x++) {
-          final i = (y * 64 + x) * 4;
-          b[i] = 200;
-          b[i + 1] = 245;
-          b[i + 2] = 96;
-        }
-      }
-      final diff = compareBlocks(a, b, width: 64, height: 64);
-      expect(diff.differing, 4);
-      expect(diff.fraction, greaterThan(goldenMaxDifferingBlocks));
-    });
-
-    test('rejects a different size', () {
-      final diff = compareBlocks(
-        flat(8, 8, 0, 0, 0),
-        flat(8, 16, 0, 0, 0),
-        width: 8,
-        height: 8,
-      );
-      expect(diff.sameSize, isFalse);
-      expect(diff.fraction, 1);
-    });
+  test('golden images are compared on Linux only', () {
+    expect(skipGoldens, !goldensEnabled);
   });
 }
