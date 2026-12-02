@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -8,6 +10,7 @@ import 'features/flow/chat_flow.dart';
 import 'features/home/home_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'platform/services.dart';
+import 'platform/share/incoming_shares.dart';
 import 'theme/app_theme.dart';
 
 /// The chosen app language. Null follows the device: Arabic for Arabic
@@ -59,16 +62,35 @@ class FlashbackApp extends StatefulWidget {
 class _FlashbackAppState extends State<FlashbackApp> {
   late final LocaleController _locale = LocaleController(widget.locale);
   late final AppServices _services = widget.services ?? AppServices.platform();
+  final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
+  StreamSubscription<IncomingShare>? _shares;
 
   @override
   void initState() {
     super.initState();
     // Privacy: remove any picked-file copy an earlier run left in the cache.
     _services.picker.clearLeftovers();
+    _shares = _services.shares.incoming.listen(_onShare);
+    _services.shares.takeInitial().then((share) {
+      if (share != null && mounted) _onShare(share);
+    });
+  }
+
+  /// A chat export shared from another app goes through the same flow as a
+  /// picked file. A custom [FlashbackApp.home] (tests of a single screen)
+  /// has no flow to start.
+  void _onShare(IncomingShare share) {
+    if (widget.home != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final navigator = _navigator.currentState;
+      if (navigator != null) ChatFlow.receiveShare(navigator, share);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   @override
   void dispose() {
+    _shares?.cancel();
     _locale.dispose();
     super.dispose();
   }
@@ -85,6 +107,7 @@ class _FlashbackAppState extends State<FlashbackApp> {
     return ValueListenableBuilder<Locale?>(
       valueListenable: _locale,
       builder: (context, locale, _) => MaterialApp(
+        navigatorKey: _navigator,
         debugShowCheckedModeBanner: false,
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,
         theme: buildFlashbackTheme(),

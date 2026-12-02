@@ -1,6 +1,10 @@
+import '../share/incoming_shares.dart';
 import 'source_picker.dart';
 
 SourcePicker createSourcePicker() => const UnavailablePicker();
+
+/// Browsers cannot be share targets for files here.
+IncomingShares createIncomingShares() => const NoIncomingShares();
 
 /// Web placeholder until the web milestone (M3) adds the browser picker that
 /// hands the file to the Web Worker.

@@ -25,6 +25,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Gradle dependencies are cached between runs: fetching them all
+          # each time got the runner rate-limited by Maven Central (HTTP 429).
+          cache: gradle
+          cache-dependency-path: |
+            app/android/*.gradle*
+            app/android/**/*.gradle*
+            app/android/gradle/wrapper/gradle-wrapper.properties
 
       - uses: subosito/flutter-action@v2
         with:
@@ -62,4 +69,10 @@ jobs:
         run: flutter build web
 
       - name: Release APK + permission check
-        run: dart run tool/check_apk_permissions.dart
+        # One retry after a pause, for a dependency server that refuses the
+        # runner for a moment. A failing check fails both attempts.
+        run: |
+          dart run tool/check_apk_permissions.dart && exit 0
+          echo "First attempt failed; retrying in 60 s."
+          sleep 60
+          dart run tool/check_apk_permissions.dart

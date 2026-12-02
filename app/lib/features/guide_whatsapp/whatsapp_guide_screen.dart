@@ -7,6 +7,7 @@ import '../../theme/typography.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import '../../widgets/guide_widgets.dart';
+import '../../platform/picker/source_picker.dart';
 import '../flow/chat_flow.dart';
 
 /// Which phone the export steps are shown for.
@@ -14,12 +15,27 @@ enum GuidePhone { android, iphone }
 
 /// How to export a chat from WhatsApp, then pick the file.
 class WhatsAppGuideScreen extends StatefulWidget {
-  const WhatsAppGuideScreen({super.key, required this.onPickFile});
+  const WhatsAppGuideScreen({
+    super.key,
+    required this.onPickFile,
+    this.sharedFile,
+    this.onSharedFile,
+  });
 
   /// Starts picking and the rest of the flow. The inspection's progress is
   /// shown inside the pick button through the given [InspectProgress].
   final Future<void> Function(BuildContext context, InspectProgress progress)
   onPickFile;
+
+  /// A file shared with the app: it is inspected as soon as the guide opens,
+  /// exactly like a picked file.
+  final PickedFile? sharedFile;
+  final Future<void> Function(
+    BuildContext context,
+    PickedFile file,
+    InspectProgress progress,
+  )?
+  onSharedFile;
 
   @override
   State<WhatsAppGuideScreen> createState() => _WhatsAppGuideScreenState();
@@ -39,6 +55,18 @@ class _WhatsAppGuideScreenState extends State<WhatsAppGuideScreen> {
       await widget.onPickFile(context, _inspect);
     } finally {
       if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final shared = widget.sharedFile;
+    final onShared = widget.onSharedFile;
+    if (shared != null && onShared != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) onShared(context, shared, _inspect);
+      });
     }
   }
 

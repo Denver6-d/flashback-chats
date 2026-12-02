@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../platform/picker/source_picker.dart';
 import '../../platform/runner/analysis_runner.dart';
 import '../../platform/services.dart';
+import '../../platform/share/incoming_shares.dart';
 import '../analyzing/analyzing_screen.dart';
 import '../errors/error_screen.dart';
 import '../guide_instagram/instagram_guide_screen.dart';
@@ -73,6 +74,25 @@ abstract final class ChatFlow {
         name: guideRouteName,
       ),
     );
+  }
+
+  /// A file shared from another app (Android share sheet). Whatever the app
+  /// was showing is closed (an earlier chat is freed with its screens), then
+  /// the WhatsApp guide opens and inspects the file like a picked one.
+  static void receiveShare(NavigatorState navigator, IncomingShare share) {
+    navigator.popUntil((route) => route.isFirst);
+    final file = share.file;
+    navigator.push(
+      _page<void>(
+        WhatsAppGuideScreen(
+          onPickFile: pickWhatsAppFile,
+          sharedFile: file,
+          onSharedFile: inspectFile,
+        ),
+        name: guideRouteName,
+      ),
+    );
+    if (file == null) unawaited(_showError(navigator, ErrorKind.notAChat));
   }
 
   /// Opens the system picker, then [inspectFile]. [context] is the guide.

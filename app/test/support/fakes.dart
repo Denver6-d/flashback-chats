@@ -7,6 +7,7 @@ import 'package:flashback/platform/picker/source_picker.dart';
 import 'package:flashback/platform/runner/analysis_runner.dart';
 import 'package:flashback/platform/services.dart';
 import 'package:flashback/platform/share/card_sharer.dart';
+import 'package:flashback/platform/share/incoming_shares.dart';
 import 'package:flashback_core/flashback_core.dart';
 
 const String nnbsp = '\u{202F}';
@@ -222,6 +223,27 @@ class FakeSharer implements CardSharer {
   }
 }
 
+/// Shares "from another app", sent by the test.
+class FakeShares implements IncomingShares {
+  final StreamController<IncomingShare> _controller =
+      StreamController<IncomingShare>.broadcast();
+
+  /// The share that "started the app".
+  IncomingShare? initial;
+
+  void send(PickedFile? file) => _controller.add(IncomingShare(file));
+
+  @override
+  Future<IncomingShare?> takeInitial() async {
+    final share = initial;
+    initial = null;
+    return share;
+  }
+
+  @override
+  Stream<IncomingShare> get incoming => _controller.stream;
+}
+
 /// Fake platform services for one test.
 class FakeServices {
   FakeServices({List<PickedFile?> files = const [], this.runnerFactory})
@@ -229,6 +251,7 @@ class FakeServices {
 
   final FakePicker picker;
   final FakeSharer sharer = FakeSharer();
+  final FakeShares shares = FakeShares();
   final List<InProcessRunner> runners = [];
   final List<Uri> openedUrls = [];
 
@@ -250,5 +273,6 @@ class FakeServices {
       openedUrls.add(url);
       return openUrlAnswers.isEmpty ? true : openUrlAnswers.removeAt(0);
     },
+    shares: shares,
   );
 }

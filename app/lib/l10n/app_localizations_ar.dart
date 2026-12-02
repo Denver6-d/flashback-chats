@@ -119,7 +119,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get waNoMediaNote => 'أسرع وأخف، ولا نحتاج صورك';
 
   @override
-  String get waAndroid4 => 'احفظ الملف في هاتفك، ثم ارجع واختره هنا';
+  String get waAndroid4 => 'احفظ الملف أو شاركه مباشرة مع فلاش باك';
 
   @override
   String get waIphone1 => 'افتح المحادثة واضغط اسم الشخص في الأعلى';

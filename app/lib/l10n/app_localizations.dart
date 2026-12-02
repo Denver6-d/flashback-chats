@@ -311,7 +311,7 @@ abstract class AppLocalizations {
   /// No description provided for @waAndroid4.
   ///
   /// In ar, this message translates to:
-  /// **'احفظ الملف في هاتفك، ثم ارجع واختره هنا'**
+  /// **'احفظ الملف أو شاركه مباشرة مع فلاش باك'**
   String get waAndroid4;
 
   /// No description provided for @waIphone1.

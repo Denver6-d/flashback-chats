@@ -121,8 +121,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Faster and lighter, and we do not need your photos';
 
   @override
-  String get waAndroid4 =>
-      'Save the file on your phone, then come back and pick it here';
+  String get waAndroid4 => 'Save the file, or share it straight to Flashback';
 
   @override
   String get waIphone1 => 'Open the chat and tap the person\'s name at the top';

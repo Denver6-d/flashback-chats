@@ -2,17 +2,23 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 
+import '../share/incoming_shares.dart';
 import 'source_picker.dart';
 
 SourcePicker createSourcePicker() => const FilePickerSource();
 
-/// True when [path] is a copy the Android picker made inside the app's own
-/// cache (`<cache>/file_picker/…`). Only such copies are ever deleted: on
-/// desktop the picker returns the user's original file.
+IncomingShares createIncomingShares() =>
+    Platform.isAndroid ? ChannelIncomingShares() : const NoIncomingShares();
+
+/// True when [path] is a copy the app made inside its own cache: by the
+/// Android picker (`<cache>/file_picker/…`) or by the share receiver
+/// (`<cache>/shared_import/…`). Only such copies are ever deleted: on desktop
+/// the picker returns the user's original file.
 bool isPickerCacheCopy(String path, {required bool android}) {
   if (!android) return false;
   final normalized = path.replaceAll(r'\', '/');
-  return normalized.contains('/cache/file_picker/');
+  return normalized.contains('/cache/file_picker/') ||
+      normalized.contains('/cache/shared_import/');
 }
 
 /// The system file picker (Android; also desktop during development).

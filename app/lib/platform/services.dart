@@ -10,6 +10,7 @@ import 'runner/runner_web.dart'
     if (dart.library.io) 'runner/isolate_runner.dart'
     as runner_impl;
 import 'share/card_sharer.dart';
+import 'share/incoming_shares.dart';
 
 /// Everything the UI needs from the platform, behind small interfaces so the
 /// flow can be tested with fakes.
@@ -19,6 +20,7 @@ class AppServices {
     required this.newRunner,
     required this.sharer,
     required this.openUrl,
+    this.shares = const NoIncomingShares(),
   });
 
   /// Android: system picker, background isolate, system share sheet.
@@ -28,6 +30,7 @@ class AppServices {
     newRunner: runner_impl.createAnalysisRunner,
     sharer: const SystemCardSharer(),
     openUrl: openInBrowser,
+    shares: picker_impl.createIncomingShares(),
   );
 
   final SourcePicker picker;
@@ -38,6 +41,9 @@ class AppServices {
 
   /// Opens [url] in the external browser. Returns false when it could not.
   final Future<bool> Function(Uri url) openUrl;
+
+  /// Files shared with the app from another app's share sheet (Android).
+  final IncomingShares shares;
 }
 
 /// Opens [url] outside the app. The app itself never talks to the network.
