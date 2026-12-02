@@ -4,8 +4,9 @@
 // Fails (exit 1) when:
 //  1. pubspec.lock contains a denied package (network, analytics, crash
 //     reporting, ads, remote fonts, cloud backends);
-//  2. a Dart file in app/lib, app/worker or packages/flashback_core/lib uses
-//     a network API;
+//  2. a Dart file in app/lib, packages/flashback_core/lib or the web worker
+//     package uses a network API; or a file of the website (app/web) uses a
+//     network API, names another site, or the CSP headers are missing;
 //  3. flashback_core imports a platform or Flutter library.
 import 'dart:io';
 
@@ -47,7 +48,18 @@ final coreForbiddenImport = RegExp(
   multiLine: true,
 );
 
-const sourceDirs = ['app/lib', 'app/worker', 'packages/flashback_core/lib'];
+const sourceDirs = [
+  'app/lib',
+  'packages/flashback_core/lib',
+  'packages/flashback_worker/lib',
+  'packages/flashback_worker/web',
+];
+
+/// The website's own files, copied as-is into the build: no network API and
+/// no address of another site in any of them.
+const webDir = 'app/web';
+const webCodeExtensions = ['.js', '.html', '.json', '.css'];
+final externalUrl = RegExp(r'https?://');
 const coreDir = 'packages/flashback_core/lib';
 
 bool _matches(String pattern, String name) {
@@ -99,6 +111,44 @@ void main() {
           if (e.value.hasMatch(lines[i])) {
             errors.add('${f.path}:${i + 1}: network API "${e.key}"');
           }
+        }
+      }
+    }
+  }
+
+  // 2b. The website's own files.
+  final web = Directory(webDir);
+  if (web.existsSync()) {
+    for (final f in web.listSync(recursive: true).whereType<File>()) {
+      final path = f.path.replaceAll(r'\', '/');
+      final code = webCodeExtensions.any(path.endsWith);
+      final headers = path.endsWith('/_headers');
+      if (!code && !headers) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (externalUrl.hasMatch(lines[i])) {
+          errors.add('$path:${i + 1}: address of another site');
+        }
+        if (!code) continue;
+        for (final e in networkApis.entries) {
+          if (e.value.hasMatch(lines[i])) {
+            errors.add('$path:${i + 1}: network API "${e.key}"');
+          }
+        }
+      }
+    }
+    final headers = File('$webDir/_headers');
+    if (!headers.existsSync()) {
+      errors.add('$webDir/_headers is missing (Content-Security-Policy)');
+    } else {
+      final text = headers.readAsStringSync();
+      for (final required in [
+        "default-src 'self'",
+        "connect-src 'self'",
+        'Referrer-Policy: no-referrer',
+      ]) {
+        if (!text.contains(required)) {
+          errors.add('$webDir/_headers: missing "$required"');
         }
       }
     }

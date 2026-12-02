@@ -158,7 +158,11 @@ class InProcessRunner implements AnalysisRunner {
   }
 
   @override
-  Future<ChatInspection> inspect(String path, {RunnerProgress? onProgress}) {
+  Future<ChatInspection> inspect(
+    PickedFile file, {
+    RunnerProgress? onProgress,
+  }) {
+    final path = file.path;
     inspectCalls++;
     return _guard(() async {
       await holdInspect?.future;

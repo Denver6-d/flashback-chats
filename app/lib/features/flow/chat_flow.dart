@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flashback_core/flashback_core.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -149,7 +150,7 @@ abstract final class ChatFlow {
       final ChatInspection inspection;
       try {
         inspection = await runner.inspect(
-          file.path,
+          file,
           onProgress: (done, total) {
             if (!progress._closed && total > 0) {
               progress.value.value = (done / total).clamp(0.0, 1.0);
@@ -286,6 +287,36 @@ abstract final class ChatFlow {
     // The chat cannot be analysed: leave the setup screen too.
     navigator.popUntil(_isGuideOrFirst);
     await _showError(navigator, error);
+  }
+
+  /// The browser cannot run the analysis worker (docs/design/16): the only
+  /// way forward is to open the site in Safari or Chrome. The screen
+  /// replaces everything; its button copies the page's address.
+  static void showUnsupportedBrowser(NavigatorState navigator) {
+    navigator.pushAndRemoveUntil(
+      _page<void>(
+        Builder(
+          builder: (context) => PopScope(
+            canPop: false,
+            child: ErrorScreen(
+              kind: ErrorKind.unsupportedBrowser,
+              onAction: (_) async {
+                final copied = AppLocalizations.of(context).linkCopied;
+                final messenger = ScaffoldMessenger.of(context);
+                await Clipboard.setData(
+                  ClipboardData(text: Uri.base.toString()),
+                );
+                messenger
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(content: Text(copied)));
+              },
+            ),
+          ),
+        ),
+        name: 'unsupported-browser',
+      ),
+      (_) => false,
+    );
   }
 
   /// Shows an error screen and completes with the button the user chose.

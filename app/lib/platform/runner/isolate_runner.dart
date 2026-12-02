@@ -5,9 +5,8 @@ import 'dart:typed_data';
 
 import 'package:flashback_core/flashback_core.dart';
 
+import '../picker/source_picker.dart';
 import 'analysis_runner.dart';
-
-AnalysisRunner createAnalysisRunner() => IsolateRunner();
 
 /// Random access to a file on disk, for the zip reader.
 class FileByteSource implements ByteSource {
@@ -128,10 +127,10 @@ class IsolateRunner implements AnalysisRunner {
 
   @override
   Future<ChatInspection> inspect(
-    String path, {
+    PickedFile file, {
     RunnerProgress? onProgress,
   }) async {
-    final data = await _request(['inspect', path], onProgress);
+    final data = await _request(['inspect', file.path], onProgress);
     return ChatInspection.fromJson(_deepCast(data));
   }
 

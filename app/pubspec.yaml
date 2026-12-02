@@ -16,6 +16,9 @@ dependencies:
     sdk: flutter
   flashback_core:
     path: ../packages/flashback_core
+  # The web worker's message protocol (the worker itself is built from it).
+  flashback_worker:
+    path: ../packages/flashback_worker
   material_ui: ^1.1.0
   intl: ^0.20.3
   # System file picker (no storage permission).
@@ -26,6 +29,8 @@ dependencies:
   share_plus: ^13.3.1
   # Turns the designs' SVG path data into canvas paths (pure Dart).
   path_parsing: ^1.1.0
+  # Browser APIs for the website: file input, Web Worker, Web Share.
+  web: ^1.1.0
   cupertino_ui: ^1.1.7
 
 dev_dependencies:

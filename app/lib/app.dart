@@ -74,6 +74,15 @@ class _FlashbackAppState extends State<FlashbackApp> {
     _services.shares.takeInitial().then((share) {
       if (share != null && mounted) _onShare(share);
     });
+    // Web: no analysis off the page's thread means no analysis at all.
+    _services.analysisReady().then((ready) {
+      if (ready || !mounted || widget.home != null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navigator = _navigator.currentState;
+        if (navigator != null) ChatFlow.showUnsupportedBrowser(navigator);
+      });
+      WidgetsBinding.instance.scheduleFrame();
+    });
   }
 
   /// A chat export shared from another app goes through the same flow as a

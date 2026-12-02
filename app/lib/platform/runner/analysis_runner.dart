@@ -1,5 +1,7 @@
 import 'package:flashback_core/flashback_core.dart';
 
+import '../picker/source_picker.dart';
+
 /// Progress of the running step: [done] out of [total], in the step's own
 /// unit (bytes while the file is parsed, messages while numbers are counted).
 typedef RunnerProgress = void Function(int done, int total);
@@ -28,12 +30,12 @@ class AnalysisFailure implements Exception {
 /// Only small plain data crosses back: names, counts and dates. Chat text
 /// never reaches the UI thread.
 abstract class AnalysisRunner {
-  /// Opens the picked file at [path] and parses the chat. When this returns,
-  /// the chat text is in the runner's memory and the file may be deleted.
+  /// Opens the picked [file] and parses the chat. When this returns, the chat
+  /// text is in the runner's memory and the file may be deleted.
   ///
   /// Throws [FlashbackException] for a file the app cannot use,
   /// [AnalysisCancelled] after [cancel], [AnalysisFailure] otherwise.
-  Future<ChatInspection> inspect(String path, {RunnerProgress? onProgress});
+  Future<ChatInspection> inspect(PickedFile file, {RunnerProgress? onProgress});
 
   /// Computes the stats of [period], counting [customWord] when given. May be
   /// called again with other settings.

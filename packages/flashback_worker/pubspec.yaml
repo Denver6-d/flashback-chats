@@ -1,0 +1,20 @@
+name: flashback_worker
+description: >-
+  The website's analysis worker: flashback_core compiled to JavaScript and run
+  in a dedicated Web Worker, reading the picked file with File.slice().
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  flashback_core:
+    path: ../flashback_core
+  web: ^1.1.0
+
+dev_dependencies:
+  # Used by the core's zip test helper, which the tests share.
+  archive: ^4.7.1
+  test: ^1.25.0

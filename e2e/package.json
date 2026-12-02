@@ -1,0 +1,12 @@
+{
+  "name": "flashback-e2e",
+  "private": true,
+  "description": "End-to-end and privacy tests of the built website (app/build/web). Dev tool only; nothing here ships.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

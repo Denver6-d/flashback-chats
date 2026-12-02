@@ -595,7 +595,7 @@ The problem: Flutter web has no real background isolates. `Isolate.spawn` is una
 
 The solution:
 
-1. **A real Web Worker running the same Dart code.** `app/worker/worker.dart` imports only `flashback_core` and is compiled with `dart compile js` to `web/flashback_worker.js` by the build script, before `flutter build web`. This is possible precisely because the core is pure Dart.
+1. **A real Web Worker running the same Dart code.** The worker is its own small package, `packages/flashback_worker` (built in M3; the plan first had `app/worker/worker.dart`): `web/worker.dart` imports `flashback_core` and `package:web` only and is compiled with `dart compile js` to `build/web/flashback_worker.js` by `tool/build_web.dart`, after `flutter build web`. Its `BlobByteSource` reads the picked `File` with `slice().arrayBuffer()`, and its message handling is tested in Chrome (`dart test -p chrome`). This is possible precisely because the core is pure Dart.
    - The main thread posts the picked `File` objects to the worker. Browsers pass `File` by reference, so no bytes are copied and the UI thread never holds the chat.
    - The worker reads slices (1–4 MB) with `file.slice().arrayBuffer()`, decodes UTF-8 incrementally, parses, fills the `MessageTable`, and computes stats.
    - The parser is a plain loop. About every 100 ms (checked with a `Stopwatch` inside the loop) it posts a progress message, and at the end one small JSON result. The loop never needs to yield, because the worker has its own thread. Posted messages are queued to the main thread, which stays free to animate the progress screen.
@@ -612,8 +612,9 @@ Remaining main-thread work on web is small and bounded: PNG encoding of the card
 
 ### 9.4 Web delivery
 
-- CanvasKit and all fonts are self-hosted (no CDN) [TO VERIFY the current build flag for this, expected `--no-web-resources-cdn`].
-- Flutter web normally fetches fallback fonts (for example emoji) from a Google CDN when it meets a glyph Rubik lacks, and chat names can contain emoji. We will self-host the needed fallback fonts and point the engine at our own origin, or disable the fetch [TO VERIFY the configuration option; expected `fontFallbackBaseUrl`]. The CSP in section 10 blocks the request regardless.
+- CanvasKit and all fonts are self-hosted (no CDN): `flutter build web --no-web-resources-cdn` (verified with Flutter 3.50.1; it also bundles the Roboto font the engine loads at start).
+- Flutter web normally fetches fallback fonts (for example emoji) from `https://fonts.gstatic.com/s/` when it meets a glyph Rubik lacks, and chat names can contain emoji. As built (M3): `app/web/flutter_bootstrap.js` sets `fontFallbackBaseUrl` to our own `fonts/fallback/`, which holds the engine's exact files for Noto Color Emoji (all 10 slices, about 2 MB), Noto Sans Symbols, Symbols 2 and Math, copied by `tool/fetch_fallback_fonts.dart`. Other scripts (for example Chinese names) are not hosted: the engine asks our own site, gets a 404 and draws boxes. The CSP in section 10 blocks any other origin regardless.
+- No service worker: our bootstrap does not register Flutter's (deprecated) one, and the build script deletes it.
 - Initial load size on mobile data matters; measured at M3, with a simple HTML splash while the engine loads.
 
 ---

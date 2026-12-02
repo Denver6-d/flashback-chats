@@ -28,7 +28,7 @@ void main() {
 
     final parsed = <List<int>>[];
     final info = await runner.inspect(
-      file.path,
+      file,
       onProgress: (done, total) => parsed.add([done, total]),
     );
     expect(info.participants, ['Sara Test', 'Omar Test']);
@@ -82,7 +82,7 @@ void main() {
     for (final e in cases.entries) {
       final runner = IsolateRunner();
       await expectLater(
-        runner.inspect(files.write('chat.txt', e.key).path),
+        runner.inspect(files.write('chat.txt', e.key)),
         throwsFlashback(e.value),
         reason: e.value.name,
       );
@@ -101,7 +101,7 @@ void main() {
     final runner = IsolateRunner();
     addTearDown(runner.dispose);
     await expectLater(
-      runner.inspect(files.writeBytes('chat.zip', bytes).path),
+      runner.inspect(files.writeBytes('chat.zip', bytes)),
       throwsFlashback(FlashbackErrorCode.corruptZip),
     );
   });
@@ -113,7 +113,7 @@ void main() {
       addTearDown(runner.dispose);
       final missing = '${files.root.path}/no-such-file.txt';
       await expectLater(
-        runner.inspect(missing),
+        runner.inspect(PickedFile(name: 'x', path: missing)),
         throwsA(
           isA<AnalysisFailure>().having(
             (e) => e.detail,
@@ -124,7 +124,7 @@ void main() {
       );
       // The runner survives a failed inspect and can take another file.
       final info = await runner.inspect(
-        files.write('chat.txt', inventedChat()).path,
+        files.write('chat.txt', inventedChat()),
       );
       expect(info.messages, 48);
     },
@@ -141,9 +141,7 @@ void main() {
 
   test('cancel before the isolate has started', () async {
     final runner = IsolateRunner();
-    final pending = runner.inspect(
-      files.write('chat.txt', inventedChat()).path,
-    );
+    final pending = runner.inspect(files.write('chat.txt', inventedChat()));
     runner.cancel();
     await expectLater(pending, throwsA(isA<AnalysisCancelled>()));
     await expectLater(
@@ -159,7 +157,7 @@ void main() {
     final runner = IsolateRunner();
     var events = 0;
     final pending = runner.inspect(
-      file.path,
+      file,
       onProgress: (done, total) {
         events++;
         runner.cancel();

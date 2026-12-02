@@ -1,14 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'picker/picker_web.dart'
-    if (dart.library.io) 'picker/picker_io.dart'
-    as picker_impl;
 import 'picker/source_picker.dart';
+import 'platform_web.dart' if (dart.library.io) 'platform_io.dart' as platform;
 import 'runner/analysis_runner.dart';
-import 'runner/runner_web.dart'
-    if (dart.library.io) 'runner/isolate_runner.dart'
-    as runner_impl;
 import 'share/card_sharer.dart';
 import 'share/incoming_shares.dart';
 
@@ -21,17 +16,14 @@ class AppServices {
     required this.sharer,
     required this.openUrl,
     this.shares = const NoIncomingShares(),
+    this.analysisReady = _alwaysReady,
   });
 
   /// Android: system picker, background isolate, system share sheet.
-  /// Web: picker and runner are placeholders until the web milestone (M3).
-  factory AppServices.platform() => AppServices(
-    picker: picker_impl.createSourcePicker(),
-    newRunner: runner_impl.createAnalysisRunner,
-    sharer: const SystemCardSharer(),
-    openUrl: openInBrowser,
-    shares: picker_impl.createIncomingShares(),
-  );
+  /// Web: browser picker, Web Worker, Web Share API or download.
+  factory AppServices.platform() => platform.createPlatformServices();
+
+  static Future<bool> _alwaysReady() async => true;
 
   final SourcePicker picker;
 
@@ -44,6 +36,10 @@ class AppServices {
 
   /// Files shared with the app from another app's share sheet (Android).
   final IncomingShares shares;
+
+  /// Completes with false when this browser cannot run the analysis off the
+  /// page's thread (no Web Worker within 5 seconds). Always true on Android.
+  final Future<bool> Function() analysisReady;
 }
 
 /// Opens [url] outside the app. The app itself never talks to the network.

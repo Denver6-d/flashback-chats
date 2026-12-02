@@ -1,11 +1,18 @@
-/// A chat export the user picked. On Android [path] points at the system
-/// picker's private cache copy, which the app deletes as soon as the chat
-/// text is in memory.
+/// A chat export the user picked or shared.
+///
+/// - Android: [path] points at the app's private cache copy (made by the
+///   system picker or the share receiver), deleted as soon as the chat text
+///   is in memory.
+/// - Web: [handle] is the browser's `File`. It is passed by reference to the
+///   analysis worker; the page never reads its bytes. [path] is empty.
 class PickedFile {
-  const PickedFile({required this.name, required this.path});
+  const PickedFile({required this.name, this.path = '', this.handle});
 
   final String name;
   final String path;
+
+  /// The browser `File` (a JS object) on the web; null elsewhere.
+  final Object? handle;
 }
 
 /// The picker could not hand the file over.

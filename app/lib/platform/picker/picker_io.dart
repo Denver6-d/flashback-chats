@@ -2,13 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 
-import '../share/incoming_shares.dart';
 import 'source_picker.dart';
-
-SourcePicker createSourcePicker() => const FilePickerSource();
-
-IncomingShares createIncomingShares() =>
-    Platform.isAndroid ? ChannelIncomingShares() : const NoIncomingShares();
 
 /// True when [path] is a copy the app made inside its own cache: by the
 /// Android picker (`<cache>/file_picker/…`) or by the share receiver
