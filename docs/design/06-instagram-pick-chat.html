@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>فلاش باك — اختر المحادثة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8F560}a:hover{color:#E2FF9E}
+input::placeholder{color:#7D7899}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; background: #0D0B1A; color: #F6F3FF; font-family: 'Rubik', system-ui, sans-serif; padding: 48px 24px 24px; display: flex; flex-direction: column; gap: 16px">
+  <a href="Instagram.dc.html" aria-label="رجوع" style="width: 44px; height: 44px; border-radius: 14px; background: #1A1730; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F6F3FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+  </a>
+
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <div style="font-size: 32px; font-weight: 900">اختر المحادثة</div>
+    <div style="font-size: 15px; color: #A49FBF">وجدنا 24 محادثة في ملفك، مرتبة من الأكثر رسائل.</div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 10px; background: #1A1730; border-radius: 16px; padding: 0 14px; min-height: 50px">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A49FBF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+    <label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">ابحث بالاسم</label>
+    <input id="q" placeholder="ابحث بالاسم" style="flex: 1; min-width: 0; font-family: inherit; font-size: 16px; color: #F6F3FF; background: transparent; border: none; outline: none">
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <sc-for list="{{chats}}" as="c" hint-placeholder-count="6">
+      <a href="{{c.href}}" aria-disabled="{{c.disabled}}" style="text-decoration: none; color: {{c.fg}}; background: #1A1730; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box; opacity: {{c.opacity}}">
+        <div style="width: 40px; height: 40px; border-radius: 50%; background: {{c.color}}; color: #0D0B1A; font-weight: 900; font-size: 17px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{c.initial}}</div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+            <span style="font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+            <span style="font-size: 12px; color: #A49FBF; white-space: nowrap">{{c.meta}}</span>
+          </div>
+          <div style="height: 6px; border-radius: 3px; background: #0D0B1A; overflow: hidden"><div style="height: 6px; border-radius: 3px; width: {{c.size}}; background: {{c.color}}"></div></div>
+        </div>
+      </a>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const row = (name, initial, meta, size, color, group) => ({
+      name, initial, meta, size,
+      color: group ? '#3A3560' : color,
+      href: group ? 'ErrGroup.dc.html' : 'Setup.dc.html',
+      disabled: group ? 'true' : 'false',
+      fg: group ? '#A49FBF' : '#F6F3FF',
+      opacity: group ? '0.7' : '1'
+    });
+    return {
+      chats: [
+        row('سارة', 'س', 'كثيرة جدًا', '100%', '#FF4F8B'),
+        row('Omar Example', 'O', 'كثيرة', '72%', '#C8F560'),
+        row('ليلى', 'ل', 'متوسطة', '41%', '#8B6CFF'),
+        row('شلة الجامعة', 'ش', 'مجموعة · غير مدعومة', '38%', '#3A3560', true),
+        row('Instagram User', 'I', 'حساب محذوف', '22%', '#A49FBF'),
+        row('أحمد', 'أ', 'قليلة', '9%', '#C8F560')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

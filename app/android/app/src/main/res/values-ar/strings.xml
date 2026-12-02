@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App label on Arabic devices. -->
+    <string name="app_name">فلاش باك</string>
+</resources>

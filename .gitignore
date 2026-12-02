@@ -23,7 +23,10 @@ WhatsApp Chat*
 *.json
 !**/test/fixtures/**/*.json
 !app/web/manifest.json
+!app/web/manifest-ar.json
 # All .txt files too: Arabic-locale WhatsApp exports have Arabic file names
 # that "WhatsApp Chat*" does not catch.
 *.txt
 !**/test/fixtures/**/*.txt
+# The bundled font's licence text.
+!app/assets/fonts/OFL.txt

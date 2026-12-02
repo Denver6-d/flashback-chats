@@ -49,6 +49,10 @@ jobs:
         working-directory: app
         run: flutter analyze
 
+      - name: App tests
+        working-directory: app
+        run: flutter test
+
       - name: Build web
         working-directory: app
         run: flutter build web

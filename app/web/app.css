@@ -1,0 +1,5 @@
+/* Dark background while the Flutter engine loads (no white flash). */
+html, body {
+  margin: 0;
+  background: #0D0B1A;
+}

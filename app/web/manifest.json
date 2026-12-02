@@ -1,11 +1,13 @@
 {
-    "name": "flashback",
-    "short_name": "flashback",
+    "name": "Flashback Chats",
+    "short_name": "Flashback",
+    "description": "A summary of one exported chat, in numbers. Everything stays on your device.",
+    "lang": "en",
+    "dir": "ltr",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0D0B1A",
+    "theme_color": "#0D0B1A",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

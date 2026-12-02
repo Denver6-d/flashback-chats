@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>فلاش باك — قبل أن نبدأ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8F560}a:hover{color:#E2FF9E}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; background: #0D0B1A; color: #F6F3FF; font-family: 'Rubik', system-ui, sans-serif; padding: 48px 24px 28px; display: flex; flex-direction: column; gap: 22px">
+  <div style="font-size: 32px; font-weight: 900">قبل أن نبدأ</div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 15px; font-weight: 700">نُظهر الأسماء في البطاقة؟</div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; background: #1A1730; border-radius: 18px; padding: 6px">
+      <button style="font-family: inherit; border: none; border-radius: 14px; min-height: 44px; background: #C8F560; color: #0D0B1A; font-size: 15px; font-weight: 700">نعم، من الملف</button>
+      <button style="font-family: inherit; border: none; border-radius: 14px; min-height: 44px; background: transparent; color: #D9D4F0; font-size: 15px; font-weight: 500">لا، ألقاب</button>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; flex-direction: column; gap: 8px; background: #1A1730; border-radius: 20px; padding: 14px 16px">
+      <label for="p1" style="font-size: 13px; color: #A49FBF">الطرف الأول</label>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <input id="p1" value="علي" style="flex: 1; min-width: 0; font-family: inherit; font-size: 18px; font-weight: 700; color: #F6F3FF; background: transparent; border: none; border-bottom: 1px solid #3A3560; padding: 6px 0">
+        <button style="font-family: inherit; border: none; border-radius: 12px; min-width: 52px; min-height: 44px; background: #8B6CFF; color: #0D0B1A; font-size: 15px; font-weight: 700">هو</button>
+        <button style="font-family: inherit; border: 1px solid #3A3560; border-radius: 12px; min-width: 52px; min-height: 44px; background: transparent; color: #D9D4F0; font-size: 15px">هي</button>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; background: #1A1730; border-radius: 20px; padding: 14px 16px">
+      <label for="p2" style="font-size: 13px; color: #A49FBF">الطرف الثاني</label>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <input id="p2" value="سارة" style="flex: 1; min-width: 0; font-family: inherit; font-size: 18px; font-weight: 700; color: #F6F3FF; background: transparent; border: none; border-bottom: 1px solid #3A3560; padding: 6px 0">
+        <button style="font-family: inherit; border: 1px solid #3A3560; border-radius: 12px; min-width: 52px; min-height: 44px; background: transparent; color: #D9D4F0; font-size: 15px">هو</button>
+        <button style="font-family: inherit; border: none; border-radius: 12px; min-width: 52px; min-height: 44px; background: #FF4F8B; color: #1A0B14; font-size: 15px; font-weight: 700">هي</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 15px; font-weight: 700">أي فترة؟</div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button style="font-family: inherit; border: 1px solid #3A3560; border-radius: 16px; min-height: 52px; background: transparent; color: #D9D4F0; font-size: 15px">آخر أسبوع</button>
+      <button style="font-family: inherit; border: 1px solid #3A3560; border-radius: 16px; min-height: 52px; background: transparent; color: #D9D4F0; font-size: 15px">آخر شهر</button>
+      <button style="font-family: inherit; border: none; border-radius: 16px; min-height: 52px; background: #F6F3FF; color: #0D0B1A; font-size: 15px; font-weight: 700">آخر سنة</button>
+      <button style="font-family: inherit; border: 1px solid #3A3560; border-radius: 16px; min-height: 52px; background: transparent; color: #D9D4F0; font-size: 15px">كل المحادثة</button>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <label for="word" style="font-size: 15px; font-weight: 700">كلمة تريد أن نعدّها؟ <span style="font-weight: 400; color: #A49FBF">(اختياري)</span></label>
+    <input id="word" value="صباح الخير" style="font-family: inherit; font-size: 17px; font-weight: 700; color: #F6F3FF; background: #1A1730; border: 1px solid #3A3560; border-radius: 16px; padding: 0 14px; min-height: 50px">
+  </div>
+
+  <a href="Analyzing.dc.html" style="margin-top: auto; text-decoration: none; background: #C8F560; color: #0D0B1A; border-radius: 22px; min-height: 64px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900">اصنع فلاش باك</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

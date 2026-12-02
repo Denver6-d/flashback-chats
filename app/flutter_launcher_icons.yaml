@@ -1,0 +1,14 @@
+# Android launcher icons, generated from app/assets/icon with:
+#   dart run flutter_launcher_icons
+# The foreground and monochrome images are already drawn for the 108dp
+# adaptive-icon canvas (432 px at xxxhdpi), so no extra inset is added.
+# Web icons are copied by hand into app/web (see app/web/manifest.json).
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: false
+  image_path: "assets/icon/icon-full-1024.png"
+  min_sdk_android: 24
+  adaptive_icon_background: "#0D0B1A"
+  adaptive_icon_foreground: "assets/icon/icon-foreground-432.png"
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: "assets/icon/icon-monochrome-432.png"
