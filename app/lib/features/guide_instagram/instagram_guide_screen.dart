@@ -8,7 +8,7 @@ import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import '../../widgets/guide_widgets.dart';
 
-/// Meta Accounts Center, "Download your information" (docs/plan.md, 7.5).
+/// Meta Accounts Center, "Export your information" (docs/plan.md, 7.5).
 /// The deep link is tried first; the entry point is the fallback.
 final Uri instagramExportUrl = Uri.parse(
   'https://accountscenter.instagram.com/info_and_permissions/dyi/',

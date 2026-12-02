@@ -101,6 +101,15 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
 4. Texts that are not in the designs: the tie and "nothing in this period"
    sentences, «وصلتم إلى … في يوم واحد!» (the design has «612 رسالة في يوم
    واحد!»), and the first line of the reply-speed sheet.
+5. New on 2 Dec 2026, after the phone test:
+   - a reply time under one minute reads «أقل من دقيقة» («عادةً في أقل من
+     دقيقة» on the card); a tie on reply speed uses «تعادل: كلاكما يرد
+     بالسرعة نفسها تقريبًا.»;
+   - the photos-and-stickers headline follows the number rules: «ولا صورة
+     ولا ستيكر», «صورة أو ستيكر واحد», «صورتان أو ستيكران», «3 صور
+     وستيكرز», «11 صورة وستيكر». The forms for 0, 1 and 2 are new wording;
+   - «ريلز» is treated as a word that does not change («3 ريلز», «11 ريلز»),
+     with «ريلز واحد» and «مقطعا ريلز» for 1 and 2.
 ''');
 
   // --- 1. counts -------------------------------------------------------------
@@ -362,6 +371,12 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
     _table(
       ['الدقائق', 'هو أسرع', 'هي أسرع', 'English'],
       [
+        [
+          'أقل من دقيقة ثم 2',
+          ar.replySentence(ali, 0, underMinuteUnit, sara, 2, 'minute'),
+          ar.replySentence(sara, 0, underMinuteUnit, ali, 2, 'minute'),
+          en.replySentence(saraEn, 0, underMinuteUnit, aliEn, 2, 'minute'),
+        ],
         for (final n in values.where((n) => n > 0))
           [
             '$n ثم ${n + 5}',
@@ -375,6 +390,30 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
           ar.replySentence(sara, 3, 'hour', ali, 11, 'hour'),
           en.replySentence(saraEn, 3, 'hour', aliEn, 11, 'hour'),
         ],
+      ],
+    ),
+  );
+  b.writeln('### Reply time of one person (sheet rows) and the card strip\n');
+  b.writeln(
+    _table(
+      ['', 'الصف', 'الشريط', 'English row', 'English strip'],
+      [
+        for (final (v, u) in const [
+          (0, underMinuteUnit),
+          (1, 'minute'),
+          (2, 'minute'),
+          (3, 'minute'),
+          (11, 'minute'),
+          (1, 'hour'),
+          (3, 'hour'),
+        ])
+          [
+            '$v $u',
+            ar.replyDuration(v, u),
+            ar.stripWithin(v, u),
+            en.replyDuration(v, u),
+            en.stripWithin(v, u),
+          ],
       ],
     ),
   );
@@ -417,6 +456,7 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
       ['العربية', 'English'],
       [
         [ar.tieSentence, en.tieSentence],
+        [ar.replyTieSentence, en.replyTieSentence],
         [ar.noSilentDays, en.noSilentDays],
         [ar.replyNote, en.replyNote],
         [ar.untypedMediaNote, en.untypedMediaNote],

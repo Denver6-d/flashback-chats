@@ -196,7 +196,6 @@ class _TileBox extends StatelessWidget {
     required this.padding,
     required this.child,
     required this.onTap,
-    this.border,
   });
 
   final TileId id;
@@ -205,7 +204,6 @@ class _TileBox extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Widget child;
   final VoidCallback? onTap;
-  final BorderSide? border;
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +213,6 @@ class _TileBox extends StatelessWidget {
         key: ValueKey('tile-${id.name}'),
         color: color,
         radius: radius,
-        border: border,
         onTap: onTap,
         child: Padding(padding: padding, child: child),
       ),
@@ -632,7 +629,6 @@ class _SmallTileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lime = tile.look == TileLook.lime;
-    final outlined = tile.look == TileLook.outlined;
     final valueStyle = rubik(
       tile.valueSize,
       weight: FbWeight.black,
@@ -643,13 +639,9 @@ class _SmallTileView extends StatelessWidget {
       color: switch (tile.look) {
         TileLook.lime => FbColors.lime,
         TileLook.surface => FbColors.surface,
-        TileLook.outlined => const Color(0x00000000),
       },
       radius: 16,
-      padding: EdgeInsets.all(outlined ? 8 : 10),
-      border: outlined
-          ? const BorderSide(color: FbColors.violetLight, width: 2)
-          : null,
+      padding: const EdgeInsets.all(10),
       onTap: onTap,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

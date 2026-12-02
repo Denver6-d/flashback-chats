@@ -73,7 +73,12 @@ void main() {
 
   test('emoji', () {
     yes(['😂', '🤣', '😆', '😹', '💀', 'هاييي \n\n😂😂😂', 'ok 💀']);
-    no(['😊', '❤️', '😭', '👍', '🥷🏻💞']);
+    // 😭 counts as a laugh, even a single one (owner decision, 2 Dec 2026).
+    yes(['😭', 'ok 😭', 'لا 😭😭😭', 'wait\n😭']);
+    // Neighbours of 😭 in Unicode are not laughs.
+    no(['😬', '😮', '😢', '😥']);
+    // 😭 left this list on 2 Dec 2026 (owner decision, see above).
+    no(['😊', '❤️', '👍', '🥷🏻💞']);
   });
 
   test('plain text', () {

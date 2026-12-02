@@ -23,6 +23,9 @@ void main() {
       Directionality.of(tester.element(find.byType(HomeScreen))),
       TextDirection.rtl,
     );
+    // Meta renamed the page (owner, 2 Dec 2026).
+    expect(find.text('ملف ‎.zip من «تصدير معلوماتك»'), findsOneWidget);
+    expect(find.textContaining('تنزيل معلوماتك'), findsNothing);
     expect(
       find.text('كل التحليل يتم على جهازك. لا شيء يُرفع إلى أي مكان.'),
       findsOneWidget,
@@ -46,6 +49,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('language-toggle')));
     await tester.pumpAndSettle();
     expect(find.text('Where is the chat from?'), findsOneWidget);
+    expect(
+      find.text('The .zip from “Export your information”'),
+      findsOneWidget,
+    );
     expect(
       Directionality.of(tester.element(find.byType(HomeScreen))),
       TextDirection.ltr,

@@ -209,7 +209,8 @@ class ReplierSide {
   /// Null when this person has no replies in the window.
   final double? medianSeconds;
 
-  /// "Usually within [withinValue] [withinUnit]"; unit is "minute" or "hour".
+  /// "Usually within [withinValue] [withinUnit]"; unit is "underMinute"
+  /// (value 0), "minute" or "hour".
   final int? withinValue;
   final String? withinUnit;
 

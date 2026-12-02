@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -35,12 +36,27 @@ class AnalyzingProgress {
       total <= 0 ? 0 : (done / total).clamp(0.0, 1.0).toDouble();
 }
 
-/// How long the ring takes to reach a newly reported value.
-const Duration analyzingRingDuration = Duration(milliseconds: 300);
+/// The analysing screen stays at least this long (owner decision, 2 Dec
+/// 2026): long enough to be read, and the ring has time to fill smoothly.
+const Duration analyzingMinimum = Duration(seconds: 3);
 
-/// Progress while the chat is analysed, with a cancel button. Shows only
-/// what is really happening: no filler lines.
-class AnalyzingScreen extends StatelessWidget {
+/// The progress shown at [elapsed]: it climbs evenly to 100 % over
+/// [analyzingMinimum], but is never ahead of the [real] progress. With
+/// reduced motion it is simply the real progress.
+double shownProgress(
+  double real,
+  Duration elapsed, {
+  bool reducedMotion = false,
+}) {
+  final r = real.clamp(0.0, 1.0).toDouble();
+  if (reducedMotion) return r;
+  final ramp = elapsed.inMicroseconds / analyzingMinimum.inMicroseconds;
+  return math.min(r, ramp.clamp(0.0, 1.0).toDouble());
+}
+
+/// Progress of the final analysis, shown once before the card, with a cancel
+/// button. Shows only what is really happening: no filler lines.
+class AnalyzingScreen extends StatefulWidget {
   const AnalyzingScreen({
     super.key,
     required this.progress,
@@ -51,17 +67,61 @@ class AnalyzingScreen extends StatelessWidget {
   final VoidCallback onCancel;
 
   @override
+  State<AnalyzingScreen> createState() => _AnalyzingScreenState();
+}
+
+class _AnalyzingScreenState extends State<AnalyzingScreen>
+    with TickerProviderStateMixin {
+  late final Ticker _clock = createTicker(_onTick);
+  late final AnimationController _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+  Duration _elapsed = Duration.zero;
+  bool _still = false;
+
+  void _onTick(Duration elapsed) {
+    setState(() => _elapsed = elapsed);
+    if (elapsed >= analyzingMinimum) _clock.stop();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _still = MediaQuery.disableAnimationsOf(context);
+    if (_still) {
+      _clock.stop();
+      _spin.stop();
+    } else {
+      if (!_clock.isActive && _elapsed < analyzingMinimum) _clock.start();
+      if (!_spin.isAnimating) _spin.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) onCancel();
+        if (!didPop) widget.onCancel();
       },
       child: ValueListenableBuilder<AnalyzingProgress>(
-        valueListenable: progress,
+        valueListenable: widget.progress,
         builder: (context, p, _) {
           final stage = p.stage;
+          final shown = shownProgress(
+            p.fraction,
+            _elapsed,
+            reducedMotion: _still,
+          );
           return FbPage(
             top: 56,
             bottom: 32,
@@ -71,7 +131,13 @@ class AnalyzingScreen extends StatelessWidget {
                 child: FbWordmark(size: 20),
               ),
               const SizedBox(height: 64),
-              Center(child: _Ring(progress: p)),
+              Center(
+                child: _Ring(
+                  shown: shown,
+                  total: stage == AnalyzingStage.counting ? p.total : 0,
+                  spin: _still ? null : _spin,
+                ),
+              ),
               const SizedBox(height: 24),
               Text(
                 l.analyzingTitle,
@@ -133,7 +199,7 @@ class AnalyzingScreen extends StatelessWidget {
                 radius: 18,
                 fontSize: 16,
                 weight: FbWeight.bold,
-                onPressed: onCancel,
+                onPressed: widget.onCancel,
               ),
             ],
           );
@@ -186,90 +252,62 @@ class _StepLine extends StatelessWidget {
   }
 }
 
-/// The progress ring: a lime arc for the real percentage and a pink dot that
-/// keeps turning while work is running (not with reduced motion).
-class _Ring extends StatefulWidget {
-  const _Ring({required this.progress});
+/// The progress ring: a lime arc for the shown percentage and a pink dot
+/// that keeps turning while work is running (not with reduced motion).
+class _Ring extends StatelessWidget {
+  const _Ring({required this.shown, required this.total, required this.spin});
 
-  final AnalyzingProgress progress;
+  final double shown;
 
-  @override
-  State<_Ring> createState() => _RingState();
-}
-
-class _RingState extends State<_Ring> with SingleTickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1600),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _spin.stop();
-    } else if (!_spin.isAnimating) {
-      _spin.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
+  /// Messages being counted; 0 hides the counter.
+  final int total;
+  final Animation<double>? spin;
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.progress;
-    final still = MediaQuery.disableAnimationsOf(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: p.fraction),
-      duration: still ? Duration.zero : analyzingRingDuration,
-      curve: Curves.easeOut,
-      builder: (context, shown, _) {
-        final percent = (shown * 100).floor();
-        return SizedBox(
-          width: 220,
-          height: 220,
-          child: Stack(
-            alignment: Alignment.center,
+    final percent = (shown * 100).floor();
+    final spin = this.spin;
+    return SizedBox(
+      width: 220,
+      height: 220,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: spin == null
+                ? CustomPaint(
+                    painter: _RingPainter(fraction: shown, spin: null),
+                  )
+                : AnimatedBuilder(
+                    animation: spin,
+                    builder: (context, _) => CustomPaint(
+                      painter: _RingPainter(fraction: shown, spin: spin.value),
+                    ),
+                  ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _spin,
-                  builder: (context, _) => CustomPaint(
-                    painter: _RingPainter(
-                      fraction: shown,
-                      spin: still ? null : _spin.value,
-                    ),
-                  ),
+              Text(
+                '$percent%',
+                key: const ValueKey('analyzing-percent'),
+                textDirection: TextDirection.ltr,
+                style: rubik(52, weight: FbWeight.black, height: 1),
+              ),
+              if (total > 0) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '${westernDigits((shown * total).round())} / '
+                  '${westernDigits(total)}',
+                  key: const ValueKey('analyzing-counter'),
+                  textDirection: TextDirection.ltr,
+                  style: rubik(13, color: FbColors.muted),
                 ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '$percent%',
-                    key: const ValueKey('analyzing-percent'),
-                    textDirection: TextDirection.ltr,
-                    style: rubik(52, weight: FbWeight.black, height: 1),
-                  ),
-                  if (p.stage == AnalyzingStage.counting && p.total > 0) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      '${westernDigits(p.done)} / ${westernDigits(p.total)}',
-                      key: const ValueKey('analyzing-counter'),
-                      textDirection: TextDirection.ltr,
-                      style: rubik(13, color: FbColors.muted),
-                    ),
-                  ],
-                ],
-              ),
+              ],
             ],
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

@@ -43,7 +43,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get whatsapp => 'واتساب';
 
   @override
-  String get homeInstagramSub => 'ملف ‎.zip من «تنزيل معلوماتك»';
+  String get homeInstagramSub => 'ملف ‎.zip من «تصدير معلوماتك»';
 
   @override
   String get homeWhatsappSub => 'ملف ‎.txt من «تصدير الدردشة»';
@@ -142,6 +142,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pickFile => 'اختر الملف';
+
+  @override
+  String get preparingFile => 'نجهّز الملف…';
 
   @override
   String get pickNotAvailable => 'اختيار الملف من المتصفح قادم قريبًا.';

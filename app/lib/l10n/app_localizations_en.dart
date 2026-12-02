@@ -43,7 +43,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatsapp => 'WhatsApp';
 
   @override
-  String get homeInstagramSub => 'The .zip from “Download your information”';
+  String get homeInstagramSub => 'The .zip from “Export your information”';
 
   @override
   String get homeWhatsappSub => 'The .txt from “Export chat”';
@@ -146,6 +146,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickFile => 'Pick the file';
+
+  @override
+  String get preparingFile => 'Preparing the file…';
 
   @override
   String get pickNotAvailable =>

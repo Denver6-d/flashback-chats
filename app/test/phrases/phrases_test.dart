@@ -136,6 +136,14 @@ void main() {
       expect(ar.startsLabel(null), 'من يبدأ أكثر');
     });
 
+    test('reply sentence under a minute, and the tie sentence', () {
+      expect(
+        plain(ar.replySentence(sara, 0, underMinuteUnit, ali, 1, 'minute')),
+        'ترد سارة عادةً في أقل من دقيقة، ويرد علي خلال دقيقة واحدة.',
+      );
+      expect(ar.replyTieSentence, 'تعادل: كلاكما يرد بالسرعة نفسها تقريبًا.');
+    });
+
     test('reply sentence, numbers in words after «خلال»', () {
       expect(
         plain(ar.replySentence(sara, 3, 'minute', ali, 8, 'minute')),
@@ -184,6 +192,12 @@ void main() {
       expect(ar.usuallyWithin(1, 'minute'), 'عادةً خلال دقيقة');
       expect(ar.usuallyWithin(2, 'minute'), 'عادةً خلال دقيقتين');
       expect(ar.usuallyWithin(1, 'hour'), 'عادةً خلال ساعة');
+      // Under a minute is never "1 minute" (owner report, 2 Dec 2026).
+      expect(ar.usuallyWithin(0, underMinuteUnit), 'عادةً في أقل من دقيقة');
+      expect(ar.stripWithin(0, underMinuteUnit), 'عادةً في أقل من دقيقة');
+      expect(ar.replyDuration(0, underMinuteUnit), 'أقل من دقيقة');
+      expect(ar.replyDuration(1, 'minute'), 'دقيقة واحدة');
+      expect(ar.replyDuration(8, 'minute'), '8 دقائق');
     });
 
     test('silent days: none, a few, many', () {
@@ -200,6 +214,26 @@ void main() {
 
     test('media headline per card', () {
       expect(ar.mediaHeadline(586, CardVariant.typed), '586 صورة وستيكر');
+      // The same number rules as everything else (owner report, 2 Dec 2026).
+      const typed = {
+        0: 'ولا صورة ولا ستيكر',
+        1: 'صورة أو ستيكر واحد',
+        2: 'صورتان أو ستيكران',
+        3: '3 صور وستيكرز',
+        10: '10 صور وستيكرز',
+        11: '11 صورة وستيكر',
+        100: '100 صورة وستيكر',
+        101: '101 صورة وستيكر',
+        103: '103 صور وستيكرز',
+      };
+      typed.forEach((n, text) {
+        expect(ar.mediaHeadline(n, CardVariant.typed), text, reason: '$n');
+      });
+      expect(ar.mediaHeadline(0, CardVariant.instagram), 'ولا ريلز');
+      expect(ar.mediaHeadline(1, CardVariant.instagram), 'ريلز واحد');
+      expect(ar.mediaHeadline(3, CardVariant.instagram), '3 ريلز');
+      expect(ar.mediaHeadline(0, CardVariant.untyped), 'ولا مرة');
+      expect(ar.mediaHeadline(3, CardVariant.untyped), '3 مرات');
       expect(ar.mediaHeadline(898, CardVariant.untyped), '898 مرة');
       expect(ar.mediaHeadline(1700, CardVariant.instagram), '1,700 ريلز');
     });
@@ -322,9 +356,32 @@ void main() {
 
     test('card text and dates', () {
       expect(en.periodLabel(Period.lastYear), 'Last year');
+      expect(en.mediaHeadline(0, CardVariant.typed), '0 photos and stickers');
+      expect(en.mediaHeadline(1, CardVariant.typed), '1 photo or sticker');
+      expect(en.mediaHeadline(3, CardVariant.typed), '3 photos and stickers');
+      expect(en.mediaHeadline(1, CardVariant.instagram), '1 reel');
+      expect(en.mediaHeadline(1700, CardVariant.instagram), '1,700 reels');
+      expect(en.mediaHeadline(1, CardVariant.untyped), '1 time');
       expect(en.and, '&');
       expect(en.usuallyWithin(3, 'minute'), 'Usually within 3 minutes');
       expect(en.usuallyWithin(0, 'minute'), 'Usually within 1 minute');
+      expect(en.usuallyWithin(0, underMinuteUnit), 'Usually under a minute');
+      expect(en.stripWithin(0, underMinuteUnit), 'Usually under 1 min');
+      expect(en.replyDuration(0, underMinuteUnit), 'under a minute');
+      expect(
+        plain(
+          en.replySentence(
+            const Person('Amy', Gender.she),
+            0,
+            underMinuteUnit,
+            const Person('Tom', Gender.he),
+            2,
+            'minute',
+          ),
+        ),
+        'Amy usually replies in under a minute, and Tom within 2 minutes.',
+      );
+      expect(en.replyTieSentence, 'A tie: you both reply about as fast.');
       // The card's one-line strip abbreviates the unit in English only.
       expect(en.stripWithin(3, 'minute'), 'Usually within 3 min');
       expect(en.stripWithin(0, 'minute'), 'Usually within 1 min');

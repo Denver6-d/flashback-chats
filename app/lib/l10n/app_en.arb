@@ -13,7 +13,7 @@
   "homeQuestion": "Where is the chat from?",
   "instagram": "Instagram",
   "whatsapp": "WhatsApp",
-  "homeInstagramSub": "The .zip from “Download your information”",
+  "homeInstagramSub": "The .zip from “Export your information”",
   "homeWhatsappSub": "The .txt from “Export chat”",
   "homePrivacy": "All the analysis happens on your device. Nothing is uploaded anywhere.",
 
@@ -47,6 +47,7 @@
   "waIphone4": "“Save to Files”, then come back and pick the file here",
   "waPrivacyHint": "Can't find the option? “Advanced chat privacy” may be on. Turn it off in the chat info, then try again.",
   "pickFile": "Pick the file",
+  "preparingFile": "Preparing the file…",
   "pickNotAvailable": "Picking a file in the browser is coming soon.",
 
   "setupTitle": "Before we start",

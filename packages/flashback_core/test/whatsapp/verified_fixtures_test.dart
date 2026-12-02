@@ -70,6 +70,7 @@ void main() {
 
       expect(meta.participants, ['Omar', 'سارة']);
       expect(meta.platform, 'android');
+      expect(meta.minutePrecision, isTrue, reason: 'no seconds on Android');
       expect(meta.systemLines, 1, reason: 'the "encrypted" notice');
       expect(meta.skippedLines, 0);
       expect(meta.demotedHeaders, 0);
@@ -167,6 +168,7 @@ void main() {
       expect(meta.warnings, contains(ChatWarning.dateOrderAmbiguous));
       expect(meta.mediaTyping, MediaTyping.full);
       expect(p.chat.format.hasSeconds, isTrue);
+      expect(meta.minutePrecision, isFalse, reason: 'iPhone has seconds');
 
       expect(p.rows, hasLength(21));
       for (var i = 0; i < 21; i++) {

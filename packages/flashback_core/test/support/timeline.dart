@@ -2,9 +2,12 @@ import 'package:flashback_core/flashback_core.dart';
 
 /// Builds a chat by hand for stats tests. Sender 0 is "A", sender 1 is "B".
 class Timeline {
-  Timeline({this.source = ChatSource.whatsapp});
+  Timeline({this.source = ChatSource.whatsapp, this.minutePrecision = false});
 
   final ChatSource source;
+
+  /// Timestamps without seconds, as on WhatsApp for Android.
+  final bool minutePrecision;
   final MessageTable table = MessageTable(4);
 
   /// Parses `YYYY-MM-DD HH:MM` or `YYYY-MM-DD HH:MM:SS` as local wall-clock.
@@ -60,6 +63,7 @@ class Timeline {
         firstMs: table.timeAt(0),
         lastMs: table.timeAt(table.length - 1),
         mediaTyping: MediaTyping.full,
+        minutePrecision: minutePrecision,
       );
 
   AnalysisResult run(Period period, {String? word}) =>

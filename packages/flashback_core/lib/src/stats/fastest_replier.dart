@@ -23,30 +23,54 @@ double medianSeconds(List<double> seconds) {
       : (seconds[mid - 1] + seconds[mid]) / 2;
 }
 
-/// True when two medians are too close to name a winner: they differ by less
-/// than one minute, or by less than 10 % of the slower one.
-bool isReplyTie(double a, double b) {
+/// True when two medians are too close to name a winner (owner decisions,
+/// 2 Dec 2026):
+///
+/// - the labels the user sees are the same («أقل من دقيقة» twice, "within
+///   3 minutes" twice, ...);
+/// - they differ by less than one minute, or by less than 10 % of the slower
+///   one;
+/// - on a file with minute precision (WhatsApp on Android), they differ by
+///   one minute or less: a 0 against a 1 is within the rounding of the clock.
+bool isReplyTie(double a, double b, {bool minutePrecision = false}) {
+  if (WithinTime.ofSeconds(a) == WithinTime.ofSeconds(b)) return true;
   final diff = (a - b).abs();
+  if (minutePrecision && diff <= 60) return true;
   final slower = a > b ? a : b;
   // "diff * 10 < slower" is "diff < 10 % of slower" without rounding error.
   return diff < 60 || diff * 10 < slower;
 }
 
-/// "Usually within X": whole minutes rounded up (at least 1) under an hour,
-/// otherwise whole hours rounded to nearest.
+/// "Usually within X", as shown to the user:
+///
+/// - under one minute: [underMinute] («أقل من دقيقة» / "under a minute"),
+///   never "1 minute";
+/// - under an hour: whole minutes rounded up;
+/// - otherwise whole hours rounded to nearest.
 class WithinTime {
   const WithinTime(this.value, this.unit);
 
   factory WithinTime.ofSeconds(double seconds) {
-    if (seconds < 3600) {
-      final minutes = (seconds / 60).ceil();
-      return WithinTime(minutes < 1 ? 1 : minutes, 'minute');
-    }
+    if (seconds < 60) return const WithinTime(0, underMinute);
+    if (seconds < 3600) return WithinTime((seconds / 60).ceil(), 'minute');
     return WithinTime((seconds / 3600).round(), 'hour');
   }
 
+  /// The unit of a median under one minute; its [value] is 0.
+  static const String underMinute = 'underMinute';
+
   final int value;
 
-  /// "minute" or "hour".
+  /// "underMinute", "minute" or "hour".
   final String unit;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WithinTime && other.value == value && other.unit == unit;
+
+  @override
+  int get hashCode => Object.hash(value, unit);
+
+  @override
+  String toString() => 'WithinTime($value $unit)';
 }

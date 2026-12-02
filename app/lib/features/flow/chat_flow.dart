@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flashback_core/flashback_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,20 +15,20 @@ import '../result/result_screen.dart';
 import '../setup/setup_screen.dart';
 import 'chat_session.dart';
 
-/// Time the progress screen stays after the work is done, so the ring is
-/// seen reaching its real, final value before the next screen appears.
-const Duration analyzingSettle = Duration(milliseconds: 450);
+/// After the analysing screen's minimum time, it stays this much longer so
+/// the ring is seen at 100 % before the card appears.
+const Duration analyzingSettle = Duration(milliseconds: 350);
 
-const String _guideRoute = 'whatsapp-guide';
+const String guideRouteName = 'whatsapp-guide';
 
 Route<T> _page<T>(Widget child, {String? name}) => MaterialPageRoute<T>(
   settings: RouteSettings(name: name),
   builder: (_) => child,
 );
 
-/// The progress screen fades in: it takes the place of a screen, it is not
-/// the "next" one.
-Route<T> _fade<T>(Widget child) => PageRouteBuilder<T>(
+/// The analysing screen fades in: it takes the place of the setup screen,
+/// it is not the "next" one.
+PageRouteBuilder<T> _fade<T>(Widget child) => PageRouteBuilder<T>(
   transitionDuration: const Duration(milliseconds: 180),
   reverseTransitionDuration: const Duration(milliseconds: 120),
   pageBuilder: (_, _, _) => child,
@@ -35,10 +37,30 @@ Route<T> _fade<T>(Widget child) => PageRouteBuilder<T>(
 );
 
 bool _isGuideOrFirst(Route<dynamic> route) =>
-    route.settings.name == _guideRoute || route.isFirst;
+    route.settings.name == guideRouteName || route.isFirst;
+
+/// The quick inspection that follows picking or sharing a file. Its progress
+/// is shown inside the pick button, not on a screen of its own.
+class InspectProgress {
+  /// Null when idle; otherwise the fraction of the file parsed so far.
+  final ValueNotifier<double?> value = ValueNotifier(null);
+
+  AnalysisRunner? _runner;
+  bool _closed = false;
+
+  bool get isBusy => value.value != null;
+
+  /// The guide is gone: stop the inspection and free the chat.
+  void close() {
+    _closed = true;
+    _runner?.cancel();
+    _runner = null;
+    value.dispose();
+  }
+}
 
 /// The app's linear flow (docs/plan.md, section 2):
-/// pick → inspect → setup → analyse → result.
+/// pick (or share) → inspect → setup → analyse → result.
 abstract final class ChatFlow {
   static void openInstagramGuide(BuildContext context) {
     Navigator.of(context).push(_page<void>(const InstagramGuideScreen()));
@@ -48,17 +70,16 @@ abstract final class ChatFlow {
     Navigator.of(context).push(
       _page<void>(
         const WhatsAppGuideScreen(onPickFile: pickWhatsAppFile),
-        name: _guideRoute,
+        name: guideRouteName,
       ),
     );
   }
 
-  /// Picks an export, inspects it in the background and opens the setup
-  /// screen, or the error screen that fits. [context] is the guide screen.
-  ///
-  /// The picker's cache copy is deleted as soon as the inspection ends,
-  /// whatever its outcome: by then the chat text is in the runner's memory.
-  static Future<void> pickWhatsAppFile(BuildContext context) async {
+  /// Opens the system picker, then [inspectFile]. [context] is the guide.
+  static Future<void> pickWhatsAppFile(
+    BuildContext context,
+    InspectProgress progress,
+  ) async {
     final services = Services.of(context);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -71,87 +92,86 @@ abstract final class ChatFlow {
       return;
     }
 
-    ErrorKind? error;
-    var errorReplacesProgress = true;
-    PickedFile? file;
+    final PickedFile? file;
     try {
       file = await services.picker.pickChatFile();
     } on Exception {
-      error = ErrorKind.unexpected;
-      errorReplacesProgress = false;
+      await _showError(navigator, ErrorKind.unexpected);
+      return;
+    }
+    if (file == null || !context.mounted) return; // the user closed it
+    await inspectFile(context, file, progress);
+  }
+
+  /// Inspects a picked or shared export in the background, with its progress
+  /// in [progress], and opens the setup screen or the error screen that
+  /// fits. [context] is the guide.
+  ///
+  /// The file's cache copy is deleted as soon as the inspection ends,
+  /// whatever its outcome: by then the chat text is in the runner's memory.
+  static Future<void> inspectFile(
+    BuildContext context,
+    PickedFile file,
+    InspectProgress progress,
+  ) async {
+    final services = Services.of(context);
+    final navigator = Navigator.of(context);
+    if (progress._closed || progress.isBusy) {
+      await services.picker.discard(file);
+      return;
     }
 
-    if (file != null) {
-      final picked = file;
-      final runner = services.newRunner();
-      final progress = ValueNotifier(
-        const AnalyzingProgress(AnalyzingStage.opening),
-      );
-      var cancelled = false;
-      void cancel() {
-        if (cancelled) return;
-        cancelled = true;
-        runner.cancel();
-        navigator.pop();
-      }
-
-      navigator.push(
-        _fade<void>(AnalyzingScreen(progress: progress, onCancel: cancel)),
-      );
-
+    final runner = services.newRunner();
+    progress._runner = runner;
+    progress.value.value = 0;
+    ErrorKind? error;
+    try {
+      final ChatInspection inspection;
       try {
-        final ChatInspection inspection;
-        try {
-          inspection = await runner.inspect(
-            picked.path,
-            onProgress: (done, total) => progress.value = AnalyzingProgress(
-              AnalyzingStage.sorting,
-              done: done,
-              total: total,
-            ),
-          );
-        } finally {
-          await services.picker.discard(picked);
-        }
-        progress.value = const AnalyzingProgress(
-          AnalyzingStage.sorting,
-          done: 1,
-          total: 1,
+        inspection = await runner.inspect(
+          file.path,
+          onProgress: (done, total) {
+            if (!progress._closed && total > 0) {
+              progress.value.value = (done / total).clamp(0.0, 1.0);
+            }
+          },
         );
-        await Future<void>.delayed(analyzingSettle);
-        if (cancelled) return;
-        final session = ChatSession(runner: runner, inspection: inspection);
-        navigator.pushReplacement(
-          _page<void>(SetupScreen(session: session, onSubmit: runAnalysis)),
-        );
-        return;
-      } on AnalysisCancelled {
-        // The user cancelled: the progress screen is already closed.
-        return;
-      } on FlashbackException catch (e) {
-        runner.dispose();
-        error = errorKindFor(e.code);
-      } on Object {
-        runner.dispose();
-        error = ErrorKind.unexpected;
+      } finally {
+        await services.picker.discard(file);
       }
-      if (cancelled) return;
+      if (progress._closed) return;
+      progress._runner = null;
+      progress.value.value = null;
+      final session = ChatSession(runner: runner, inspection: inspection);
+      unawaited(
+        navigator.push(
+          _page<void>(SetupScreen(session: session, onSubmit: runAnalysis)),
+        ),
+      );
+      return;
+    } on AnalysisCancelled {
+      return; // the guide was closed
+    } on FlashbackException catch (e) {
+      error = errorKindFor(e.code);
+    } on Object {
+      error = ErrorKind.unexpected;
     }
-
-    if (error == null) return; // the user closed the picker
-    final action = await _showError(
-      navigator,
-      error,
-      replace: errorReplacesProgress,
-    );
+    runner.dispose();
+    if (progress._closed) return;
+    progress._runner = null;
+    progress.value.value = null;
+    final action = await _showError(navigator, error);
     if (action == ErrorAction.pickAgain && context.mounted) {
-      await pickWhatsAppFile(context);
+      await pickWhatsAppFile(context, progress);
     }
   }
 
-  /// Computes the stats for [choices] and opens the result. A result already
-  /// computed with the same period and word opens directly, without the
-  /// progress screen. [context] is the setup screen.
+  /// Computes the stats for [choices] and opens the result. [context] is the
+  /// setup screen.
+  ///
+  /// The analysing screen is shown once, here, for at least
+  /// [analyzingMinimum]. A result already computed with the same period and
+  /// word opens directly.
   static Future<void> runAnalysis(
     BuildContext context,
     ChatSession session,
@@ -161,13 +181,15 @@ abstract final class ChatFlow {
 
     final cached = session.cached(choices.period, choices.customWord);
     if (cached != null) {
-      navigator.push(
-        _page<void>(
-          ResultScreen(
-            view: ResultView(
-              result: cached,
-              people: choices.people,
-              reveal: session.reveal,
+      unawaited(
+        navigator.push(
+          _page<void>(
+            ResultScreen(
+              view: ResultView(
+                result: cached,
+                people: choices.people,
+                reveal: session.reveal,
+              ),
             ),
           ),
         ),
@@ -180,17 +202,23 @@ abstract final class ChatFlow {
       AnalyzingProgress(AnalyzingStage.counting, total: total),
     );
     var cancelled = false;
+    final minimum = Completer<void>();
+    final minimumTimer = Timer(analyzingMinimum, minimum.complete);
     void cancel() {
       if (cancelled) return;
       cancelled = true;
+      minimumTimer.cancel();
       // A cancelled runner cannot be used again, so go back to the guide.
       session.runner.cancel();
       navigator.popUntil(_isGuideOrFirst);
     }
 
-    navigator.push(
-      _fade<void>(AnalyzingScreen(progress: progress, onCancel: cancel)),
+    final screen = _fade<void>(
+      AnalyzingScreen(progress: progress, onCancel: cancel),
     );
+    unawaited(navigator.push(screen));
+    // The notifier lives until the screen has finished leaving.
+    unawaited(screen.completed.then((_) => progress.dispose()));
 
     ErrorKind? error;
     try {
@@ -208,15 +236,18 @@ abstract final class ChatFlow {
         done: total,
         total: total,
       );
+      await minimum.future;
       await Future<void>.delayed(analyzingSettle);
       if (cancelled) return;
-      navigator.pushReplacement(
-        _page<void>(
-          ResultScreen(
-            view: ResultView(
-              result: result,
-              people: choices.people,
-              reveal: session.reveal,
+      unawaited(
+        navigator.pushReplacement(
+          _page<void>(
+            ResultScreen(
+              view: ResultView(
+                result: result,
+                people: choices.people,
+                reveal: session.reveal,
+              ),
             ),
           ),
         ),
@@ -228,25 +259,24 @@ abstract final class ChatFlow {
       error = errorKindFor(e.code);
     } on Object {
       error = ErrorKind.unexpected;
+    } finally {
+      minimumTimer.cancel();
     }
     if (cancelled) return;
     // The chat cannot be analysed: leave the setup screen too.
     navigator.popUntil(_isGuideOrFirst);
-    await _showError(navigator, error, replace: false);
+    await _showError(navigator, error);
   }
 
   /// Shows an error screen and completes with the button the user chose.
-  /// With [replace] it takes the place of the progress screen.
   static Future<ErrorAction?> _showError(
     NavigatorState navigator,
-    ErrorKind kind, {
-    required bool replace,
-  }) {
-    final route = _page<ErrorAction>(
-      ErrorScreen(kind: kind, onAction: (action) => navigator.pop(action)),
+    ErrorKind kind,
+  ) {
+    return navigator.push<ErrorAction>(
+      _page<ErrorAction>(
+        ErrorScreen(kind: kind, onAction: (action) => navigator.pop(action)),
+      ),
     );
-    return replace
-        ? navigator.pushReplacement<ErrorAction, void>(route)
-        : navigator.push<ErrorAction>(route);
   }
 }

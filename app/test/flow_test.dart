@@ -30,10 +30,11 @@ Future<void> openGuide(
   expect(find.byType(WhatsAppGuideScreen), findsOneWidget);
 }
 
-/// Lets background work finish and the progress screen hand over.
+/// Lets background work finish and the next screen appear. The analysing
+/// screen stays at least [analyzingMinimum].
 Future<void> finishWork(WidgetTester tester) async {
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(analyzingMinimum + const Duration(milliseconds: 500));
   await tester.pumpAndSettle();
 }
 
@@ -58,11 +59,15 @@ void main() {
     await openGuide(tester, fake);
     expect(fake.picker.clearCalls, 1, reason: 'cache cleared at startup');
 
+    // Picking: the quick inspection has no screen of its own (owner
+    // decision, 2 Dec 2026).
     await tapKey(tester, 'wa-pick');
-    await tester.pump(); // the picker answers, the progress screen opens
-    expect(find.byType(AnalyzingScreen), findsOneWidget);
-    expect(find.text('نحلل محادثتكم…'), findsOneWidget);
-    await finishWork(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+      expect(find.byType(AnalyzingScreen), findsNothing);
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(AnalyzingScreen), findsNothing);
 
     // Setup: names come from the file; the copy was deleted right after the
     // inspection, while it still existed during it.
@@ -92,9 +97,20 @@ void main() {
     await tapKey(tester, 'setup-go');
     await tester.pump(); // a new route is offstage for its first frame
 
-    // Progress while the numbers are counted: real message counts.
+    // The analysing screen, once, for at least 3 seconds. The work itself is
+    // done at once, but the ring climbs smoothly instead of jumping.
     expect(find.byType(AnalyzingScreen), findsOneWidget);
+    expect(find.text('نحلل محادثتكم…'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 400));
+    expect(fake.runner.analyzeCalls, 1);
+    final early = int.parse(
+      textOf(tester, 'analyzing-percent').replaceAll('%', ''),
+    );
+    expect(early, lessThan(30), reason: 'no jump to 100 %');
+    await tester.pump(const Duration(milliseconds: 2500));
+    expect(find.byType(AnalyzingScreen), findsOneWidget, reason: '2.9 s');
+    expect(find.byType(ResultScreen), findsNothing);
+    await tester.pump(const Duration(milliseconds: 150));
     expect(textOf(tester, 'analyzing-percent'), '100%');
     expect(textOf(tester, 'analyzing-counter'), '48 / 48');
     await finishWork(tester);
@@ -114,12 +130,13 @@ void main() {
     await openGuide(tester, fake, language: 'en');
     expect(find.text('From WhatsApp'), findsOneWidget);
     await tapKey(tester, 'wa-pick');
-    await tester.pump();
-    expect(find.text('Analysing your chat…'), findsOneWidget);
     await finishWork(tester);
     expect(find.text('Before we start'), findsOneWidget);
     await chooseGenders(tester);
     await tapKey(tester, 'setup-go');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Analysing your chat…'), findsOneWidget);
     await finishWork(tester);
     expect(find.byType(ResultScreen), findsOneWidget);
     expect(textOf(tester, 'card-names'), 'Sara Test & Omar Test');
@@ -172,7 +189,9 @@ void main() {
     expect(fake.picker.pickCalls, 1);
   });
 
-  testWidgets('cancel while the file is inspected', (tester) async {
+  testWidgets('the inspection shows its progress inside the pick button', (
+    tester,
+  ) async {
     final hold = Completer<void>();
     final file = files.write('chat.txt', inventedChat());
     final fake = FakeServices(
@@ -182,17 +201,42 @@ void main() {
     await openGuide(tester, fake);
     await tapKey(tester, 'wa-pick');
     await tester.pump(const Duration(seconds: 2));
-    expect(find.byType(AnalyzingScreen), findsOneWidget, reason: 'still busy');
-    expect(textOf(tester, 'analyzing-percent'), '0%');
-    expect(find.text('نفتح الملف'), findsOneWidget);
-    expect(find.byKey(const ValueKey('analyzing-counter')), findsNothing);
-
-    await tapKey(tester, 'analyzing-cancel');
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    expect(find.byType(WhatsAppGuideScreen), findsOneWidget);
     expect(find.byType(AnalyzingScreen), findsNothing);
-    expect(find.byType(SetupScreen), findsNothing);
+    expect(find.byType(WhatsAppGuideScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('wa-pick')), findsNothing);
+    expect(find.byKey(const ValueKey('wa-preparing')), findsOneWidget);
+    expect(find.text('نجهّز الملف…'), findsOneWidget);
+    expect(textOf(tester, 'wa-preparing-percent'), '0%');
+
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupScreen), findsOneWidget);
+    expect(File(file.path).existsSync(), isFalse);
+    // Back on the guide, the button is a button again.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('wa-pick')), findsOneWidget);
+    expect(find.byKey(const ValueKey('wa-preparing')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leaving the guide while the file is inspected stops it', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    final file = files.write('chat.txt', inventedChat());
+    final fake = FakeServices(
+      files: [file],
+      runnerFactory: () => InProcessRunner(holdInspect: hold),
+    );
+    await openGuide(tester, fake);
+    await tapKey(tester, 'wa-pick');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('wa-preparing')), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(WhatsAppGuideScreen), findsNothing);
     expect(fake.runner.cancelled, isTrue);
     expect(
       File(file.path).existsSync(),
@@ -204,19 +248,22 @@ void main() {
     hold.complete();
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.byType(WhatsAppGuideScreen), findsOneWidget);
     expect(find.byType(SetupScreen), findsNothing);
+    expect(find.byType(ErrorScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the system back button cancels too', (tester) async {
+  testWidgets('the system back button cancels the analysis', (tester) async {
     final hold = Completer<void>();
     final fake = FakeServices(
       files: [files.write('chat.txt', inventedChat())],
-      runnerFactory: () => InProcessRunner(holdInspect: hold),
+      runnerFactory: () => InProcessRunner(holdAnalyze: hold),
     );
     await openGuide(tester, fake);
     await tapKey(tester, 'wa-pick');
+    await finishWork(tester);
+    await chooseGenders(tester);
+    await tapKey(tester, 'setup-go');
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(AnalyzingScreen), findsOneWidget);
 
@@ -226,6 +273,34 @@ void main() {
     expect(find.byType(WhatsAppGuideScreen), findsOneWidget);
     expect(find.byType(AnalyzingScreen), findsNothing);
     expect(fake.runner.cancelled, isTrue);
+  });
+
+  testWidgets('slow work keeps the analysing screen until it is done', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    final fake = FakeServices(
+      files: [files.write('chat.txt', inventedChat())],
+      runnerFactory: () => InProcessRunner(holdAnalyze: hold),
+    );
+    await openGuide(tester, fake);
+    await tapKey(tester, 'wa-pick');
+    await finishWork(tester);
+    await chooseGenders(tester);
+    await tapKey(tester, 'setup-go');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.byType(AnalyzingScreen), findsOneWidget);
+    expect(
+      textOf(tester, 'analyzing-percent'),
+      '0%',
+      reason: 'never ahead of the real progress',
+    );
+    hold.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(ResultScreen), findsOneWidget);
   });
 
   testWidgets('cancel while the numbers are counted goes back to the guide', (

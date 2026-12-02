@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeInstagramSub.
   ///
   /// In ar, this message translates to:
-  /// **'ملف ‎.zip من «تنزيل معلوماتك»'**
+  /// **'ملف ‎.zip من «تصدير معلوماتك»'**
   String get homeInstagramSub;
 
   /// No description provided for @homeWhatsappSub.
@@ -355,6 +355,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اختر الملف'**
   String get pickFile;
+
+  /// No description provided for @preparingFile.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجهّز الملف…'**
+  String get preparingFile;
 
   /// No description provided for @pickNotAvailable.
   ///

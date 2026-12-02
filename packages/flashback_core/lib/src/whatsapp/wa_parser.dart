@@ -248,6 +248,7 @@ Future<WhatsAppChat> parseWhatsAppChat(
     skippedLines: stats.skippedLines,
     demotedHeaders: format.demotedHeaders,
     pastedLines: format.pastedLines,
+    minutePrecision: !format.hasSeconds,
     warnings: warnings,
   );
   return WhatsAppChat(table, meta, format);

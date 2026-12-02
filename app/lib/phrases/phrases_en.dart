@@ -10,6 +10,8 @@ const Map<Counted, (String, String)> _nouns = {
   Counted.minute: ('minute', 'minutes'),
   Counted.hour: ('hour', 'hours'),
   Counted.clip: ('reel', 'reels'),
+  Counted.reel: ('reel', 'reels'),
+  Counted.photoSticker: ('photo or sticker', 'photos and stickers'),
 };
 
 const List<String> _months = [
@@ -138,7 +140,17 @@ class EnglishPhrases extends Phrases {
   String quoted(String word) => '“$word”';
 
   @override
+  String replyDuration(int value, String unit) => unit == underMinuteUnit
+      ? 'under a minute'
+      : countCard(value < 1 ? 1 : value, durationUnit(unit));
+
+  String _within(int value, String unit) => unit == underMinuteUnit
+      ? 'in under a minute'
+      : 'within ${countCard(value < 1 ? 1 : value, durationUnit(unit))}';
+
+  @override
   String usuallyWithin(int value, String unit) {
+    if (unit == underMinuteUnit) return 'Usually under a minute';
     final v = value < 1 ? 1 : value;
     return 'Usually within ${countCard(v, durationUnit(unit))}';
   }
@@ -146,6 +158,7 @@ class EnglishPhrases extends Phrases {
   /// English is long for the strip, so the unit is abbreviated there.
   @override
   String stripWithin(int value, String unit) {
+    if (unit == underMinuteUnit) return 'Usually under 1 min';
     final v = value < 1 ? 1 : value;
     return 'Usually within ${digits(v)} ${unit == 'hour' ? 'h' : 'min'}';
   }
@@ -181,9 +194,9 @@ class EnglishPhrases extends Phrases {
 
   @override
   String mediaHeadline(int n, CardVariant variant) => switch (variant) {
-    CardVariant.typed => '${digits(n)} photos and stickers',
+    CardVariant.typed => countCard(n, Counted.photoSticker),
     CardVariant.untyped => countCard(n, Counted.time),
-    CardVariant.instagram => countCard(n, Counted.clip),
+    CardVariant.instagram => countCard(n, Counted.reel),
   };
 
   @override
@@ -246,6 +259,9 @@ class EnglishPhrases extends Phrases {
   String get tieSentence => 'A perfect tie: the same number for each of you.';
 
   @override
+  String get replyTieSentence => 'A tie: you both reply about as fast.';
+
+  @override
   String noMedia(CardVariant variant) => switch (variant) {
     CardVariant.typed => 'No photos or stickers in this period.',
     CardVariant.untyped => 'No media in this period.',
@@ -294,16 +310,8 @@ class EnglishPhrases extends Phrases {
     int slowerValue,
     String slowerUnit,
   ) {
-    final a = countCard(
-      fasterValue < 1 ? 1 : fasterValue,
-      durationUnit(fasterUnit),
-    );
-    final b = countCard(
-      slowerValue < 1 ? 1 : slowerValue,
-      durationUnit(slowerUnit),
-    );
-    return '${_n(faster)} usually replies within $a, '
-        'and ${_n(slower)} within $b.';
+    return '${_n(faster)} usually replies ${_within(fasterValue, fasterUnit)}, '
+        'and ${_n(slower)} ${_within(slowerValue, slowerUnit)}.';
   }
 
   @override

@@ -7,6 +7,7 @@ import '../../theme/typography.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import '../../widgets/guide_widgets.dart';
+import '../flow/chat_flow.dart';
 
 /// Which phone the export steps are shown for.
 enum GuidePhone { android, iphone }
@@ -15,9 +16,10 @@ enum GuidePhone { android, iphone }
 class WhatsAppGuideScreen extends StatefulWidget {
   const WhatsAppGuideScreen({super.key, required this.onPickFile});
 
-  /// Starts picking and the rest of the flow. The button shows a busy state
-  /// until the returned future completes.
-  final Future<void> Function(BuildContext context) onPickFile;
+  /// Starts picking and the rest of the flow. The inspection's progress is
+  /// shown inside the pick button through the given [InspectProgress].
+  final Future<void> Function(BuildContext context, InspectProgress progress)
+  onPickFile;
 
   @override
   State<WhatsAppGuideScreen> createState() => _WhatsAppGuideScreenState();
@@ -27,16 +29,24 @@ class _WhatsAppGuideScreenState extends State<WhatsAppGuideScreen> {
   GuidePhone _phone = defaultTargetPlatform == TargetPlatform.iOS
       ? GuidePhone.iphone
       : GuidePhone.android;
-  bool _busy = false;
+  final InspectProgress _inspect = InspectProgress();
+  bool _picking = false;
 
   Future<void> _pick() async {
-    if (_busy) return;
-    setState(() => _busy = true);
+    if (_picking || _inspect.isBusy) return;
+    setState(() => _picking = true);
     try {
-      await widget.onPickFile(context);
+      await widget.onPickFile(context, _inspect);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _picking = false);
     }
+  }
+
+  @override
+  void dispose() {
+    // Leaving the guide stops an inspection that is still running.
+    _inspect.close();
+    super.dispose();
   }
 
   @override
@@ -119,17 +129,75 @@ class _WhatsAppGuideScreenState extends State<WhatsAppGuideScreen> {
           text: l.waPrivacyHint,
         ),
         const Spacer(),
-        FbButton(
-          key: const ValueKey('wa-pick'),
-          label: l.pickFile,
-          onPressed: _busy ? null : _pick,
-          leading: const FbIcon(
-            FbIcons.upload,
-            size: 20,
-            color: FbColors.background,
-          ),
+        ValueListenableBuilder<double?>(
+          valueListenable: _inspect.value,
+          builder: (context, fraction, _) => fraction == null
+              ? FbButton(
+                  key: const ValueKey('wa-pick'),
+                  label: l.pickFile,
+                  onPressed: _picking ? null : _pick,
+                  leading: const FbIcon(
+                    FbIcons.upload,
+                    size: 20,
+                    color: FbColors.background,
+                  ),
+                )
+              : _PreparingButton(label: l.preparingFile, fraction: fraction),
         ),
       ],
+    );
+  }
+}
+
+/// The pick button while the picked file is inspected: the same size and
+/// place, filled from the start side as the work progresses.
+class _PreparingButton extends StatelessWidget {
+  const _PreparingButton({required this.label, required this.fraction});
+
+  final String label;
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = (fraction * 100).floor();
+    return Semantics(
+      key: const ValueKey('wa-preparing'),
+      label: label,
+      value: '$percent%',
+      liveRegion: true,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: SizedBox(
+          height: 58,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: FbColors.surface),
+              FractionallySizedBox(
+                key: const ValueKey('wa-preparing-bar'),
+                alignment: AlignmentDirectional.centerStart,
+                widthFactor: fraction.clamp(0.0, 1.0).toDouble(),
+                child: const ColoredBox(color: Color(0x66C8F560)),
+              ),
+              Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(label, style: rubik(17, weight: FbWeight.bold)),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$percent%',
+                      key: const ValueKey('wa-preparing-percent'),
+                      textDirection: TextDirection.ltr,
+                      style: rubik(15, color: FbColors.textSoft),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

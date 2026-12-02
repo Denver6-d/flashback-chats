@@ -100,7 +100,7 @@ void main() {
       var picks = 0;
       await pumpInApp(
         tester,
-        WhatsAppGuideScreen(onPickFile: (_) async => picks++),
+        WhatsAppGuideScreen(onPickFile: (_, _) async => picks++),
       );
       expect(
         find.text('اختر «نقل الدردشة»', findRichText: true),
@@ -135,7 +135,7 @@ void main() {
       for (final language in ['ar', 'en']) {
         await pumpInApp(
           tester,
-          WhatsAppGuideScreen(onPickFile: (_) async {}),
+          WhatsAppGuideScreen(onPickFile: (_, _) async {}),
           language: language,
         );
         final step = find.textContaining(
@@ -196,7 +196,7 @@ void main() {
         total: 1000,
       );
       await tester.pump();
-      await tester.pump(analyzingRingDuration);
+      await tester.pump(analyzingMinimum);
       expect(textOf(tester, 'analyzing-percent'), '68%');
       expect(find.text('فتحنا الملف'), findsOneWidget);
       expect(find.text('نرتّب الرسائل'), findsOneWidget);
@@ -212,7 +212,7 @@ void main() {
         total: 12480,
       );
       await tester.pump();
-      await tester.pump(analyzingRingDuration);
+      await tester.pump(analyzingMinimum);
       expect(textOf(tester, 'analyzing-percent'), '67%');
       expect(textOf(tester, 'analyzing-counter'), '8,412 / 12,480');
       expect(find.text('رتّبنا الرسائل'), findsOneWidget);
@@ -240,6 +240,81 @@ void main() {
         'إلغاء',
       });
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the ring climbs smoothly over 3 seconds and is never ahead '
+        'of the real progress', (tester) async {
+      final progress = await pumpProgress(
+        tester,
+        const AnalyzingProgress(AnalyzingStage.counting, done: 0, total: 200),
+      );
+      int percent() =>
+          int.parse(textOf(tester, 'analyzing-percent').replaceAll('%', ''));
+
+      // The work is done at once; the ring still takes 3 seconds.
+      progress.value = const AnalyzingProgress(
+        AnalyzingStage.counting,
+        done: 200,
+        total: 200,
+      );
+      final seen = <int>[];
+      for (var ms = 0; ms <= 3000; ms += 250) {
+        await tester.pump(const Duration(milliseconds: 250));
+        seen.add(percent());
+      }
+      for (var i = 1; i < seen.length; i++) {
+        expect(seen[i], greaterThanOrEqualTo(seen[i - 1]));
+        expect(
+          seen[i] - seen[i - 1],
+          lessThanOrEqualTo(10),
+          reason: 'no jumps: about 8 % per quarter second',
+        );
+      }
+      expect(seen.first, lessThan(15));
+      expect(seen[5], inInclusiveRange(40, 55), reason: 'half way at 1.5 s');
+      expect(seen.last, 100);
+      expect(textOf(tester, 'analyzing-counter'), '200 / 200');
+    });
+
+    testWidgets('slow work: the ring waits for the real progress', (
+      tester,
+    ) async {
+      final progress = await pumpProgress(
+        tester,
+        const AnalyzingProgress(AnalyzingStage.counting, done: 30, total: 100),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect(textOf(tester, 'analyzing-percent'), '30%');
+      await tester.pump(const Duration(seconds: 5));
+      expect(
+        textOf(tester, 'analyzing-percent'),
+        '30%',
+        reason: 'never ahead of the real progress',
+      );
+      progress.value = const AnalyzingProgress(
+        AnalyzingStage.counting,
+        done: 100,
+        total: 100,
+      );
+      await tester.pump();
+      expect(textOf(tester, 'analyzing-percent'), '100%');
+    });
+
+    test('shownProgress: the minimum of the real progress and the clock', () {
+      Duration ms(int v) => Duration(milliseconds: v);
+      expect(analyzingMinimum, const Duration(seconds: 3));
+      expect(shownProgress(1, Duration.zero), 0);
+      expect(shownProgress(1, ms(1500)), closeTo(0.5, 1e-9));
+      expect(shownProgress(0.2, ms(1500)), closeTo(0.2, 1e-9));
+      expect(shownProgress(1, ms(3000)), 1);
+      expect(shownProgress(1, ms(9000)), 1);
+      expect(shownProgress(0.7, ms(9000)), closeTo(0.7, 1e-9));
+      expect(shownProgress(0.4, Duration.zero, reducedMotion: true), 0.4);
+      for (var t = 0; t <= 4000; t += 100) {
+        for (final real in [0.0, 0.1, 0.5, 0.99, 1.0]) {
+          expect(shownProgress(real, ms(t)), lessThanOrEqualTo(real));
+        }
+      }
     });
 
     testWidgets('cancel button calls back', (tester) async {

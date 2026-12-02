@@ -586,7 +586,7 @@ void main() {
 
     group('minute precision (WhatsApp on Android)', () {
       test('many zero-minute replies: the median is 0 and is kept', () {
-        final t = Timeline()
+        final t = Timeline(minutePrecision: true)
           ..pingPong(
             '2026-03-01 08:00',
             [0, 0, 0, 0, 0, 0, 60, 60, 60, 60, 60], // B: 11 replies, median 0
@@ -598,12 +598,12 @@ void main() {
         expect(f.perSender[0].medianSeconds, 30);
         expect(f.tie, isTrue, reason: '30 seconds apart');
         expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
-            [1, 'minute'],
-            reason: 'a 0 median reads "within 1 minute"');
+            [0, WithinTime.underMinute],
+            reason: 'a 0 median reads "under a minute", never "1 minute"');
       });
 
       test('both medians zero: a tie', () {
-        final t = Timeline()
+        final t = Timeline(minutePrecision: true)
           ..pingPong('2026-03-01 08:00', List.filled(10, 0), List.filled(10, 0));
         final f = t.run(Period.wholeChat).fastestReplier;
         expect(f.perSender[0].medianSeconds, 0);
@@ -613,14 +613,101 @@ void main() {
       });
 
       test('zero against two minutes: the zero side wins', () {
-        final t = Timeline()
+        final t = Timeline(minutePrecision: true)
           ..pingPong(
               '2026-03-01 08:00', List.filled(10, 0), List.filled(10, 120));
         final f = t.run(Period.wholeChat).fastestReplier;
         expect(f.tie, isFalse);
         expect(f.winner, 1);
-        expect(f.perSender[1].withinValue, 1);
+        expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
+            [0, WithinTime.underMinute]);
+        expect([f.perSender[0].withinValue, f.perSender[0].withinUnit],
+            [2, 'minute']);
       });
+
+      // The owner's real Android chat (2 Dec 2026): one median 0 minutes,
+      // the other 1 minute. The card named a winner although both read
+      // "within one minute". With minute timestamps that is a tie.
+      test('owner case: 0 against 1 minute is a tie', () {
+        final t = Timeline(minutePrecision: true)
+          ..pingPong(
+              '2026-03-01 08:00', List.filled(12, 60), List.filled(12, 0));
+        final f = t.run(Period.wholeChat).fastestReplier;
+        expect(f.available, isTrue);
+        expect(f.perSender[0].medianSeconds, 0);
+        expect(f.perSender[1].medianSeconds, 60);
+        expect(f.tie, isTrue);
+        expect(f.winner, isNull);
+        expect([f.perSender[0].withinValue, f.perSender[0].withinUnit],
+            [0, WithinTime.underMinute]);
+        expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
+            [1, 'minute']);
+      });
+
+      test('one minute against two minutes is a tie too', () {
+        final t = Timeline(minutePrecision: true)
+          ..pingPong(
+              '2026-03-01 08:00', List.filled(10, 120), List.filled(10, 60));
+        final f = t.run(Period.wholeChat).fastestReplier;
+        expect(f.tie, isTrue);
+      });
+
+      test('a difference of more than one minute names a winner', () {
+        final t = Timeline(minutePrecision: true)
+          ..pingPong(
+              '2026-03-01 08:00', List.filled(10, 180), List.filled(10, 60));
+        final f = t.run(Period.wholeChat).fastestReplier;
+        expect(f.tie, isFalse);
+        expect(f.winner, 0);
+      });
+    });
+
+    group('second precision (iPhone WhatsApp, Instagram)', () {
+      for (final source in ChatSource.values) {
+        test('${source.name}: 20 s against 100 s names a winner', () {
+          final t = Timeline(source: source)
+            ..pingPong(
+                '2026-03-01 08:00', List.filled(10, 100), List.filled(10, 20));
+          final f = t.run(Period.wholeChat).fastestReplier;
+          expect(f.tie, isFalse, reason: 'the labels differ');
+          expect(f.winner, 0);
+          expect([f.perSender[0].withinValue, f.perSender[0].withinUnit],
+              [0, WithinTime.underMinute]);
+          expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
+              [2, 'minute']);
+        });
+
+        test('${source.name}: 20 s against 75 s is a tie (under a minute '
+            'apart)', () {
+          final t = Timeline(source: source)
+            ..pingPong(
+                '2026-03-01 08:00', List.filled(10, 75), List.filled(10, 20));
+          expect(t.run(Period.wholeChat).fastestReplier.tie, isTrue);
+        });
+
+        test('${source.name}: two medians under a minute are a tie', () {
+          final t = Timeline(source: source)
+            ..pingPong(
+                '2026-03-01 08:00', List.filled(10, 50), List.filled(10, 5));
+          final f = t.run(Period.wholeChat).fastestReplier;
+          expect(f.tie, isTrue, reason: 'both read "under a minute"');
+        });
+
+        test('${source.name}: the same label after rounding is a tie', () {
+          // 61 s and 119 s both read "within 2 minutes".
+          final t = Timeline(source: source)
+            ..pingPong(
+                '2026-03-01 08:00', List.filled(10, 119), List.filled(10, 61));
+          final f = t.run(Period.wholeChat).fastestReplier;
+          expect(f.tie, isTrue);
+          // 1 h 1 min and 1 h 29 min both read "within 1 hour", although
+          // 28 minutes apart.
+          final h = Timeline(source: source)
+            ..pingPong('2026-03-01 08:00', List.filled(10, 5340),
+                List.filled(10, 3660));
+          expect(h.run(Period.wholeChat).fastestReplier.tie, isTrue);
+        });
+      }
     });
 
     test('a reply stamped before the question counts as zero, not negative',
@@ -642,16 +729,22 @@ void main() {
       expect(isReplyTie(0, 0), isTrue);
       expect(isReplyTie(0, 59), isTrue);
       expect(isReplyTie(0, 60), isFalse);
+      expect(isReplyTie(0, 60, minutePrecision: true), isTrue);
+      expect(isReplyTie(60, 120, minutePrecision: true), isTrue);
+      expect(isReplyTie(60, 121, minutePrecision: true), isFalse);
       expect(isReplyTie(3600, 3900), isTrue, reason: 'under 10 % of 3900');
-      expect(isReplyTie(3600, 4000), isFalse);
+      expect(isReplyTie(3600, 4000), isTrue, reason: 'both "1 hour"');
+      expect(isReplyTie(3600, 5400), isFalse, reason: '1 hour vs 2 hours');
+      expect(isReplyTie(600, 700), isFalse, reason: '10 vs 12 minutes');
 
       List<Object> within(double s) {
         final w = WithinTime.ofSeconds(s);
         return [w.value, w.unit];
       }
 
-      expect(within(0), [1, 'minute']);
-      expect(within(59), [1, 'minute']);
+      expect(within(0), [0, WithinTime.underMinute]);
+      expect(within(59), [0, WithinTime.underMinute]);
+      expect(within(59.9), [0, WithinTime.underMinute]);
       expect(within(60), [1, 'minute']);
       expect(within(61), [2, 'minute']);
       expect(within(3599), [60, 'minute']);

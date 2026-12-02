@@ -15,7 +15,7 @@ const int _retryNormalized = 2;
 ///   The Heh variants ھ and ە count as ه.
 /// - Latin whole tokens: lol / lmao / lmfao with stretched letters, haha and
 ///   hehe with two or more repeats. A token is bounded by non-letters.
-/// - Emoji: 😂 🤣 😆 😹 💀.
+/// - Emoji: 😂 🤣 😆 😹 💀 😭 (owner decision: a single 😭 counts too).
 ///
 /// This runs on every message, so it is a single hand-written scan with no
 /// allocation in the common case.
@@ -84,8 +84,14 @@ int _scan(String s) {
       pendingHeh = false;
     } else if (c == 0xD83D && i + 1 < n) {
       final d = s.codeUnitAt(i + 1);
-      // 😂 U+1F602, 😆 U+1F606, 😹 U+1F639, 💀 U+1F480
-      if (d == 0xDE02 || d == 0xDE06 || d == 0xDE39 || d == 0xDC80) return _yes;
+      // 😂 U+1F602, 😆 U+1F606, 😹 U+1F639, 💀 U+1F480, 😭 U+1F62D
+      if (d == 0xDE02 ||
+          d == 0xDE06 ||
+          d == 0xDE39 ||
+          d == 0xDC80 ||
+          d == 0xDE2D) {
+        return _yes;
+      }
       hRun = khRun = pairs = 0;
       pendingHeh = false;
     } else if (c == 0xD83E && i + 1 < n) {

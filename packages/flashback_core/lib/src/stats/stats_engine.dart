@@ -144,7 +144,12 @@ AnalysisResult analyze(
   final medians = [medianSeconds(replies[0]), medianSeconds(replies[1])];
   final enough = replies[0].length >= minRepliesForFastest &&
       replies[1].length >= minRepliesForFastest;
-  final tie = enough && isReplyTie(medians[0], medians[1]);
+  final tie = enough &&
+      isReplyTie(
+        medians[0],
+        medians[1],
+        minutePrecision: meta.minutePrecision,
+      );
   final sides = [
     for (var s = 0; s < 2; s++)
       () {

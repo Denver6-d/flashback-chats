@@ -62,6 +62,25 @@ const Map<Counted, ArNoun> arNouns = {
     dualOblique: 'ساعتين',
     plural: 'ساعات',
   ),
+  // «صورة وستيكر»: one photo-or-sticker. 1 and 2 have their own wording
+  // (see ArabicPhrases.countCard); digits follow the usual rules.
+  Counted.photoSticker: ArNoun(
+    gender: _f,
+    singular: 'صورة وستيكر',
+    accusative: 'صورة وستيكر',
+    dualNominative: 'صورتان أو ستيكران',
+    dualOblique: 'صورتين أو ستيكرين',
+    plural: 'صور وستيكرز',
+  ),
+  // «ريلز» is borrowed and does not change: «3 ريلز», «11 ريلز».
+  Counted.reel: ArNoun(
+    gender: _m,
+    singular: 'ريلز',
+    accusative: 'ريلز',
+    dualNominative: 'مقطعا ريلز',
+    dualOblique: 'مقطعي ريلز',
+    plural: 'ريلز',
+  ),
   Counted.clip: ArNoun(
     gender: _m,
     singular: 'مقطع',
@@ -101,7 +120,13 @@ class ArabicPhrases extends Phrases {
   String unitAfterDigits(int n, Counted c) => arNounAfterDigits(n, _noun(c));
 
   @override
-  String countCard(int n, Counted c) => arCountCard(n, _noun(c));
+  String countCard(int n, Counted c) {
+    // «ولا صورة ولا ستيكر», «صورة أو ستيكر واحد»: the general forms would
+    // read «ولا صورة وستيكر».
+    if (c == Counted.photoSticker && n == 0) return 'ولا صورة ولا ستيكر';
+    if (c == Counted.photoSticker && n == 1) return 'صورة أو ستيكر واحد';
+    return arCountCard(n, _noun(c));
+  }
 
   @override
   String countWords(int n, Counted c) => arCountWords(n, _noun(c));
@@ -191,8 +216,14 @@ class ArabicPhrases extends Phrases {
   @override
   String quoted(String word) => '«$word»';
 
+  /// «خلال ثلاث دقائق» in a sentence, «في أقل من دقيقة» under a minute.
+  String _withinWords(int value, String unit) => unit == underMinuteUnit
+      ? 'في أقل من دقيقة'
+      : 'خلال ${countWords(value < 1 ? 1 : value, durationUnit(unit))}';
+
   @override
   String usuallyWithin(int value, String unit) {
+    if (unit == underMinuteUnit) return 'عادةً في أقل من دقيقة';
     final noun = _noun(durationUnit(unit));
     final String amount;
     if (value <= 1) {
@@ -204,6 +235,11 @@ class ArabicPhrases extends Phrases {
     }
     return 'عادةً خلال $amount';
   }
+
+  @override
+  String replyDuration(int value, String unit) => unit == underMinuteUnit
+      ? 'أقل من دقيقة'
+      : countCard(value < 1 ? 1 : value, durationUnit(unit));
 
   // --- sheet titles and headlines ----------------------------------------------
 
@@ -236,9 +272,9 @@ class ArabicPhrases extends Phrases {
 
   @override
   String mediaHeadline(int n, CardVariant variant) => switch (variant) {
-    CardVariant.typed => '${digits(n)} صورة وستيكر',
+    CardVariant.typed => countCard(n, Counted.photoSticker),
     CardVariant.untyped => countCard(n, Counted.time),
-    CardVariant.instagram => '${digits(n)} ريلز',
+    CardVariant.instagram => countCard(n, Counted.reel),
   };
 
   @override
@@ -336,6 +372,9 @@ class ArabicPhrases extends Phrases {
   String get tieSentence => 'تعادل تام: العدد نفسه لكل منكما.';
 
   @override
+  String get replyTieSentence => 'تعادل: كلاكما يرد بالسرعة نفسها تقريبًا.';
+
+  @override
   String noMedia(CardVariant variant) => switch (variant) {
     CardVariant.typed => 'لا صور ولا ستيكرز في هذه الفترة.',
     CardVariant.untyped => 'لا وسائط في هذه الفترة.',
@@ -383,16 +422,10 @@ class ArabicPhrases extends Phrases {
     int slowerValue,
     String slowerUnit,
   ) {
-    final a = countWords(
-      fasterValue < 1 ? 1 : fasterValue,
-      durationUnit(fasterUnit),
-    );
-    final b = countWords(
-      slowerValue < 1 ? 1 : slowerValue,
-      durationUnit(slowerUnit),
-    );
-    return '${_v(faster, 'يرد', 'ترد')} ${_n(faster)} عادةً خلال $a، '
-        'و${_v(slower, 'يرد', 'ترد')} ${_n(slower)} خلال $b.';
+    return '${_v(faster, 'يرد', 'ترد')} ${_n(faster)} عادةً '
+        '${_withinWords(fasterValue, fasterUnit)}، '
+        'و${_v(slower, 'يرد', 'ترد')} ${_n(slower)} '
+        '${_withinWords(slowerValue, slowerUnit)}.';
   }
 
   @override

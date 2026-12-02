@@ -17,11 +17,31 @@ class Person {
 }
 
 /// Things that get counted in a phrase.
-enum Counted { message, voiceMessage, laugh, time, day, minute, hour, clip }
+enum Counted {
+  message,
+  voiceMessage,
+  laugh,
+  time,
+  day,
+  minute,
+  hour,
+
+  /// A reel, counted in a sentence («بفارق ثلاثة مقاطع»).
+  clip,
+
+  /// A reel on the card and in headlines («1,700 ريلز»).
+  reel,
+
+  /// One photo or sticker («3 صور وستيكرز»).
+  photoSticker,
+}
 
 /// "Usually within" units reported by the core's fastest-replier stat.
 Counted durationUnit(String unit) =>
     unit == 'hour' ? Counted.hour : Counted.minute;
+
+/// The core's unit for a median under one minute («أقل من دقيقة»).
+const String underMinuteUnit = 'underMinute';
 
 /// Silent days are "only a few" when they are at most a tenth of the window.
 bool isFewSilentDays(int count, int windowDays) =>
@@ -107,6 +127,9 @@ abstract class Phrases {
   /// is tight. The same text unless a language needs a shorter form.
   String stripWithin(int value, String unit) => usuallyWithin(value, unit);
 
+  /// One person's reply time in the sheet: «أقل من دقيقة», «3 دقائق».
+  String replyDuration(int value, String unit);
+
   // --- sheet titles and headlines ----------------------------------------------
 
   String get messagesTitle;
@@ -136,6 +159,9 @@ abstract class Phrases {
 
   /// Both people have the same, non-zero count.
   String get tieSentence;
+
+  /// The reply-speed sheet when nobody is faster.
+  String get replyTieSentence;
   String noMedia(CardVariant variant);
   String get noLaughs;
   String get noVoice;

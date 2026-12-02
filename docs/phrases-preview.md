@@ -37,6 +37,15 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
 4. Texts that are not in the designs: the tie and "nothing in this period"
    sentences, «وصلتم إلى … في يوم واحد!» (the design has «612 رسالة في يوم
    واحد!»), and the first line of the reply-speed sheet.
+5. New on 2 Dec 2026, after the phone test:
+   - a reply time under one minute reads «أقل من دقيقة» («عادةً في أقل من
+     دقيقة» on the card); a tie on reply speed uses «تعادل: كلاكما يرد
+     بالسرعة نفسها تقريبًا.»;
+   - the photos-and-stickers headline follows the number rules: «ولا صورة
+     ولا ستيكر», «صورة أو ستيكر واحد», «صورتان أو ستيكران», «3 صور
+     وستيكرز», «11 صورة وستيكر». The forms for 0, 1 and 2 are new wording;
+   - «ريلز» is treated as a word that does not change («3 ريلز», «11 ريلز»),
+     with «ريلز واحد» and «مقطعا ريلز» for 1 and 2.
 
 ## 1. Counts
 
@@ -332,10 +341,10 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 
 | n | صور وستيكرز | وسائط | ريلز | English |
 |---|---|---|---|---|
-| 0 | 0 صورة وستيكر | ولا مرة | 0 ريلز | 0 photos and stickers / 0 times / 0 reels |
-| 1 | 1 صورة وستيكر | مرة واحدة | 1 ريلز | 1 photos and stickers / 1 time / 1 reel |
-| 2 | 2 صورة وستيكر | مرتان | 2 ريلز | 2 photos and stickers / 2 times / 2 reels |
-| 3 | 3 صورة وستيكر | 3 مرات | 3 ريلز | 3 photos and stickers / 3 times / 3 reels |
+| 0 | ولا صورة ولا ستيكر | ولا مرة | ولا ريلز | 0 photos and stickers / 0 times / 0 reels |
+| 1 | صورة أو ستيكر واحد | مرة واحدة | ريلز واحد | 1 photo or sticker / 1 time / 1 reel |
+| 2 | صورتان أو ستيكران | مرتان | مقطعا ريلز | 2 photos and stickers / 2 times / 2 reels |
+| 3 | 3 صور وستيكرز | 3 مرات | 3 ريلز | 3 photos and stickers / 3 times / 3 reels |
 | 11 | 11 صورة وستيكر | 11 مرة | 11 ريلز | 11 photos and stickers / 11 times / 11 reels |
 | 100 | 100 صورة وستيكر | 100 مرة | 100 ريلز | 100 photos and stickers / 100 times / 100 reels |
 | 101 | 101 صورة وستيكر | 101 مرة | 101 ريلز | 101 photos and stickers / 101 times / 101 reels |
@@ -346,6 +355,7 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 
 | الدقائق | هو أسرع | هي أسرع | English |
 |---|---|---|---|
+| أقل من دقيقة ثم 2 | يرد علي عادةً في أقل من دقيقة، وترد سارة خلال دقيقتين. | ترد سارة عادةً في أقل من دقيقة، ويرد علي خلال دقيقتين. | Sara usually replies in under a minute, and Ali within 2 minutes. |
 | 1 ثم 6 | يرد علي عادةً خلال دقيقة واحدة، وترد سارة خلال ست دقائق. | ترد سارة عادةً خلال دقيقة واحدة، ويرد علي خلال ست دقائق. | Sara usually replies within 1 minute, and Ali within 6 minutes. |
 | 2 ثم 7 | يرد علي عادةً خلال دقيقتين، وترد سارة خلال سبع دقائق. | ترد سارة عادةً خلال دقيقتين، ويرد علي خلال سبع دقائق. | Sara usually replies within 2 minutes, and Ali within 7 minutes. |
 | 3 ثم 8 | يرد علي عادةً خلال ثلاث دقائق، وترد سارة خلال ثماني دقائق. | ترد سارة عادةً خلال ثلاث دقائق، ويرد علي خلال ثماني دقائق. | Sara usually replies within 3 minutes, and Ali within 8 minutes. |
@@ -353,6 +363,18 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 | 100 ثم 105 | يرد علي عادةً خلال مئة دقيقة، وترد سارة خلال 105 دقائق. | ترد سارة عادةً خلال مئة دقيقة، ويرد علي خلال 105 دقائق. | Sara usually replies within 100 minutes, and Ali within 105 minutes. |
 | 101 ثم 106 | يرد علي عادةً خلال 101 دقيقة، وترد سارة خلال 106 دقائق. | ترد سارة عادةً خلال 101 دقيقة، ويرد علي خلال 106 دقائق. | Sara usually replies within 101 minutes, and Ali within 106 minutes. |
 | 3 ساعات ثم 11 ساعة | يرد علي عادةً خلال ثلاث ساعات، وترد سارة خلال إحدى عشرة ساعة. | ترد سارة عادةً خلال ثلاث ساعات، ويرد علي خلال إحدى عشرة ساعة. | Sara usually replies within 3 hours, and Ali within 11 hours. |
+
+### Reply time of one person (sheet rows) and the card strip
+
+|  | الصف | الشريط | English row | English strip |
+|---|---|---|---|---|
+| 0 underMinute | أقل من دقيقة | عادةً في أقل من دقيقة | under a minute | Usually under 1 min |
+| 1 minute | دقيقة واحدة | عادةً خلال دقيقة | 1 minute | Usually within 1 min |
+| 2 minute | دقيقتان | عادةً خلال دقيقتين | 2 minutes | Usually within 2 min |
+| 3 minute | 3 دقائق | عادةً خلال 3 دقائق | 3 minutes | Usually within 3 min |
+| 11 minute | 11 دقيقة | عادةً خلال 11 دقيقة | 11 minutes | Usually within 11 min |
+| 1 hour | ساعة واحدة | عادةً خلال ساعة | 1 hour | Usually within 1 h |
+| 3 hour | 3 ساعات | عادةً خلال 3 ساعات | 3 hours | Usually within 3 h |
 
 ### Most active day
 
@@ -379,6 +401,7 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 | العربية | English |
 |---|---|
 | تعادل تام: العدد نفسه لكل منكما. | A perfect tie: the same number for each of you. |
+| تعادل: كلاكما يرد بالسرعة نفسها تقريبًا. | A tie: you both reply about as fast. |
 | لم يمرّ يوم واحد بلا رسائل. | Not a single day went by without messages. |
 | نحسب الوقت من آخر رسالة للطرف الآخر حتى أول رد، داخل المحادثة نفسها فقط. الرد بعد أكثر من 6 ساعات لا يُحسب. | We measure the time from the other person's last message to the first reply, within the same conversation only. A reply after more than 6 hours is not counted. |
 | ملف أندرويد بدون وسائط لا يفرّق بين الصور والستيكرز والفيديو والصوت، فجمعناها كلها هنا. | An Android export without media does not tell photos, stickers, videos and voice notes apart, so we counted them all together here. |

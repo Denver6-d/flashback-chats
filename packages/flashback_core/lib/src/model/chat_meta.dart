@@ -35,6 +35,7 @@ class ChatMeta {
     this.skippedLines = 0,
     this.demotedHeaders = 0,
     this.pastedLines = 0,
+    this.minutePrecision = false,
     this.warnings = const [],
   });
 
@@ -66,6 +67,10 @@ class ChatMeta {
   /// Third-person lines kept as message text; included in [demotedHeaders].
   final int pastedLines;
 
+  /// Timestamps have no seconds (WhatsApp on Android): a reply in the same
+  /// minute measures 0, the next minute 60 seconds.
+  final bool minutePrecision;
+
   final List<ChatWarning> warnings;
 
   Map<String, Object?> toJson() => {
@@ -80,6 +85,7 @@ class ChatMeta {
         'skippedLines': skippedLines,
         'demotedHeaders': demotedHeaders,
         'pastedLines': pastedLines,
+        'minutePrecision': minutePrecision,
         'warnings': [for (final w in warnings) w.name],
       };
 }

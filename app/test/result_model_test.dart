@@ -1,4 +1,7 @@
 // What the card and its bottom sheets say, checked as plain data.
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flashback/features/result/result_model.dart';
 import 'package:flashback/phrases/phrases.dart';
 import 'package:flashback/theme/colors.dart';
@@ -56,7 +59,7 @@ void main() {
       expect(c.tiles[0].look, TileLook.lime);
       expect(c.tiles[3].valueColor, FbColors.personB);
       expect(c.tiles[4].valueColor, FbColors.lime);
-      expect(c.tiles[5].look, TileLook.outlined);
+      expect(c.tiles[5].look, TileLook.surface, reason: 'no violet border');
       expect(c.tiles[5].valueColor, FbColors.violetPale);
 
       final f = c.fastest!;
@@ -149,8 +152,8 @@ void main() {
       expect(tie.fastest!.name, 'تعادل');
       expect(
         tie.fastest!.within,
-        'عادةً خلال 3 دقائق',
-        reason: 'the smaller of the two',
+        'عادةً خلال 8 دقائق',
+        reason: 'on a tie: the slower time, which is true for both',
       );
     });
 
@@ -399,15 +402,160 @@ void main() {
     test('fastest replier: a tie, and medians of zero', () {
       final s = sheet(
         TileId.fastest,
-        sampleResult(winner: null, medians: const [0, 0], within: const [1, 1]),
+        sampleResult(
+          winner: null,
+          medians: const [0, 0],
+          within: const [0, 0],
+          withinUnits: const [underMinuteUnit, underMinuteUnit],
+        ),
       );
       expect(s.headline, 'تعادل');
-      expect([for (final r in s.rows) r.value], ['دقيقة واحدة', 'دقيقة واحدة']);
-      expect([for (final r in s.rows) r.fraction], [1, 1]);
       expect(
-        plain(s.notes[0]),
-        'يرد علي عادةً خلال دقيقة واحدة، وترد سارة خلال دقيقة واحدة.',
+        [for (final r in s.rows) r.value],
+        ['أقل من دقيقة', 'أقل من دقيقة'],
       );
+      expect([for (final r in s.rows) r.fraction], [1, 1]);
+      expect(s.notes, [ar.replyTieSentence, ar.replyNote]);
+    });
+
+    group('fastest replier, owner\'s phone test (2 Dec 2026)', () {
+      // Android WhatsApp, minute precision: one median 0 min, the other
+      // 1 min. The core calls it a tie (see stats_engine_test).
+      AnalysisResult ownerCase() => sampleResult(
+        winner: null,
+        medians: const [0, 60],
+        within: const [0, 1],
+        withinUnits: const [underMinuteUnit, 'minute'],
+      );
+
+      test('the card shows «تعادل», never a winner', () {
+        final c = buildCardData(ownerCase(), arabicPeople, ar);
+        expect(c.fastest!.name, 'تعادل');
+        expect(c.fastest!.nameColor, FbColors.text);
+        expect(c.fastest!.within, 'عادةً خلال دقيقة');
+      });
+
+      test('the sheet: tie sentence, "under a minute", both bars full', () {
+        final s = sheet(TileId.fastest, ownerCase());
+        expect(s.headline, 'تعادل');
+        expect(
+          [for (final r in s.rows) r.value],
+          ['أقل من دقيقة', 'دقيقة واحدة'],
+        );
+        expect([for (final r in s.rows) r.fraction], [1, 1]);
+        expect(s.notes, [ar.replyTieSentence, ar.replyNote]);
+        for (final note in s.notes) {
+          expect(note, isNot(contains('دقيقة واحدة')));
+        }
+      });
+
+      test('in English', () {
+        final s = buildSheet(TileId.fastest, ownerCase(), englishPeople, en);
+        expect(
+          [for (final r in s.rows) r.value],
+          ['under a minute', '1 minute'],
+        );
+        expect(s.notes.first, 'A tie: you both reply about as fast.');
+        final c = buildCardData(ownerCase(), englishPeople, en);
+        expect(c.fastest!.name, 'Tie');
+        expect(c.fastest!.within, 'Usually within 1 min');
+      });
+    });
+
+    test(
+      'owner case end to end: an Android chat with minute timestamps',
+      () async {
+        // Omar replies in the same minute (0), Sara in the next one (60 s).
+        final b = StringBuffer();
+        for (var d = 1; d <= 12; d++) {
+          b
+            ..writeln('3/$d/26, 9:00 am - Sara Test: good morning')
+            ..writeln('3/$d/26, 9:00 am - Omar Test: morning')
+            ..writeln('3/$d/26, 9:01 am - Sara Test: coffee?')
+            ..writeln('3/$d/26, 9:01 am - Omar Test: yes')
+            ..writeln('3/$d/26, 9:02 am - Sara Test: ok');
+        }
+        final session = AnalysisSession();
+        await session.inspect(
+          MemoryByteSource(Uint8List.fromList(utf8.encode(b.toString()))),
+        );
+        final r = await session.analyze(period: Period.wholeChat);
+        final f = r.fastestReplier;
+        expect(f.available, isTrue);
+        expect(
+          [f.perSender[0].medianSeconds, f.perSender[1].medianSeconds],
+          [60, 0],
+        );
+        expect(f.tie, isTrue);
+        final people = const [
+          Person('Sara', Gender.she),
+          Person('Omar', Gender.he),
+        ];
+        final c = buildCardData(r, people, ar);
+        expect(c.fastest!.name, 'تعادل');
+        final s = buildSheet(TileId.fastest, r, people, ar);
+        expect(
+          [for (final row in s.rows) row.value],
+          ['دقيقة واحدة', 'أقل من دقيقة'],
+        );
+        expect([for (final row in s.rows) row.fraction], [1, 1]);
+        expect(s.notes.first, ar.replyTieSentence);
+      },
+    );
+
+    group('fastest replier, second precision (iPhone, Instagram)', () {
+      AnalysisResult seconds(ChatSource source) => sampleResult(
+        source: source,
+        variant: source == ChatSource.instagram
+            ? CardVariant.instagram
+            : CardVariant.typed,
+        winner: 0,
+        medians: const [20, 100],
+        within: const [0, 2],
+        withinUnits: const [underMinuteUnit, 'minute'],
+      );
+
+      for (final source in ChatSource.values) {
+        test('${source.name}: 20 s against 100 s', () {
+          final c = buildCardData(seconds(source), arabicPeople, ar);
+          expect(c.fastest!.name, 'علي');
+          expect(c.fastest!.within, 'عادةً في أقل من دقيقة');
+          final s = sheet(TileId.fastest, seconds(source));
+          expect(plain(s.headline), 'علي يرد أسرع');
+          expect(
+            [for (final r in s.rows) r.value],
+            ['أقل من دقيقة', 'دقيقتان'],
+          );
+          // The faster bar is full; the slower is max(20 s, 30 s) / 100 s.
+          expect(s.rows[0].fraction, 1);
+          expect(s.rows[1].fraction, closeTo(0.3, 1e-9));
+          expect(
+            plain(s.notes[0]),
+            'يرد علي عادةً في أقل من دقيقة، وترد سارة خلال دقيقتين.',
+          );
+        });
+      }
+    });
+
+    test('reply bars are never empty', () {
+      expect(replyBars(0, 60, tie: true), [1, 1]);
+      expect(replyBars(0, 0, tie: false), [1, 1]);
+      expect(replyBars(0, 600, tie: false), [
+        1,
+        minSheetBar,
+      ], reason: '30 / 600 = 0.05, raised to the minimum');
+      expect(replyBars(0, 120, tie: false), [1, 0.25]);
+      expect(replyBars(170, 470, tie: false)[1], closeTo(170 / 470, 1e-9));
+      expect(replyBars(470, 170, tie: false)[0], closeTo(170 / 470, 1e-9));
+      expect(replyBars(10, 100000, tie: false)[1], minSheetBar);
+      for (final (a, b) in const [(0.0, 60.0), (0.0, 1e9), (5.0, 7200.0)]) {
+        for (final tie in [true, false]) {
+          for (final bar in replyBars(a, b, tie: tie)) {
+            expect(bar, greaterThanOrEqualTo(minSheetBar));
+            expect(bar, lessThanOrEqualTo(1));
+          }
+        }
+      }
     });
 
     test('ties and empty stats get their own sentence', () {
