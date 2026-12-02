@@ -79,6 +79,7 @@ test('with the Web Share API for files: one PNG of the card goes to the share sh
   expect(file.name).toBe('flashback.png');
   expect(file.type).toBe('image/png');
   expectCardOnly(await inspectPng(page, file.base64));
+  expect(await page.evaluate(() => window.__csp), 'CSP violations').toEqual([]);
 });
 
 test('without it: the PNG is downloaded', async ({ page }) => {
@@ -93,4 +94,5 @@ test('without it: the PNG is downloaded', async ({ page }) => {
   expect(file.suggestedFilename()).toBe('flashback.png');
   const bytes = readFileSync(await file.path());
   expectCardOnly(await inspectPng(page, bytes.toString('base64')));
+  expect(await page.evaluate(() => window.__csp), 'CSP violations').toEqual([]);
 });

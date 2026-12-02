@@ -34,6 +34,7 @@ test('a WhatsApp .zip export with a media file goes all the way to the card', as
   await waitForCard(page);
   await expect(button(page, /3,000/)).toBeVisible();
   expect(rec.consoleErrors).toEqual([]);
+  expect(await page.evaluate(() => window.__csp), 'CSP violations').toEqual([]);
 });
 
 test('a group chat is rejected with its own screen, the error comes from the worker', async ({ page }) => {
