@@ -1,0 +1,399 @@
+# Phrases preview — for copy review
+
+**Generated file.** Do not edit it by hand: change the phrase builders in
+`app/lib/phrases/` and run `dart run tool/gen_phrases_preview.dart` in `app/`.
+
+Every sentence the app can generate for the result card and its bottom
+sheets, in Arabic and English. Sample people: **علي** (هو) and **سارة** (هي);
+in English **Ali** (he) and **Sara** (she). Sample values: 0, 1, 2, 3, 11, 100, 101.
+Fixed screen texts (buttons, guides, errors) are not listed here: they are in
+`app/lib/l10n/app_ar.arb` and `app_en.arb`.
+
+## Rules the builders follow
+
+- **On the card:** always Western digits. Exception: 1 and 2 use the Arabic
+  forms that have no numeral («يوم واحد», «يومان»), and 0 is «ولا يوم».
+- **In a sentence (Arabic):** numbers in words up to 100, digits above.
+  Every sentence puts the number after «بفارق», «خلال» or «إلى», so the number
+  is always in the same case.
+- **Noun after digits:** by the last two digits: 3 to 10 take the plural
+  («103 أيام»), 11 to 99 the singular with tanween («111 يومًا»), 00 to 02 the
+  plain singular («200 يوم»).
+- **He / she:** Arabic verbs agree with each person («أرسل / أرسلت»,
+  «ضحك / ضحكت», «بدأ / بدأت», «يرد / ترد»). English verbs do not change.
+- **Never** "we read / look at your chat": the app analyses and counts.
+
+## Please check
+
+1. The design sample writes «1,204 ضحكة». By the rule above the app writes
+   «1,204 ضحكات» (a number ending in 04). Say if you prefer the singular after
+   every large number.
+2. «بفارق خمس وعشرين رسالة» is the "difference" wording used for every
+   who-has-more sentence. It replaced a direct object («أرسل علي 25 رسالة
+   أكثر»), which reads as "25 times more".
+3. Media and reels are counted with «مرة» and «مقطع» in sentences («بفارق 106
+   مرات», «بفارق 660 مقطعًا»), while the headline keeps «586 صورة وستيكر» and
+   «1,700 ريلز» as designed.
+4. Texts that are not in the designs: the tie and "nothing in this period"
+   sentences, «وصلتم إلى … في يوم واحد!» (the design has «612 رسالة في يوم
+   واحد!»), and the first line of the reply-speed sheet.
+
+## 1. Counts
+
+### Arabic, inside a sentence
+
+| العدد | رسالة (مؤنث) | يوم (مذكر) | مرة | دقيقة | ساعة | مقطع |
+|---|---|---|---|---|---|---|
+| 0 | لا رسائل | لا أيام | لا مرات | لا دقائق | لا ساعات | لا مقاطع |
+| 1 | رسالة واحدة | يوم واحد | مرة واحدة | دقيقة واحدة | ساعة واحدة | مقطع واحد |
+| 2 | رسالتين | يومين | مرتين | دقيقتين | ساعتين | مقطعين |
+| 3 | ثلاث رسائل | ثلاثة أيام | ثلاث مرات | ثلاث دقائق | ثلاث ساعات | ثلاثة مقاطع |
+| 11 | إحدى عشرة رسالة | أحد عشر يومًا | إحدى عشرة مرة | إحدى عشرة دقيقة | إحدى عشرة ساعة | أحد عشر مقطعًا |
+| 12 | اثنتي عشرة رسالة | اثني عشر يومًا | اثنتي عشرة مرة | اثنتي عشرة دقيقة | اثنتي عشرة ساعة | اثني عشر مقطعًا |
+| 20 | عشرين رسالة | عشرين يومًا | عشرين مرة | عشرين دقيقة | عشرين ساعة | عشرين مقطعًا |
+| 21 | إحدى وعشرين رسالة | واحد وعشرين يومًا | إحدى وعشرين مرة | إحدى وعشرين دقيقة | إحدى وعشرين ساعة | واحد وعشرين مقطعًا |
+| 25 | خمس وعشرين رسالة | خمسة وعشرين يومًا | خمس وعشرين مرة | خمس وعشرين دقيقة | خمس وعشرين ساعة | خمسة وعشرين مقطعًا |
+| 99 | تسع وتسعين رسالة | تسعة وتسعين يومًا | تسع وتسعين مرة | تسع وتسعين دقيقة | تسع وتسعين ساعة | تسعة وتسعين مقطعًا |
+| 100 | مئة رسالة | مئة يوم | مئة مرة | مئة دقيقة | مئة ساعة | مئة مقطع |
+| 101 | 101 رسالة | 101 يوم | 101 مرة | 101 دقيقة | 101 ساعة | 101 مقطع |
+
+### On the card and in sheet rows
+
+| n | رسالة | يوم | مرة | ضحكة | رسالة صوتية | دقيقة | English |
+|---|---|---|---|---|---|---|---|
+| 0 | ولا رسالة | ولا يوم | ولا مرة | ولا ضحكة | ولا رسالة صوتية | ولا دقيقة | 0 messages / 0 days / 0 times |
+| 1 | رسالة واحدة | يوم واحد | مرة واحدة | ضحكة واحدة | رسالة صوتية واحدة | دقيقة واحدة | 1 message / 1 day / 1 time |
+| 2 | رسالتان | يومان | مرتان | ضحكتان | رسالتان صوتيتان | دقيقتان | 2 messages / 2 days / 2 times |
+| 3 | 3 رسائل | 3 أيام | 3 مرات | 3 ضحكات | 3 رسائل صوتية | 3 دقائق | 3 messages / 3 days / 3 times |
+| 11 | 11 رسالة | 11 يومًا | 11 مرة | 11 ضحكة | 11 رسالة صوتية | 11 دقيقة | 11 messages / 11 days / 11 times |
+| 100 | 100 رسالة | 100 يوم | 100 مرة | 100 ضحكة | 100 رسالة صوتية | 100 دقيقة | 100 messages / 100 days / 100 times |
+| 101 | 101 رسالة | 101 يوم | 101 مرة | 101 ضحكة | 101 رسالة صوتية | 101 دقيقة | 101 messages / 101 days / 101 times |
+| 47 | 47 رسالة | 47 يومًا | 47 مرة | 47 ضحكة | 47 رسالة صوتية | 47 دقيقة | 47 messages / 47 days / 47 times |
+| 1204 | 1,204 رسائل | 1,204 أيام | 1,204 مرات | 1,204 ضحكات | 1,204 رسائل صوتية | 1,204 دقائق | 1,204 messages / 1,204 days / 1,204 times |
+| 12480 | 12,480 رسالة | 12,480 يومًا | 12,480 مرة | 12,480 ضحكة | 12,480 رسالة صوتية | 12,480 دقيقة | 12,480 messages / 12,480 days / 12,480 times |
+
+## 2. Card labels
+
+| العربية | English |
+|---|---|
+| آخر أسبوع | Last week |
+| آخر شهر | Last month |
+| آخر سنة | Last year |
+| كل المحادثة | Whole chat |
+| واتساب | WhatsApp |
+| إنستغرام | Instagram |
+| صور وستيكرز أرسلتموها لبعض | Photos and stickers you shared |
+| وسائط أرسلتموها لبعض | Media you shared |
+| ريلز أرسلتموها لبعض | Reels you shared |
+| أطول سلسلة | Longest streak |
+| ضحكات | Laughs |
+| صوتيات | Voice notes |
+| أكثر يوم | Busiest day |
+| يبدأ أكثر / تبدأ أكثر / من يبدأ أكثر | Starts more / Starts more |
+| أيام الانقطاع | Silent days |
+| «صباح الخير» | “good morning” |
+| الأسرع ردًا | Fastest reply |
+| تعادل | Tie |
+| اصنع فلاش باك لمحادثتك | Make a Flashback for your chat |
+| علي و سارة | Ali & Sara |
+
+## 3. Card values
+
+### Longest streak, custom word, usually within
+
+| n | أطول سلسلة | الكلمة | الأسرع ردًا (دقائق) | الأسرع ردًا (ساعات) | English |
+|---|---|---|---|---|---|
+| 0 | ولا يوم | ولا مرة | — | — | 0 days / 0 times |
+| 1 | يوم واحد | مرة واحدة | عادةً خلال دقيقة | عادةً خلال ساعة | 1 day / 1 time / Usually within 1 min / Usually within 1 h |
+| 2 | يومان | مرتان | عادةً خلال دقيقتين | عادةً خلال ساعتين | 2 days / 2 times / Usually within 2 min / Usually within 2 h |
+| 3 | 3 أيام | 3 مرات | عادةً خلال 3 دقائق | عادةً خلال 3 ساعات | 3 days / 3 times / Usually within 3 min / Usually within 3 h |
+| 11 | 11 يومًا | 11 مرة | عادةً خلال 11 دقيقة | عادةً خلال 11 ساعة | 11 days / 11 times / Usually within 11 min / Usually within 11 h |
+| 100 | 100 يوم | 100 مرة | عادةً خلال 100 دقيقة | عادةً خلال 100 ساعة | 100 days / 100 times / Usually within 100 min / Usually within 100 h |
+| 101 | 101 يوم | 101 مرة | عادةً خلال 101 دقيقة | عادةً خلال 101 ساعة | 101 days / 101 times / Usually within 101 min / Usually within 101 h |
+
+### Days without messages (tile, then sheet headline)
+
+| الأيام / النافذة | الخانة | عنوان التفاصيل | English |
+|---|---|---|---|
+| 0 / 365 | ولا يوم | ولا يوم واحد | None · No silent days |
+| 1 / 365 | 1 فقط | يوم واحد فقط | 1 only · Only 1 day |
+| 2 / 365 | 2 فقط | يومان فقط | 2 only · Only 2 days |
+| 3 / 365 | 3 فقط | 3 أيام فقط | 3 only · Only 3 days |
+| 11 / 365 | 11 فقط | 11 يومًا فقط | 11 only · Only 11 days |
+| 100 / 365 | 100 يوم | 100 يوم | 100 days · 100 days |
+| 101 / 2000 | 101 فقط | 101 يوم فقط | 101 only · Only 101 days |
+| 3 / 7 | 3 أيام | 3 أيام | 3 days · 3 days |
+
+## 4. Sheet sentences: who has more
+
+For a difference of 0 the sheet shows the "nothing" sentence when both have none (first column) or the tie sentence when both have the same number (second column).
+
+### Messages
+
+| الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
+|---|---|---|
+| 0 | — | تعادل تام: العدد نفسه لكل منكما. |
+| 1 | أرسل علي رسائل أكثر من سارة، بفارق رسالة واحدة. | أرسلت سارة رسائل أكثر من علي، بفارق رسالة واحدة. |
+| 2 | أرسل علي رسائل أكثر من سارة، بفارق رسالتين. | أرسلت سارة رسائل أكثر من علي، بفارق رسالتين. |
+| 3 | أرسل علي رسائل أكثر من سارة، بفارق ثلاث رسائل. | أرسلت سارة رسائل أكثر من علي، بفارق ثلاث رسائل. |
+| 11 | أرسل علي رسائل أكثر من سارة، بفارق إحدى عشرة رسالة. | أرسلت سارة رسائل أكثر من علي، بفارق إحدى عشرة رسالة. |
+| 100 | أرسل علي رسائل أكثر من سارة، بفارق مئة رسالة. | أرسلت سارة رسائل أكثر من علي، بفارق مئة رسالة. |
+| 101 | أرسل علي رسائل أكثر من سارة، بفارق 101 رسالة. | أرسلت سارة رسائل أكثر من علي، بفارق 101 رسالة. |
+
+| Difference | He (Ali leads) | She (Sara leads) |
+|---|---|---|
+| 0 | — | A perfect tie: the same number for each of you. |
+| 1 | Ali sent 1 more message than Sara. | Sara sent 1 more message than Ali. |
+| 2 | Ali sent 2 more messages than Sara. | Sara sent 2 more messages than Ali. |
+| 3 | Ali sent 3 more messages than Sara. | Sara sent 3 more messages than Ali. |
+| 11 | Ali sent 11 more messages than Sara. | Sara sent 11 more messages than Ali. |
+| 100 | Ali sent 100 more messages than Sara. | Sara sent 100 more messages than Ali. |
+| 101 | Ali sent 101 more messages than Sara. | Sara sent 101 more messages than Ali. |
+
+### Photos and stickers (typed WhatsApp card)
+
+| الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
+|---|---|---|
+| 0 | لا صور ولا ستيكرز في هذه الفترة. | تعادل تام: العدد نفسه لكل منكما. |
+| 1 | أرسل علي صورًا وستيكرز أكثر من سارة، بفارق مرة واحدة. | أرسلت سارة صورًا وستيكرز أكثر من علي، بفارق مرة واحدة. |
+| 2 | أرسل علي صورًا وستيكرز أكثر من سارة، بفارق مرتين. | أرسلت سارة صورًا وستيكرز أكثر من علي، بفارق مرتين. |
+| 3 | أرسل علي صورًا وستيكرز أكثر من سارة، بفارق ثلاث مرات. | أرسلت سارة صورًا وستيكرز أكثر من علي، بفارق ثلاث مرات. |
+| 11 | أرسل علي صورًا وستيكرز أكثر من سارة، بفارق إحدى عشرة مرة. | أرسلت سارة صورًا وستيكرز أكثر من علي، بفارق إحدى عشرة مرة. |
+| 100 | أرسل علي صورًا وستيكرز أكثر من سارة، بفارق مئة مرة. | أرسلت سارة صورًا وستيكرز أكثر من علي، بفارق مئة مرة. |
+| 101 | أرسل علي صورًا وستيكرز أكثر من سارة، بفارق 101 مرة. | أرسلت سارة صورًا وستيكرز أكثر من علي، بفارق 101 مرة. |
+
+| Difference | He (Ali leads) | She (Sara leads) |
+|---|---|---|
+| 0 | No photos or stickers in this period. | A perfect tie: the same number for each of you. |
+| 1 | Ali sent photos and stickers 1 more time than Sara. | Sara sent photos and stickers 1 more time than Ali. |
+| 2 | Ali sent photos and stickers 2 more times than Sara. | Sara sent photos and stickers 2 more times than Ali. |
+| 3 | Ali sent photos and stickers 3 more times than Sara. | Sara sent photos and stickers 3 more times than Ali. |
+| 11 | Ali sent photos and stickers 11 more times than Sara. | Sara sent photos and stickers 11 more times than Ali. |
+| 100 | Ali sent photos and stickers 100 more times than Sara. | Sara sent photos and stickers 100 more times than Ali. |
+| 101 | Ali sent photos and stickers 101 more times than Sara. | Sara sent photos and stickers 101 more times than Ali. |
+
+### Media (untyped WhatsApp card)
+
+| الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
+|---|---|---|
+| 0 | لا وسائط في هذه الفترة. | تعادل تام: العدد نفسه لكل منكما. |
+| 1 | أرسل علي وسائط أكثر من سارة، بفارق مرة واحدة. | أرسلت سارة وسائط أكثر من علي، بفارق مرة واحدة. |
+| 2 | أرسل علي وسائط أكثر من سارة، بفارق مرتين. | أرسلت سارة وسائط أكثر من علي، بفارق مرتين. |
+| 3 | أرسل علي وسائط أكثر من سارة، بفارق ثلاث مرات. | أرسلت سارة وسائط أكثر من علي، بفارق ثلاث مرات. |
+| 11 | أرسل علي وسائط أكثر من سارة، بفارق إحدى عشرة مرة. | أرسلت سارة وسائط أكثر من علي، بفارق إحدى عشرة مرة. |
+| 100 | أرسل علي وسائط أكثر من سارة، بفارق مئة مرة. | أرسلت سارة وسائط أكثر من علي، بفارق مئة مرة. |
+| 101 | أرسل علي وسائط أكثر من سارة، بفارق 101 مرة. | أرسلت سارة وسائط أكثر من علي، بفارق 101 مرة. |
+
+| Difference | He (Ali leads) | She (Sara leads) |
+|---|---|---|
+| 0 | No media in this period. | A perfect tie: the same number for each of you. |
+| 1 | Ali sent media 1 more time than Sara. | Sara sent media 1 more time than Ali. |
+| 2 | Ali sent media 2 more times than Sara. | Sara sent media 2 more times than Ali. |
+| 3 | Ali sent media 3 more times than Sara. | Sara sent media 3 more times than Ali. |
+| 11 | Ali sent media 11 more times than Sara. | Sara sent media 11 more times than Ali. |
+| 100 | Ali sent media 100 more times than Sara. | Sara sent media 100 more times than Ali. |
+| 101 | Ali sent media 101 more times than Sara. | Sara sent media 101 more times than Ali. |
+
+### Reels (Instagram card)
+
+| الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
+|---|---|---|
+| 0 | لا ريلز في هذه الفترة. | تعادل تام: العدد نفسه لكل منكما. |
+| 1 | أرسل علي ريلز أكثر من سارة، بفارق مقطع واحد. | أرسلت سارة ريلز أكثر من علي، بفارق مقطع واحد. |
+| 2 | أرسل علي ريلز أكثر من سارة، بفارق مقطعين. | أرسلت سارة ريلز أكثر من علي، بفارق مقطعين. |
+| 3 | أرسل علي ريلز أكثر من سارة، بفارق ثلاثة مقاطع. | أرسلت سارة ريلز أكثر من علي، بفارق ثلاثة مقاطع. |
+| 11 | أرسل علي ريلز أكثر من سارة، بفارق أحد عشر مقطعًا. | أرسلت سارة ريلز أكثر من علي، بفارق أحد عشر مقطعًا. |
+| 100 | أرسل علي ريلز أكثر من سارة، بفارق مئة مقطع. | أرسلت سارة ريلز أكثر من علي، بفارق مئة مقطع. |
+| 101 | أرسل علي ريلز أكثر من سارة، بفارق 101 مقطع. | أرسلت سارة ريلز أكثر من علي، بفارق 101 مقطع. |
+
+| Difference | He (Ali leads) | She (Sara leads) |
+|---|---|---|
+| 0 | No reels in this period. | A perfect tie: the same number for each of you. |
+| 1 | Ali sent 1 more reel than Sara. | Sara sent 1 more reel than Ali. |
+| 2 | Ali sent 2 more reels than Sara. | Sara sent 2 more reels than Ali. |
+| 3 | Ali sent 3 more reels than Sara. | Sara sent 3 more reels than Ali. |
+| 11 | Ali sent 11 more reels than Sara. | Sara sent 11 more reels than Ali. |
+| 100 | Ali sent 100 more reels than Sara. | Sara sent 100 more reels than Ali. |
+| 101 | Ali sent 101 more reels than Sara. | Sara sent 101 more reels than Ali. |
+
+### Laughs
+
+| الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
+|---|---|---|
+| 0 | لا ضحكات في هذه الفترة. | تعادل تام: العدد نفسه لكل منكما. |
+| 1 | ضحك علي أكثر من سارة، بفارق مرة واحدة. | ضحكت سارة أكثر من علي، بفارق مرة واحدة. |
+| 2 | ضحك علي أكثر من سارة، بفارق مرتين. | ضحكت سارة أكثر من علي، بفارق مرتين. |
+| 3 | ضحك علي أكثر من سارة، بفارق ثلاث مرات. | ضحكت سارة أكثر من علي، بفارق ثلاث مرات. |
+| 11 | ضحك علي أكثر من سارة، بفارق إحدى عشرة مرة. | ضحكت سارة أكثر من علي، بفارق إحدى عشرة مرة. |
+| 100 | ضحك علي أكثر من سارة، بفارق مئة مرة. | ضحكت سارة أكثر من علي، بفارق مئة مرة. |
+| 101 | ضحك علي أكثر من سارة، بفارق 101 مرة. | ضحكت سارة أكثر من علي، بفارق 101 مرة. |
+
+| Difference | He (Ali leads) | She (Sara leads) |
+|---|---|---|
+| 0 | No laughs in this period. | A perfect tie: the same number for each of you. |
+| 1 | Ali laughed 1 more time than Sara. | Sara laughed 1 more time than Ali. |
+| 2 | Ali laughed 2 more times than Sara. | Sara laughed 2 more times than Ali. |
+| 3 | Ali laughed 3 more times than Sara. | Sara laughed 3 more times than Ali. |
+| 11 | Ali laughed 11 more times than Sara. | Sara laughed 11 more times than Ali. |
+| 100 | Ali laughed 100 more times than Sara. | Sara laughed 100 more times than Ali. |
+| 101 | Ali laughed 101 more times than Sara. | Sara laughed 101 more times than Ali. |
+
+### Voice messages
+
+| الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
+|---|---|---|
+| 0 | لا رسائل صوتية في هذه الفترة. | تعادل تام: العدد نفسه لكل منكما. |
+| 1 | أرسل علي رسائل صوتية أكثر من سارة، بفارق رسالة واحدة. | أرسلت سارة رسائل صوتية أكثر من علي، بفارق رسالة واحدة. |
+| 2 | أرسل علي رسائل صوتية أكثر من سارة، بفارق رسالتين. | أرسلت سارة رسائل صوتية أكثر من علي، بفارق رسالتين. |
+| 3 | أرسل علي رسائل صوتية أكثر من سارة، بفارق ثلاث رسائل. | أرسلت سارة رسائل صوتية أكثر من علي، بفارق ثلاث رسائل. |
+| 11 | أرسل علي رسائل صوتية أكثر من سارة، بفارق إحدى عشرة رسالة. | أرسلت سارة رسائل صوتية أكثر من علي، بفارق إحدى عشرة رسالة. |
+| 100 | أرسل علي رسائل صوتية أكثر من سارة، بفارق مئة رسالة. | أرسلت سارة رسائل صوتية أكثر من علي، بفارق مئة رسالة. |
+| 101 | أرسل علي رسائل صوتية أكثر من سارة، بفارق 101 رسالة. | أرسلت سارة رسائل صوتية أكثر من علي، بفارق 101 رسالة. |
+
+| Difference | He (Ali leads) | She (Sara leads) |
+|---|---|---|
+| 0 | No voice messages in this period. | A perfect tie: the same number for each of you. |
+| 1 | Ali sent 1 more voice message than Sara. | Sara sent 1 more voice message than Ali. |
+| 2 | Ali sent 2 more voice messages than Sara. | Sara sent 2 more voice messages than Ali. |
+| 3 | Ali sent 3 more voice messages than Sara. | Sara sent 3 more voice messages than Ali. |
+| 11 | Ali sent 11 more voice messages than Sara. | Sara sent 11 more voice messages than Ali. |
+| 100 | Ali sent 100 more voice messages than Sara. | Sara sent 100 more voice messages than Ali. |
+| 101 | Ali sent 101 more voice messages than Sara. | Sara sent 101 more voice messages than Ali. |
+
+### Who starts the conversation
+
+| الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
+|---|---|---|
+| 0 | لا بدايات جديدة في هذه الفترة: لم يتوقف الكلام 6 ساعات كاملة. | تعادل تام: العدد نفسه لكل منكما. |
+| 1 | بدأ علي المحادثة أكثر من سارة، بفارق مرة واحدة. | بدأت سارة المحادثة أكثر من علي، بفارق مرة واحدة. |
+| 2 | بدأ علي المحادثة أكثر من سارة، بفارق مرتين. | بدأت سارة المحادثة أكثر من علي، بفارق مرتين. |
+| 3 | بدأ علي المحادثة أكثر من سارة، بفارق ثلاث مرات. | بدأت سارة المحادثة أكثر من علي، بفارق ثلاث مرات. |
+| 11 | بدأ علي المحادثة أكثر من سارة، بفارق إحدى عشرة مرة. | بدأت سارة المحادثة أكثر من علي، بفارق إحدى عشرة مرة. |
+| 100 | بدأ علي المحادثة أكثر من سارة، بفارق مئة مرة. | بدأت سارة المحادثة أكثر من علي، بفارق مئة مرة. |
+| 101 | بدأ علي المحادثة أكثر من سارة، بفارق 101 مرة. | بدأت سارة المحادثة أكثر من علي، بفارق 101 مرة. |
+
+| Difference | He (Ali leads) | She (Sara leads) |
+|---|---|---|
+| 0 | No new conversation started in this period: the chat never paused for a full 6 hours. | A perfect tie: the same number for each of you. |
+| 1 | Ali started the conversation 1 more time than Sara. | Sara started the conversation 1 more time than Ali. |
+| 2 | Ali started the conversation 2 more times than Sara. | Sara started the conversation 2 more times than Ali. |
+| 3 | Ali started the conversation 3 more times than Sara. | Sara started the conversation 3 more times than Ali. |
+| 11 | Ali started the conversation 11 more times than Sara. | Sara started the conversation 11 more times than Ali. |
+| 100 | Ali started the conversation 100 more times than Sara. | Sara started the conversation 100 more times than Ali. |
+| 101 | Ali started the conversation 101 more times than Sara. | Sara started the conversation 101 more times than Ali. |
+
+### Custom word
+
+| الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
+|---|---|---|
+| 0 | لم يكتب أحد «صباح الخير» في هذه الفترة. | تعادل تام: العدد نفسه لكل منكما. |
+| 1 | كتب علي «صباح الخير» أكثر من سارة، بفارق مرة واحدة. | كتبت سارة «صباح الخير» أكثر من علي، بفارق مرة واحدة. |
+| 2 | كتب علي «صباح الخير» أكثر من سارة، بفارق مرتين. | كتبت سارة «صباح الخير» أكثر من علي، بفارق مرتين. |
+| 3 | كتب علي «صباح الخير» أكثر من سارة، بفارق ثلاث مرات. | كتبت سارة «صباح الخير» أكثر من علي، بفارق ثلاث مرات. |
+| 11 | كتب علي «صباح الخير» أكثر من سارة، بفارق إحدى عشرة مرة. | كتبت سارة «صباح الخير» أكثر من علي، بفارق إحدى عشرة مرة. |
+| 100 | كتب علي «صباح الخير» أكثر من سارة، بفارق مئة مرة. | كتبت سارة «صباح الخير» أكثر من علي، بفارق مئة مرة. |
+| 101 | كتب علي «صباح الخير» أكثر من سارة، بفارق 101 مرة. | كتبت سارة «صباح الخير» أكثر من علي، بفارق 101 مرة. |
+
+| Difference | He (Ali leads) | She (Sara leads) |
+|---|---|---|
+| 0 | Nobody wrote “good morning” in this period. | A perfect tie: the same number for each of you. |
+| 1 | Ali wrote “good morning” 1 more time than Sara. | Sara wrote “good morning” 1 more time than Ali. |
+| 2 | Ali wrote “good morning” 2 more times than Sara. | Sara wrote “good morning” 2 more times than Ali. |
+| 3 | Ali wrote “good morning” 3 more times than Sara. | Sara wrote “good morning” 3 more times than Ali. |
+| 11 | Ali wrote “good morning” 11 more times than Sara. | Sara wrote “good morning” 11 more times than Ali. |
+| 100 | Ali wrote “good morning” 100 more times than Sara. | Sara wrote “good morning” 100 more times than Ali. |
+| 101 | Ali wrote “good morning” 101 more times than Sara. | Sara wrote “good morning” 101 more times than Ali. |
+
+## 5. Sheet titles and headlines
+
+| العربية | English |
+|---|---|
+| الرسائل | Messages |
+| الصور والستيكرز | Photos and stickers |
+| الوسائط | Media |
+| الريلز | Reels |
+| أطول سلسلة يومية | Longest daily streak |
+| الضحكات | Laughs |
+| الرسائل الصوتية | Voice messages |
+| أكثر يوم نشاطًا | Most active day |
+| من يبدأ المحادثة | Who starts the conversation |
+| أيام الانقطاع | Days without messages |
+| كلمتكم «صباح الخير» | Your word “good morning” |
+| من يرد أسرع | Who replies faster |
+
+### Headlines that name a person
+
+|  | هو | هي | تعادل | English |
+|---|---|---|---|---|
+| من يبدأ | علي يبدأ أكثر | سارة تبدأ أكثر | تعادل | Ali starts more / It's a tie |
+| من يرد أسرع | علي يرد أسرع | سارة ترد أسرع | تعادل | Sara replies faster / It's a tie |
+
+### Media headlines
+
+| n | صور وستيكرز | وسائط | ريلز | English |
+|---|---|---|---|---|
+| 0 | 0 صورة وستيكر | ولا مرة | 0 ريلز | 0 photos and stickers / 0 times / 0 reels |
+| 1 | 1 صورة وستيكر | مرة واحدة | 1 ريلز | 1 photos and stickers / 1 time / 1 reel |
+| 2 | 2 صورة وستيكر | مرتان | 2 ريلز | 2 photos and stickers / 2 times / 2 reels |
+| 3 | 3 صورة وستيكر | 3 مرات | 3 ريلز | 3 photos and stickers / 3 times / 3 reels |
+| 11 | 11 صورة وستيكر | 11 مرة | 11 ريلز | 11 photos and stickers / 11 times / 11 reels |
+| 100 | 100 صورة وستيكر | 100 مرة | 100 ريلز | 100 photos and stickers / 100 times / 100 reels |
+| 101 | 101 صورة وستيكر | 101 مرة | 101 ريلز | 101 photos and stickers / 101 times / 101 reels |
+
+## 6. Other sheet sentences
+
+### Reply speed (the faster person comes first)
+
+| الدقائق | هو أسرع | هي أسرع | English |
+|---|---|---|---|
+| 1 ثم 6 | يرد علي عادةً خلال دقيقة واحدة، وترد سارة خلال ست دقائق. | ترد سارة عادةً خلال دقيقة واحدة، ويرد علي خلال ست دقائق. | Sara usually replies within 1 minute, and Ali within 6 minutes. |
+| 2 ثم 7 | يرد علي عادةً خلال دقيقتين، وترد سارة خلال سبع دقائق. | ترد سارة عادةً خلال دقيقتين، ويرد علي خلال سبع دقائق. | Sara usually replies within 2 minutes, and Ali within 7 minutes. |
+| 3 ثم 8 | يرد علي عادةً خلال ثلاث دقائق، وترد سارة خلال ثماني دقائق. | ترد سارة عادةً خلال ثلاث دقائق، ويرد علي خلال ثماني دقائق. | Sara usually replies within 3 minutes, and Ali within 8 minutes. |
+| 11 ثم 16 | يرد علي عادةً خلال إحدى عشرة دقيقة، وترد سارة خلال ست عشرة دقيقة. | ترد سارة عادةً خلال إحدى عشرة دقيقة، ويرد علي خلال ست عشرة دقيقة. | Sara usually replies within 11 minutes, and Ali within 16 minutes. |
+| 100 ثم 105 | يرد علي عادةً خلال مئة دقيقة، وترد سارة خلال 105 دقائق. | ترد سارة عادةً خلال مئة دقيقة، ويرد علي خلال 105 دقائق. | Sara usually replies within 100 minutes, and Ali within 105 minutes. |
+| 101 ثم 106 | يرد علي عادةً خلال 101 دقيقة، وترد سارة خلال 106 دقائق. | ترد سارة عادةً خلال 101 دقيقة، ويرد علي خلال 106 دقائق. | Sara usually replies within 101 minutes, and Ali within 106 minutes. |
+| 3 ساعات ثم 11 ساعة | يرد علي عادةً خلال ثلاث ساعات، وترد سارة خلال إحدى عشرة ساعة. | ترد سارة عادةً خلال ثلاث ساعات، ويرد علي خلال إحدى عشرة ساعة. | Sara usually replies within 3 hours, and Ali within 11 hours. |
+
+### Most active day
+
+| n | العربية | English |
+|---|---|---|
+| 1 | وصلتم إلى رسالة واحدة في يوم واحد! | You reached 1 message in a single day! |
+| 2 | وصلتم إلى رسالتين في يوم واحد! | You reached 2 messages in a single day! |
+| 3 | وصلتم إلى ثلاث رسائل في يوم واحد! | You reached 3 messages in a single day! |
+| 11 | وصلتم إلى إحدى عشرة رسالة في يوم واحد! | You reached 11 messages in a single day! |
+| 100 | وصلتم إلى مئة رسالة في يوم واحد! | You reached 100 messages in a single day! |
+| 101 | وصلتم إلى 101 رسالة في يوم واحد! | You reached 101 messages in a single day! |
+| 612 | وصلتم إلى 612 رسالة في يوم واحد! | You reached 612 messages in a single day! |
+
+### Longest streak
+
+| الأيام | العربية | English |
+|---|---|---|
+| 47 | من 3 مارس إلى 18 أبريل، بلا يوم واحد من الصمت. | From 3 March to 18 April, without a single silent day. |
+| 47 (chat longer than a year) | من 20 ديسمبر 2025 إلى 4 فبراير 2026، بلا يوم واحد من الصمت. | From 20 December 2025 to 4 February 2026, without a single silent day. |
+| 1 | يوم واحد فقط: 3 مارس. | Just one day: 3 March. |
+
+### Fixed sentences
+
+| العربية | English |
+|---|---|
+| تعادل تام: العدد نفسه لكل منكما. | A perfect tie: the same number for each of you. |
+| لم يمرّ يوم واحد بلا رسائل. | Not a single day went by without messages. |
+| نحسب الوقت من آخر رسالة للطرف الآخر حتى أول رد، داخل المحادثة نفسها فقط. الرد بعد أكثر من 6 ساعات لا يُحسب. | We measure the time from the other person's last message to the first reply, within the same conversation only. A reply after more than 6 hours is not counted. |
+| ملف أندرويد بدون وسائط لا يفرّق بين الصور والستيكرز والفيديو والصوت، فجمعناها كلها هنا. | An Android export without media does not tell photos, stickers, videos and voice notes apart, so we counted them all together here. |
+| و12 أخرى | and 12 more |
+
+## 7. Dates and ranges
+
+|  | العربية | English |
+|---|---|---|
+| Day | 14 فبراير | 14 February |
+| Day with year | 14 فبراير 2026 | 14 February 2026 |
+| One silent day | 12 يونيو | 12 June |
+| Two days | 12–13 يونيو (يومان) | 12–13 June (2 days) |
+| Range in one month | 3–9 مارس (7 أيام) | 3–9 March (7 days) |
+| Range across months | 20 فبراير – 2 مارس (11 يومًا) | 20 February – 2 March (11 days) |
+| Range across years | 30 ديسمبر 2025 – 2 يناير 2026 (4 أيام) | 30 December 2025 – 2 January 2026 (4 days) |
+
+All twelve months: يناير، فبراير، مارس، أبريل، مايو، يونيو، يوليو، أغسطس، سبتمبر، أكتوبر، نوفمبر، ديسمبر.

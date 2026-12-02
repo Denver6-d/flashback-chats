@@ -42,9 +42,14 @@ class SummaryCard extends StatelessWidget {
         fit: BoxFit.fill,
         child: SizedBox.fromSize(
           size: cardDesignSize,
-          // The card ignores the system font scale: it is an image.
+          // The card is an image: it ignores the system font scale and the
+          // surrounding default text style, so it renders the same on the
+          // result screen, in the exported PNG and in tests.
           child: MediaQuery.withNoTextScaling(
-            child: _CardBody(data: data, t: t, onTileTap: onTileTap),
+            child: DefaultTextStyle(
+              style: rubik(14),
+              child: _CardBody(data: data, t: t, onTileTap: onTileTap),
+            ),
           ),
         ),
       ),

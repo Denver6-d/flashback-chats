@@ -1,22 +1,32 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../phrases/phrases.dart';
+import '../../platform/services.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
+import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import '../flow/chat_session.dart';
+import 'card_export.dart';
 import 'detail_sheet.dart';
 import 'result_model.dart';
 import 'reveal.dart';
 import 'summary_card.dart';
 
-/// The result: a hint line and the 9:16 summary card. Every tile opens a
-/// bottom sheet. On the first open the card reveals itself; later opens, and
-/// users who asked the system for reduced motion, see the final state at once.
+/// The result: a hint line, the 9:16 summary card and "Share to story".
+///
+/// Every tile opens a bottom sheet. On the first open the card reveals
+/// itself; later opens, and users who asked the system for reduced motion,
+/// see the final state at once.
 ///
 /// Only the card is inside the [RepaintBoundary] that gets exported: the hint
-/// line is never part of the shared image.
+/// line and the button are never part of the shared image. The image is
+/// rendered as soon as the card shows its final state, so the share sheet can
+/// open the moment the button is tapped (browsers require that).
 class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key, required this.view});
 
@@ -33,13 +43,31 @@ class ResultScreenState extends State<ResultScreen>
     duration: Reveal.total,
   );
   final GlobalKey _cardKey = GlobalKey(debugLabel: 'summary-card');
+  final Completer<Uint8List> _export = Completer<Uint8List>();
+  Uint8List? _png;
   bool _started = false;
+  bool _sharing = false;
 
   /// The boundary around the card, and only the card.
   GlobalKey get cardKey => _cardKey;
 
   /// True once the card shows its final state.
   bool get isRevealed => _reveal.isCompleted;
+
+  /// The exported 1080x1920 PNG, rendered right after the reveal ends.
+  Future<Uint8List> get exportedPng => _export.future;
+
+  /// True when the image is ready and the share button is enabled.
+  bool get canShare => _png != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _export.future.ignore();
+    _reveal.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _scheduleExport();
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -59,6 +87,40 @@ class ResultScreenState extends State<ResultScreen>
   void dispose() {
     _reveal.dispose();
     super.dispose();
+  }
+
+  /// Renders the image after the frame that paints the card's final state.
+  void _scheduleExport() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _export.isCompleted) return;
+      try {
+        final png = await renderCardPng(_cardKey);
+        _export.complete(png);
+        if (mounted) setState(() => _png = png);
+      } on Object catch (error, stack) {
+        _export.completeError(error, stack);
+      }
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  Future<void> _share() async {
+    final png = _png;
+    if (png == null || _sharing) return;
+    final sharer = Services.of(context).sharer;
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).shareFailed;
+    setState(() => _sharing = true);
+    try {
+      final shared = await sharer.sharePng(png);
+      if (!shared) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(failed)));
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
   }
 
   void _openSheet(TileId tile, Phrases phrases) {
@@ -84,6 +146,7 @@ class ResultScreenState extends State<ResultScreen>
           safe.bottom > 16 ? safe.bottom + 6 : 16,
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 26),
@@ -128,6 +191,15 @@ class ResultScreenState extends State<ResultScreen>
                   ),
                 ),
               ),
+            ),
+            const SizedBox(height: 10),
+            FbButton(
+              key: const ValueKey('result-share'),
+              label: l.shareToStory,
+              height: 48,
+              radius: 16,
+              fontSize: 16,
+              onPressed: _png == null || _sharing ? null : _share,
             ),
           ],
         ),
