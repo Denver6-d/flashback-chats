@@ -70,6 +70,14 @@ abstract class Phrases {
     bool year = false,
   });
 
+  /// The dates the card covers, for its footer: always with the year on the
+  /// end date, and on the start date when the two years differ.
+  String footerRange(String startIso, String endIso) {
+    if (startIso == endIso) return date(endIso, year: true);
+    final crossesYears = startIso.substring(0, 4) != endIso.substring(0, 4);
+    return '${date(startIso, year: crossesYears)} – ${date(endIso, year: true)}';
+  }
+
   // --- card ------------------------------------------------------------------
 
   String periodLabel(Period period);
@@ -94,6 +102,10 @@ abstract class Phrases {
   /// The custom word in quotation marks.
   String quoted(String word);
   String usuallyWithin(int value, String unit);
+
+  /// [usuallyWithin] as it stands on the card's one-line strip, where space
+  /// is tight. The same text unless a language needs a shorter form.
+  String stripWithin(int value, String unit) => usuallyWithin(value, unit);
 
   // --- sheet titles and headlines ----------------------------------------------
 

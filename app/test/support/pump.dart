@@ -45,10 +45,18 @@ Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.pump();
 }
 
-/// Plain text of a (rich) [Text] found by [key], without the invisible
-/// isolate marks around names.
+/// Plain text of the widget with [key]: the [Text] itself, or every [Text]
+/// inside it joined by spaces. The invisible isolate marks around names are
+/// removed.
 String textOf(WidgetTester tester, String key) {
-  final text = tester.widget<Text>(find.byKey(ValueKey(key)));
-  final plain = text.data ?? text.textSpan!.toPlainText();
-  return plain.replaceAll(RegExp('[\u{2068}\u{2069}]'), '');
+  final texts = find.descendant(
+    of: find.byKey(ValueKey(key)),
+    matching: find.byType(Text),
+    matchRoot: true,
+  );
+  return tester
+      .widgetList<Text>(texts)
+      .map((t) => t.data ?? t.textSpan!.toPlainText())
+      .join(' ')
+      .replaceAll(RegExp('[\u{2068}\u{2069}]'), '');
 }

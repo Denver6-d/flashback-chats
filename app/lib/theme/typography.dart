@@ -15,6 +15,10 @@ TextStyle rubik(
   double? letterSpacing,
 }) {
   return TextStyle(
+    // Not inherited: Material's default text style would add its own letter
+    // spacing and line height, which the designs do not have.
+    inherit: false,
+    textBaseline: TextBaseline.alphabetic,
     fontFamily: fbFontFamily,
     fontSize: size,
     fontWeight: weight,

@@ -325,6 +325,11 @@ void main() {
       expect(en.and, '&');
       expect(en.usuallyWithin(3, 'minute'), 'Usually within 3 minutes');
       expect(en.usuallyWithin(0, 'minute'), 'Usually within 1 minute');
+      // The card's one-line strip abbreviates the unit in English only.
+      expect(en.stripWithin(3, 'minute'), 'Usually within 3 min');
+      expect(en.stripWithin(0, 'minute'), 'Usually within 1 min');
+      expect(en.stripWithin(11, 'hour'), 'Usually within 11 h');
+      expect(Phrases.of('ar').stripWithin(3, 'minute'), 'عادةً خلال 3 دقائق');
       expect(en.silentValue(0, 365), 'None');
       expect(en.silentValue(3, 365), '3 only');
       expect(en.silentValue(120, 365), '120 days');

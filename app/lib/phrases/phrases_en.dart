@@ -66,6 +66,21 @@ class EnglishPhrases extends Phrases {
     return '$first – ${date(endIso, year: year)} ($length)';
   }
 
+  /// English month names are long: the footer abbreviates them.
+  @override
+  String footerRange(String startIso, String endIso) {
+    String short(String iso, {required bool year}) {
+      final d = parseIsoDate(iso);
+      final base = '${d.day} ${_months[d.month - 1].substring(0, 3)}';
+      return year ? '$base ${d.year}' : base;
+    }
+
+    if (startIso == endIso) return short(endIso, year: true);
+    final crossesYears = startIso.substring(0, 4) != endIso.substring(0, 4);
+    return '${short(startIso, year: crossesYears)} – '
+        '${short(endIso, year: true)}';
+  }
+
   // --- card ------------------------------------------------------------------
 
   @override
@@ -87,9 +102,9 @@ class EnglishPhrases extends Phrases {
 
   @override
   String mediaTileLabel(CardVariant variant) => switch (variant) {
-    CardVariant.typed => 'Photos and stickers you sent each other',
-    CardVariant.untyped => 'Media you sent each other',
-    CardVariant.instagram => 'Reels you sent each other',
+    CardVariant.typed => 'Photos and stickers you shared',
+    CardVariant.untyped => 'Media you shared',
+    CardVariant.instagram => 'Reels you shared',
   };
 
   @override
@@ -110,8 +125,7 @@ class EnglishPhrases extends Phrases {
   String get tie => 'Tie';
 
   @override
-  String startsLabel(Gender? leader) =>
-      leader == null ? 'Who starts more' : 'Starts more';
+  String startsLabel(Gender? leader) => 'Starts more';
 
   @override
   String silentValue(int count, int windowDays) {
@@ -127,6 +141,13 @@ class EnglishPhrases extends Phrases {
   String usuallyWithin(int value, String unit) {
     final v = value < 1 ? 1 : value;
     return 'Usually within ${countCard(v, durationUnit(unit))}';
+  }
+
+  /// English is long for the strip, so the unit is abbreviated there.
+  @override
+  String stripWithin(int value, String unit) {
+    final v = value < 1 ? 1 : value;
+    return 'Usually within ${digits(v)} ${unit == 'hour' ? 'h' : 'min'}';
   }
 
   // --- sheet titles and headlines ----------------------------------------------
