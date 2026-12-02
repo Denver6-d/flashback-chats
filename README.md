@@ -18,8 +18,8 @@ The privacy checks live in [`tool/`](tool/) and run on every push.
 
 In development. Nothing is released yet. The plan is in [`docs/plan.md`](docs/plan.md).
 
-- Done: the WhatsApp parser and stats, and the Android app's WhatsApp flow (guide, file picking, setup, background analysis, result card with bottom sheets, share to story).
-- Next: the website (Web Worker, browser file picking, Content-Security-Policy), then Instagram.
+- Done: the WhatsApp parser and stats; the Android app's WhatsApp flow (guide, file picking or sharing from WhatsApp, setup, background analysis, result card with bottom sheets, share to story); the website's WhatsApp flow (analysis in a Web Worker, self-hosted fonts and renderer, strict Content-Security-Policy, share to story).
+- Next: Instagram, then the public release of the website.
 
 ## Test data
 
@@ -29,11 +29,16 @@ All test data is **synthetic**: small invented chats, plus sanitized exports of 
 
 ```
 packages/flashback_core   pure-Dart parsers and stats (no Flutter, no I/O, no network)
+packages/flashback_worker the website's analysis Web Worker (the core, compiled to JavaScript)
 app/                      Flutter app (Android + web)
-tool/                     privacy, fixture and APK-permission checks
+app/web/_headers          the website's security headers (Content-Security-Policy and others)
+e2e/                      Playwright tests of the built website, including the privacy proof
+tool/                     privacy, fixture and APK-permission checks; the website build
 docs/plan.md              product and technical plan
 docs/design/              approved screen designs (reference only)
 docs/phrases-preview.md   every generated Arabic and English sentence, for copy review
+docs/web-preview.md       run the built website on your PC and open it from your phone
+docs/deploy-cloudflare.md deploy the website to Cloudflare Pages (done by hand, by the owner)
 ```
 
 ## Working on it
@@ -44,7 +49,10 @@ cd packages/flashback_core && dart test -p vm,chrome
 cd app && flutter analyze && flutter test
 dart run tool/check_privacy.dart                  # from the root
 dart run tool/check_apk_permissions.dart          # builds the release APK and checks its permissions
+cd packages/flashback_worker && dart test -p chrome
+dart run tool/build_web.dart                      # the website, into app/build/web
+cd e2e && npm ci && npx playwright test           # the website's end-to-end and privacy tests
 ```
 
-- Golden images of the card (`app/test/goldens`) are made on Windows with `flutter test --update-goldens` and compared pixel-exactly there; other systems compare them block by block.
+- Golden images of the card (`app/test/goldens`) have one source of truth, the CI's Linux runner: they are compared pixel-exactly there and skipped elsewhere. To update them, push to the `update-goldens` branch (`.github/workflows/goldens.yml`) and commit the images it produces.
 - After changing a phrase builder, run `dart run tool/gen_phrases_preview.dart` in `app/`; a test fails while `docs/phrases-preview.md` is out of date.
