@@ -1,5 +1,6 @@
 import 'package:flutter/painting.dart';
 
+import '../platform/fallback_fonts.dart';
 import 'colors.dart';
 
 /// The bundled font family (assets/fonts, SIL Open Font License).
@@ -20,6 +21,8 @@ TextStyle rubik(
     inherit: false,
     textBaseline: TextBaseline.alphabetic,
     fontFamily: fbFontFamily,
+    // Website: emoji and symbols from the self-hosted fonts.
+    fontFamilyFallback: textFallbackFamilies,
     fontSize: size,
     fontWeight: weight,
     fontVariations: [FontVariation('wght', weight.value.toDouble())],

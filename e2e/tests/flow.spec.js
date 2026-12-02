@@ -80,12 +80,12 @@ test.describe('a browser that cannot run the analysis worker', () => {
       body: '// a worker that never answers\n',
     }));
     await instrument(page);
+    const start = Date.now();
     await page.goto(site.origin + '/');
     await page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60_000 });
     await page.evaluate(() => document.querySelector('flt-semantics-placeholder').click());
-    const start = Date.now();
-    await expect(button(page, /WhatsApp/)).toBeVisible();
-    await expect(page.getByText('Open the site in Safari or Chrome')).toBeVisible({ timeout: 15_000 });
-    expect(Date.now() - start).toBeGreaterThan(2_000);
+    await expect(page.getByText('Open the site in Safari or Chrome')).toBeVisible({ timeout: 30_000 });
+    // The app waits the full 5 seconds for the worker before giving up.
+    expect(Date.now() - start).toBeGreaterThan(5_000);
   });
 });

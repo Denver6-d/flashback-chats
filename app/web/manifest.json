@@ -1,10 +1,12 @@
 {
+    "id": "./",
     "name": "Flashback Chats",
     "short_name": "Flashback",
     "description": "A summary of one exported chat, in numbers. Everything stays on your device.",
     "lang": "en",
     "dir": "ltr",
-    "start_url": ".",
+    "start_url": "./",
+    "scope": "./",
     "display": "standalone",
     "background_color": "#0D0B1A",
     "theme_color": "#0D0B1A",

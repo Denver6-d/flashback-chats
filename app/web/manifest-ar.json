@@ -1,10 +1,12 @@
 {
+    "id": "./",
     "name": "فلاش باك",
     "short_name": "فلاش باك",
     "description": "حكاية محادثتكم بالأرقام. كل التحليل يتم على جهازك.",
     "lang": "ar",
     "dir": "rtl",
-    "start_url": ".",
+    "start_url": "./",
+    "scope": "./",
     "display": "standalone",
     "background_color": "#0D0B1A",
     "theme_color": "#0D0B1A",
