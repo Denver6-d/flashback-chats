@@ -114,8 +114,12 @@ class ArabicPhrases extends Phrases {
   }
 
   @override
-  String dateRange(String startIso, String endIso, int days,
-      {bool year = false}) {
+  String dateRange(
+    String startIso,
+    String endIso,
+    int days, {
+    bool year = false,
+  }) {
     if (days <= 1 || startIso == endIso) return date(startIso, year: year);
     final a = parseIsoDate(startIso);
     final b = parseIsoDate(endIso);
@@ -131,27 +135,27 @@ class ArabicPhrases extends Phrases {
 
   @override
   String periodLabel(Period period) => switch (period) {
-        Period.lastWeek => 'آخر أسبوع',
-        Period.lastMonth => 'آخر شهر',
-        Period.lastYear => 'آخر سنة',
-        Period.wholeChat => 'كل المحادثة',
-      };
+    Period.lastWeek => 'آخر أسبوع',
+    Period.lastMonth => 'آخر شهر',
+    Period.lastYear => 'آخر سنة',
+    Period.wholeChat => 'كل المحادثة',
+  };
 
   @override
   String sourceLabel(ChatSource source) => switch (source) {
-        ChatSource.whatsapp => 'واتساب',
-        ChatSource.instagram => 'إنستغرام',
-      };
+    ChatSource.whatsapp => 'واتساب',
+    ChatSource.instagram => 'إنستغرام',
+  };
 
   @override
   String get and => 'و';
 
   @override
   String mediaTileLabel(CardVariant variant) => switch (variant) {
-        CardVariant.typed => 'صور وستيكرز أرسلتموها لبعض',
-        CardVariant.untyped => 'وسائط أرسلتموها لبعض',
-        CardVariant.instagram => 'ريلز أرسلتموها لبعض',
-      };
+    CardVariant.typed => 'صور وستيكرز أرسلتموها لبعض',
+    CardVariant.untyped => 'وسائط أرسلتموها لبعض',
+    CardVariant.instagram => 'ريلز أرسلتموها لبعض',
+  };
 
   @override
   String get streakLabel => 'أطول سلسلة';
@@ -172,10 +176,10 @@ class ArabicPhrases extends Phrases {
 
   @override
   String startsLabel(Gender? leader) => switch (leader) {
-        Gender.he => 'يبدأ أكثر',
-        Gender.she => 'تبدأ أكثر',
-        null => 'من يبدأ أكثر',
-      };
+    Gender.he => 'يبدأ أكثر',
+    Gender.she => 'تبدأ أكثر',
+    null => 'من يبدأ أكثر',
+  };
 
   @override
   String silentValue(int count, int windowDays) {
@@ -208,10 +212,10 @@ class ArabicPhrases extends Phrases {
 
   @override
   String mediaTitle(CardVariant variant) => switch (variant) {
-        CardVariant.typed => 'الصور والستيكرز',
-        CardVariant.untyped => 'الوسائط',
-        CardVariant.instagram => 'الريلز',
-      };
+    CardVariant.typed => 'الصور والستيكرز',
+    CardVariant.untyped => 'الوسائط',
+    CardVariant.instagram => 'الريلز',
+  };
 
   @override
   String get streakTitle => 'أطول سلسلة يومية';
@@ -232,20 +236,18 @@ class ArabicPhrases extends Phrases {
 
   @override
   String mediaHeadline(int n, CardVariant variant) => switch (variant) {
-        CardVariant.typed => '${digits(n)} صورة وستيكر',
-        CardVariant.untyped => countCard(n, Counted.time),
-        CardVariant.instagram => '${digits(n)} ريلز',
-      };
+    CardVariant.typed => '${digits(n)} صورة وستيكر',
+    CardVariant.untyped => countCard(n, Counted.time),
+    CardVariant.instagram => '${digits(n)} ريلز',
+  };
 
   @override
-  String startsHeadline(Person? leader) => leader == null
-      ? tie
-      : '${_n(leader)} ${_v(leader, 'يبدأ', 'تبدأ')} أكثر';
+  String startsHeadline(Person? leader) =>
+      leader == null ? tie : '${_n(leader)} ${_v(leader, 'يبدأ', 'تبدأ')} أكثر';
 
   @override
-  String fastestHeadline(Person? winner) => winner == null
-      ? tie
-      : '${_n(winner)} ${_v(winner, 'يرد', 'ترد')} أسرع';
+  String fastestHeadline(Person? winner) =>
+      winner == null ? tie : '${_n(winner)} ${_v(winner, 'يرد', 'ترد')} أسرع';
 
   @override
   String silentHeadline(int count, int windowDays) {
@@ -256,27 +258,54 @@ class ArabicPhrases extends Phrases {
 
   // --- sheet sentences -----------------------------------------------------------
 
-  String _more(Person l, Person o, String he, String she, String what,
-      int diff, Counted c) {
+  String _more(
+    Person l,
+    Person o,
+    String he,
+    String she,
+    String what,
+    int diff,
+    Counted c,
+  ) {
     final middle = what.isEmpty ? '' : ' $what';
     return '${_v(l, he, she)} ${_n(l)}$middle أكثر من ${_n(o)}، '
         'بفارق ${countWords(diff, c)}.';
   }
 
   @override
-  String moreMessages(Person leader, Person other, int diff) => _more(
-      leader, other, 'أرسل', 'أرسلت', 'رسائل', diff, Counted.message);
+  String moreMessages(Person leader, Person other, int diff) =>
+      _more(leader, other, 'أرسل', 'أرسلت', 'رسائل', diff, Counted.message);
 
   @override
-  String moreMedia(
-      Person leader, Person other, int diff, CardVariant variant) {
+  String moreMedia(Person leader, Person other, int diff, CardVariant variant) {
     return switch (variant) {
-      CardVariant.typed => _more(leader, other, 'أرسل', 'أرسلت',
-          'صورًا وستيكرز', diff, Counted.time),
-      CardVariant.untyped =>
-        _more(leader, other, 'أرسل', 'أرسلت', 'وسائط', diff, Counted.time),
-      CardVariant.instagram =>
-        _more(leader, other, 'أرسل', 'أرسلت', 'ريلز', diff, Counted.clip),
+      CardVariant.typed => _more(
+        leader,
+        other,
+        'أرسل',
+        'أرسلت',
+        'صورًا وستيكرز',
+        diff,
+        Counted.time,
+      ),
+      CardVariant.untyped => _more(
+        leader,
+        other,
+        'أرسل',
+        'أرسلت',
+        'وسائط',
+        diff,
+        Counted.time,
+      ),
+      CardVariant.instagram => _more(
+        leader,
+        other,
+        'أرسل',
+        'أرسلت',
+        'ريلز',
+        diff,
+        Counted.clip,
+      ),
     };
   }
 
@@ -285,8 +314,15 @@ class ArabicPhrases extends Phrases {
       _more(leader, other, 'ضحك', 'ضحكت', '', diff, Counted.time);
 
   @override
-  String moreVoice(Person leader, Person other, int diff) => _more(leader,
-      other, 'أرسل', 'أرسلت', 'رسائل صوتية', diff, Counted.message);
+  String moreVoice(Person leader, Person other, int diff) => _more(
+    leader,
+    other,
+    'أرسل',
+    'أرسلت',
+    'رسائل صوتية',
+    diff,
+    Counted.message,
+  );
 
   @override
   String moreStarts(Person leader, Person other, int diff) =>
@@ -301,10 +337,10 @@ class ArabicPhrases extends Phrases {
 
   @override
   String noMedia(CardVariant variant) => switch (variant) {
-        CardVariant.typed => 'لا صور ولا ستيكرز في هذه الفترة.',
-        CardVariant.untyped => 'لا وسائط في هذه الفترة.',
-        CardVariant.instagram => 'لا ريلز في هذه الفترة.',
-      };
+    CardVariant.typed => 'لا صور ولا ستيكرز في هذه الفترة.',
+    CardVariant.untyped => 'لا وسائط في هذه الفترة.',
+    CardVariant.instagram => 'لا ريلز في هذه الفترة.',
+  };
 
   @override
   String get noLaughs => 'لا ضحكات في هذه الفترة.';
@@ -317,8 +353,12 @@ class ArabicPhrases extends Phrases {
   String noWord(String word) => 'لم يكتب أحد ${quoted(word)} في هذه الفترة.';
 
   @override
-  String streakSentence(int days, String startIso, String endIso,
-      {bool year = false}) {
+  String streakSentence(
+    int days,
+    String startIso,
+    String endIso, {
+    bool year = false,
+  }) {
     if (days <= 1) return 'يوم واحد فقط: ${date(endIso, year: year)}.';
     return 'من ${date(startIso, year: year)} إلى ${date(endIso, year: year)}، '
         'بلا يوم واحد من الصمت.';
@@ -343,10 +383,14 @@ class ArabicPhrases extends Phrases {
     int slowerValue,
     String slowerUnit,
   ) {
-    final a = countWords(fasterValue < 1 ? 1 : fasterValue,
-        durationUnit(fasterUnit));
-    final b = countWords(slowerValue < 1 ? 1 : slowerValue,
-        durationUnit(slowerUnit));
+    final a = countWords(
+      fasterValue < 1 ? 1 : fasterValue,
+      durationUnit(fasterUnit),
+    );
+    final b = countWords(
+      slowerValue < 1 ? 1 : slowerValue,
+      durationUnit(slowerUnit),
+    );
     return '${_v(faster, 'يرد', 'ترد')} ${_n(faster)} عادةً خلال $a، '
         'و${_v(slower, 'يرد', 'ترد')} ${_n(slower)} خلال $b.';
   }

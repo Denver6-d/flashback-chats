@@ -15,10 +15,7 @@ void main() {
     var instagram = 0, whatsapp = 0;
     await pumpInApp(
       tester,
-      HomeScreen(
-        onInstagram: () => instagram++,
-        onWhatsApp: () => whatsapp++,
-      ),
+      HomeScreen(onInstagram: () => instagram++, onWhatsApp: () => whatsapp++),
     );
 
     expect(find.text('من أين جاءت المحادثة؟'), findsOneWidget);
@@ -26,8 +23,10 @@ void main() {
       Directionality.of(tester.element(find.byType(HomeScreen))),
       TextDirection.rtl,
     );
-    expect(find.text('كل التحليل يتم على جهازك. لا شيء يُرفع إلى أي مكان.'),
-        findsOneWidget);
+    expect(
+      find.text('كل التحليل يتم على جهازك. لا شيء يُرفع إلى أي مكان.'),
+      findsOneWidget,
+    );
 
     final ig = tester.getTopLeft(find.byKey(const ValueKey('home-instagram')));
     final wa = tester.getTopLeft(find.byKey(const ValueKey('home-whatsapp')));
@@ -39,8 +38,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the language toggle switches to English and back',
-      (tester) async {
+  testWidgets('the language toggle switches to English and back', (
+    tester,
+  ) async {
     await pumpInApp(tester, HomeScreen(onInstagram: () {}, onWhatsApp: () {}));
 
     await tester.tap(find.byKey(const ValueKey('language-toggle')));
@@ -59,8 +59,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Arabic is the fallback for a device in another language',
-      (tester) async {
+  testWidgets('Arabic is the fallback for a device in another language', (
+    tester,
+  ) async {
     usePhone(tester);
     tester.platformDispatcher.localesTestValue = const [Locale('fr', 'FR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -100,21 +101,28 @@ void main() {
 
   test('the font file and its licence are bundled; nothing is fetched', () {
     expect(File('assets/fonts/Rubik-wght.ttf').existsSync(), isTrue);
-    expect(File('assets/fonts/OFL.txt').readAsStringSync(),
-        contains('SIL Open Font License'));
+    expect(
+      File('assets/fonts/OFL.txt').readAsStringSync(),
+      contains('SIL Open Font License'),
+    );
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, contains('assets/fonts/Rubik-wght.ttf'));
-    expect(RegExp(r'^\s+google_fonts:', multiLine: true).hasMatch(pubspec),
-        isFalse);
+    expect(
+      RegExp(r'^\s+google_fonts:', multiLine: true).hasMatch(pubspec),
+      isFalse,
+    );
   });
 
   group('copy rule: the app never says it reads or looks at a chat', () {
     for (final name in ['app_ar.arb', 'app_en.arb']) {
       test(name, () {
-        final map = jsonDecode(File('lib/l10n/$name').readAsStringSync())
-            as Map<String, dynamic>;
-        final english = RegExp(r'\b(read|reads|reading|look at|looks at)\b',
-            caseSensitive: false);
+        final map = jsonDecode(
+          File('lib/l10n/$name').readAsStringSync(),
+        ) as Map<String, dynamic>;
+        final english = RegExp(
+          r'\b(read|reads|reading|look at|looks at)\b',
+          caseSensitive: false,
+        );
         map.forEach((key, value) {
           if (key.startsWith('@') || value is! String) return;
           for (final banned in ['نقرأ', 'نطّلع', 'نطلع', 'قراء', 'يقرأ']) {
@@ -126,12 +134,9 @@ void main() {
     }
 
     test('both languages define the same keys', () {
-      Set<String> keys(String name) =>
-          (jsonDecode(File('lib/l10n/$name').readAsStringSync())
-                  as Map<String, dynamic>)
-              .keys
-              .where((k) => !k.startsWith('@'))
-              .toSet();
+      Set<String> keys(String name) => (jsonDecode(
+        File('lib/l10n/$name').readAsStringSync(),
+      ) as Map<String, dynamic>).keys.where((k) => !k.startsWith('@')).toSet();
       expect(keys('app_en.arb'), keys('app_ar.arb'));
     });
   });

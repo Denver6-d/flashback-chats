@@ -14,6 +14,7 @@ export 'src/model/message_kind.dart';
 export 'src/model/analysis_result.dart';
 export 'src/model/message_table.dart';
 export 'src/model/period.dart';
+export 'src/session/analysis_session.dart';
 export 'src/stats/card_variant.dart';
 export 'src/stats/day_stats.dart';
 export 'src/stats/fastest_replier.dart';

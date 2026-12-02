@@ -63,8 +63,12 @@ abstract class Phrases {
 
   /// One entry of the silent-days list: a single day or a range with its
   /// length.
-  String dateRange(String startIso, String endIso, int days,
-      {bool year = false});
+  String dateRange(
+    String startIso,
+    String endIso,
+    int days, {
+    bool year = false,
+  });
 
   // --- card ------------------------------------------------------------------
 
@@ -126,8 +130,12 @@ abstract class Phrases {
   String get noStarts;
   String noWord(String word);
 
-  String streakSentence(int days, String startIso, String endIso,
-      {bool year = false});
+  String streakSentence(
+    int days,
+    String startIso,
+    String endIso, {
+    bool year = false,
+  });
   String mostActiveDaySentence(int total);
   String get noSilentDays;
   String andMore(int n);

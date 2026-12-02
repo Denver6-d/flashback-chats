@@ -27,7 +27,7 @@ class FbPage extends StatelessWidget {
   final double top;
   final double bottom;
 
-  /// Vertical gap between children (not added around a [Spacer]).
+  /// Vertical gap between children. A [Spacer] adds to it.
   final double gap;
   final Color background;
   final CrossAxisAlignment crossAxisAlignment;
@@ -38,7 +38,8 @@ class FbPage extends StatelessWidget {
     final items = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       final child = children[i];
-      if (i > 0 && gap > 0 && child is! Spacer && children[i - 1] is! Spacer) {
+      // A Spacer is a flexible gap that never shrinks below [gap].
+      if (i > 0 && gap > 0 && children[i - 1] is! Spacer) {
         items.add(SizedBox(height: gap));
       }
       items.add(child);
@@ -90,7 +91,10 @@ class FbWordmark extends StatelessWidget {
       TextSpan(
         text: l.wordmark,
         children: const [
-          TextSpan(text: '.', style: TextStyle(color: FbColors.pink)),
+          TextSpan(
+            text: '.',
+            style: TextStyle(color: FbColors.pink),
+          ),
         ],
       ),
       style: style,
@@ -164,11 +168,7 @@ class FbPressable extends StatelessWidget {
       color: color,
       shape: shape,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: shape,
-        child: child,
-      ),
+      child: InkWell(onTap: onTap, customBorder: shape, child: child),
     );
   }
 }
@@ -229,10 +229,7 @@ class FbButton extends StatelessWidget {
                     style: rubik(fontSize, weight: weight, color: foreground),
                   ),
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 10),
-                  trailing!,
-                ],
+                if (trailing != null) ...[const SizedBox(width: 10), trailing!],
               ],
             ),
           ),

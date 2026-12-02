@@ -122,8 +122,10 @@ void main() {
       expect(arCountCard(47, day), '47 يومًا');
       expect(arCountCard(88, arNouns[Counted.time]!), '88 مرة');
       expect(arCountCard(8, arNouns[Counted.minute]!), '8 دقائق');
-      expect(arCountCard(312, arNouns[Counted.voiceMessage]!),
-          '312 رسالة صوتية');
+      expect(
+        arCountCard(312, arNouns[Counted.voiceMessage]!),
+        '312 رسالة صوتية',
+      );
       // The design sample writes «1,204 ضحكة»; a number ending in 03 to 10
       // takes the plural, so the app writes «ضحكات» (flagged for copy review).
       expect(arCountCard(1204, arNouns[Counted.laugh]!), '1,204 ضحكات');

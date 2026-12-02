@@ -37,7 +37,9 @@ dev_dependencies:
 
 flutter:
   generate: true
-  uses-material-design: false
+  # Bundles the Material Icons font for stock Material widgets (text
+  # selection, tooltips). It ships inside the app; nothing is downloaded.
+  uses-material-design: true
 
   # Rubik is bundled; nothing is fetched at runtime (docs/plan.md, section 5).
   # One variable font file (weight axis 300-900) from the google/fonts

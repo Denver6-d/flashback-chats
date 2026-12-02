@@ -134,9 +134,7 @@ class _SourceCard extends StatelessWidget {
                   child: SizedBox(
                     width: 56,
                     height: 56,
-                    child: Center(
-                      child: FbIcon(icon, size: 28, color: color),
-                    ),
+                    child: Center(child: FbIcon(icon, size: 28, color: color)),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -185,7 +183,8 @@ class _LanguageToggle extends StatelessWidget {
       key: const ValueKey('language-toggle'),
       radius: 14,
       border: const BorderSide(color: FbColors.outline),
-      onTap: () => AppLocale.of(context).toggle(Localizations.localeOf(context)),
+      onTap: () =>
+          AppLocale.of(context).toggle(Localizations.localeOf(context)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
         child: Padding(

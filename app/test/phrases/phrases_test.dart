@@ -49,19 +49,27 @@ void main() {
 
     feminine.forEach((n, phrase) {
       test('$n, feminine noun', () {
-        expect(plain(ar.moreMessages(ali, sara, n)),
-            'أرسل علي رسائل أكثر من سارة، بفارق $phrase.');
-        expect(plain(ar.moreMessages(sara, ali, n)),
-            'أرسلت سارة رسائل أكثر من علي، بفارق $phrase.');
+        expect(
+          plain(ar.moreMessages(ali, sara, n)),
+          'أرسل علي رسائل أكثر من سارة، بفارق $phrase.',
+        );
+        expect(
+          plain(ar.moreMessages(sara, ali, n)),
+          'أرسلت سارة رسائل أكثر من علي، بفارق $phrase.',
+        );
       });
     });
 
     masculine.forEach((n, phrase) {
       test('$n, masculine noun', () {
-        expect(plain(ar.moreMedia(ali, sara, n, CardVariant.instagram)),
-            'أرسل علي ريلز أكثر من سارة، بفارق $phrase.');
-        expect(plain(ar.moreMedia(sara, ali, n, CardVariant.instagram)),
-            'أرسلت سارة ريلز أكثر من علي، بفارق $phrase.');
+        expect(
+          plain(ar.moreMedia(ali, sara, n, CardVariant.instagram)),
+          'أرسل علي ريلز أكثر من سارة، بفارق $phrase.',
+        );
+        expect(
+          plain(ar.moreMedia(sara, ali, n, CardVariant.instagram)),
+          'أرسلت سارة ريلز أكثر من علي، بفارق $phrase.',
+        );
       });
     });
 
@@ -74,26 +82,46 @@ void main() {
 
   group('Arabic verbs agree with he / she', () {
     test('every sentence', () {
-      expect(plain(ar.moreLaughs(ali, sara, 5)),
-          'ضحك علي أكثر من سارة، بفارق خمس مرات.');
-      expect(plain(ar.moreLaughs(sara, ali, 264)),
-          'ضحكت سارة أكثر من علي، بفارق 264 مرة.');
-      expect(plain(ar.moreVoice(ali, sara, 90)),
-          'أرسل علي رسائل صوتية أكثر من سارة، بفارق تسعين رسالة.');
-      expect(plain(ar.moreVoice(sara, ali, 1)),
-          'أرسلت سارة رسائل صوتية أكثر من علي، بفارق رسالة واحدة.');
-      expect(plain(ar.moreStarts(ali, sara, 2)),
-          'بدأ علي المحادثة أكثر من سارة، بفارق مرتين.');
-      expect(plain(ar.moreStarts(sara, ali, 61)),
-          'بدأت سارة المحادثة أكثر من علي، بفارق إحدى وستين مرة.');
-      expect(plain(ar.moreWord(ali, sara, 34, 'صباح الخير')),
-          'كتب علي «صباح الخير» أكثر من سارة، بفارق أربع وثلاثين مرة.');
-      expect(plain(ar.moreWord(sara, ali, 3, 'صباح الخير')),
-          'كتبت سارة «صباح الخير» أكثر من علي، بفارق ثلاث مرات.');
-      expect(plain(ar.moreMedia(ali, sara, 106, CardVariant.typed)),
-          'أرسل علي صورًا وستيكرز أكثر من سارة، بفارق 106 مرات.');
-      expect(plain(ar.moreMedia(sara, ali, 12, CardVariant.untyped)),
-          'أرسلت سارة وسائط أكثر من علي، بفارق اثنتي عشرة مرة.');
+      expect(
+        plain(ar.moreLaughs(ali, sara, 5)),
+        'ضحك علي أكثر من سارة، بفارق خمس مرات.',
+      );
+      expect(
+        plain(ar.moreLaughs(sara, ali, 264)),
+        'ضحكت سارة أكثر من علي، بفارق 264 مرة.',
+      );
+      expect(
+        plain(ar.moreVoice(ali, sara, 90)),
+        'أرسل علي رسائل صوتية أكثر من سارة، بفارق تسعين رسالة.',
+      );
+      expect(
+        plain(ar.moreVoice(sara, ali, 1)),
+        'أرسلت سارة رسائل صوتية أكثر من علي، بفارق رسالة واحدة.',
+      );
+      expect(
+        plain(ar.moreStarts(ali, sara, 2)),
+        'بدأ علي المحادثة أكثر من سارة، بفارق مرتين.',
+      );
+      expect(
+        plain(ar.moreStarts(sara, ali, 61)),
+        'بدأت سارة المحادثة أكثر من علي، بفارق إحدى وستين مرة.',
+      );
+      expect(
+        plain(ar.moreWord(ali, sara, 34, 'صباح الخير')),
+        'كتب علي «صباح الخير» أكثر من سارة، بفارق أربع وثلاثين مرة.',
+      );
+      expect(
+        plain(ar.moreWord(sara, ali, 3, 'صباح الخير')),
+        'كتبت سارة «صباح الخير» أكثر من علي، بفارق ثلاث مرات.',
+      );
+      expect(
+        plain(ar.moreMedia(ali, sara, 106, CardVariant.typed)),
+        'أرسل علي صورًا وستيكرز أكثر من سارة، بفارق 106 مرات.',
+      );
+      expect(
+        plain(ar.moreMedia(sara, ali, 12, CardVariant.untyped)),
+        'أرسلت سارة وسائط أكثر من علي، بفارق اثنتي عشرة مرة.',
+      );
     });
 
     test('headlines and the tile label', () {
@@ -133,8 +161,10 @@ void main() {
       expect(ar.periodLabel(Period.wholeChat), 'كل المحادثة');
       expect(ar.sourceLabel(ChatSource.whatsapp), 'واتساب');
       expect(ar.sourceLabel(ChatSource.instagram), 'إنستغرام');
-      expect(ar.mediaTileLabel(CardVariant.typed),
-          'صور وستيكرز أرسلتموها لبعض');
+      expect(
+        ar.mediaTileLabel(CardVariant.typed),
+        'صور وستيكرز أرسلتموها لبعض',
+      );
       expect(ar.mediaTileLabel(CardVariant.untyped), 'وسائط أرسلتموها لبعض');
       expect(ar.mediaTileLabel(CardVariant.instagram), 'ريلز أرسلتموها لبعض');
       expect(ar.footer, 'اصنع فلاش باك لمحادثتك');
@@ -184,27 +214,35 @@ void main() {
 
     test('ranges', () {
       expect(ar.dateRange('2026-06-12', '2026-06-12', 1), '12 يونيو');
-      expect(ar.dateRange('2026-03-03', '2026-03-09', 7),
-          '3–9 مارس (7 أيام)');
-      expect(ar.dateRange('2026-02-28', '2026-03-01', 2),
-          '28 فبراير – 1 مارس (يومان)');
+      expect(ar.dateRange('2026-03-03', '2026-03-09', 7), '3–9 مارس (7 أيام)');
+      expect(
+        ar.dateRange('2026-02-28', '2026-03-01', 2),
+        '28 فبراير – 1 مارس (يومان)',
+      );
       expect(
         ar.dateRange('2025-12-30', '2026-01-02', 4, year: true),
         '30 ديسمبر 2025 – 2 يناير 2026 (4 أيام)',
       );
-      expect(ar.dateRange('2026-03-03', '2026-03-09', 7, year: true),
-          '3–9 مارس 2026 (7 أيام)');
+      expect(
+        ar.dateRange('2026-03-03', '2026-03-09', 7, year: true),
+        '3–9 مارس 2026 (7 أيام)',
+      );
     });
 
     test('sentences with dates', () {
-      expect(ar.streakSentence(47, '2026-03-03', '2026-04-18'),
-          'من 3 مارس إلى 18 أبريل، بلا يوم واحد من الصمت.');
-      expect(ar.streakSentence(1, '2026-03-03', '2026-03-03'),
-          'يوم واحد فقط: 3 مارس.');
-      expect(ar.mostActiveDaySentence(612),
-          'وصلتم إلى 612 رسالة في يوم واحد!');
-      expect(ar.mostActiveDaySentence(25),
-          'وصلتم إلى خمس وعشرين رسالة في يوم واحد!');
+      expect(
+        ar.streakSentence(47, '2026-03-03', '2026-04-18'),
+        'من 3 مارس إلى 18 أبريل، بلا يوم واحد من الصمت.',
+      );
+      expect(
+        ar.streakSentence(1, '2026-03-03', '2026-03-03'),
+        'يوم واحد فقط: 3 مارس.',
+      );
+      expect(ar.mostActiveDaySentence(612), 'وصلتم إلى 612 رسالة في يوم واحد!');
+      expect(
+        ar.mostActiveDaySentence(25),
+        'وصلتم إلى خمس وعشرين رسالة في يوم واحد!',
+      );
       expect(ar.andMore(14), 'و14 أخرى');
     });
   });
@@ -239,25 +277,43 @@ void main() {
       const amy = Person('Amy', Gender.she);
       for (final n in [1, 2, 3, 10, 11, 12, 20, 21, 99, 100, 101]) {
         final unit = n == 1 ? 'message' : 'messages';
-        expect(plain(en.moreMessages(tom, amy, n)),
-            'Tom sent $n more $unit than Amy.');
-        expect(plain(en.moreMessages(amy, tom, n)),
-            'Amy sent $n more $unit than Tom.');
+        expect(
+          plain(en.moreMessages(tom, amy, n)),
+          'Tom sent $n more $unit than Amy.',
+        );
+        expect(
+          plain(en.moreMessages(amy, tom, n)),
+          'Amy sent $n more $unit than Tom.',
+        );
       }
-      expect(plain(en.moreLaughs(amy, tom, 264)),
-          'Amy laughed 264 more times than Tom.');
-      expect(plain(en.moreVoice(tom, amy, 1)),
-          'Tom sent 1 more voice message than Amy.');
-      expect(plain(en.moreStarts(amy, tom, 61)),
-          'Amy started the conversation 61 more times than Tom.');
-      expect(plain(en.moreWord(tom, amy, 34, 'good morning')),
-          'Tom wrote “good morning” 34 more times than Amy.');
-      expect(plain(en.moreMedia(tom, amy, 106, CardVariant.typed)),
-          'Tom sent photos and stickers 106 more times than Amy.');
-      expect(plain(en.moreMedia(tom, amy, 1, CardVariant.untyped)),
-          'Tom sent media 1 more time than Amy.');
-      expect(plain(en.moreMedia(amy, tom, 660, CardVariant.instagram)),
-          'Amy sent 660 more reels than Tom.');
+      expect(
+        plain(en.moreLaughs(amy, tom, 264)),
+        'Amy laughed 264 more times than Tom.',
+      );
+      expect(
+        plain(en.moreVoice(tom, amy, 1)),
+        'Tom sent 1 more voice message than Amy.',
+      );
+      expect(
+        plain(en.moreStarts(amy, tom, 61)),
+        'Amy started the conversation 61 more times than Tom.',
+      );
+      expect(
+        plain(en.moreWord(tom, amy, 34, 'good morning')),
+        'Tom wrote “good morning” 34 more times than Amy.',
+      );
+      expect(
+        plain(en.moreMedia(tom, amy, 106, CardVariant.typed)),
+        'Tom sent photos and stickers 106 more times than Amy.',
+      );
+      expect(
+        plain(en.moreMedia(tom, amy, 1, CardVariant.untyped)),
+        'Tom sent media 1 more time than Amy.',
+      );
+      expect(
+        plain(en.moreMedia(amy, tom, 660, CardVariant.instagram)),
+        'Amy sent 660 more reels than Tom.',
+      );
       expect(
         plain(en.replySentence(amy, 3, 'minute', tom, 1, 'hour')),
         'Amy usually replies within 3 minutes, and Tom within 1 hour.',
@@ -274,12 +330,15 @@ void main() {
       expect(en.silentValue(120, 365), '120 days');
       expect(en.silentHeadline(3, 365), 'Only 3 days');
       expect(en.date('2026-02-14'), '14 February');
-      expect(en.dateRange('2026-03-03', '2026-03-09', 7),
-          '3–9 March (7 days)');
-      expect(en.streakSentence(47, '2026-03-03', '2026-04-18'),
-          'From 3 March to 18 April, without a single silent day.');
-      expect(plain(en.startsHeadline(const Person('Amy', Gender.she))),
-          'Amy starts more');
+      expect(en.dateRange('2026-03-03', '2026-03-09', 7), '3–9 March (7 days)');
+      expect(
+        en.streakSentence(47, '2026-03-03', '2026-04-18'),
+        'From 3 March to 18 April, without a single silent day.',
+      );
+      expect(
+        plain(en.startsHeadline(const Person('Amy', Gender.she))),
+        'Amy starts more',
+      );
       expect(en.fastestHeadline(null), "It's a tie");
     });
   });
@@ -292,8 +351,12 @@ void main() {
 
   test('the copy never says the app reads a chat', () {
     for (final p in [ar, en]) {
-      final all = [p.replyNote, p.untypedMediaNote, p.noStarts, p.tieSentence]
-          .join(' ');
+      final all = [
+        p.replyNote,
+        p.untypedMediaNote,
+        p.noStarts,
+        p.tieSentence,
+      ].join(' ');
       expect(all, isNot(contains('نقرأ')));
       expect(all, isNot(contains('نطّلع')));
       expect(all.toLowerCase(), isNot(contains('read')));

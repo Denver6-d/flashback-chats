@@ -49,8 +49,12 @@ class EnglishPhrases extends Phrases {
   }
 
   @override
-  String dateRange(String startIso, String endIso, int days,
-      {bool year = false}) {
+  String dateRange(
+    String startIso,
+    String endIso,
+    int days, {
+    bool year = false,
+  }) {
     if (days <= 1 || startIso == endIso) return date(startIso, year: year);
     final a = parseIsoDate(startIso);
     final b = parseIsoDate(endIso);
@@ -66,27 +70,27 @@ class EnglishPhrases extends Phrases {
 
   @override
   String periodLabel(Period period) => switch (period) {
-        Period.lastWeek => 'Last week',
-        Period.lastMonth => 'Last month',
-        Period.lastYear => 'Last year',
-        Period.wholeChat => 'Whole chat',
-      };
+    Period.lastWeek => 'Last week',
+    Period.lastMonth => 'Last month',
+    Period.lastYear => 'Last year',
+    Period.wholeChat => 'Whole chat',
+  };
 
   @override
   String sourceLabel(ChatSource source) => switch (source) {
-        ChatSource.whatsapp => 'WhatsApp',
-        ChatSource.instagram => 'Instagram',
-      };
+    ChatSource.whatsapp => 'WhatsApp',
+    ChatSource.instagram => 'Instagram',
+  };
 
   @override
   String get and => '&';
 
   @override
   String mediaTileLabel(CardVariant variant) => switch (variant) {
-        CardVariant.typed => 'Photos and stickers you sent each other',
-        CardVariant.untyped => 'Media you sent each other',
-        CardVariant.instagram => 'Reels you sent each other',
-      };
+    CardVariant.typed => 'Photos and stickers you sent each other',
+    CardVariant.untyped => 'Media you sent each other',
+    CardVariant.instagram => 'Reels you sent each other',
+  };
 
   @override
   String get streakLabel => 'Longest streak';
@@ -132,10 +136,10 @@ class EnglishPhrases extends Phrases {
 
   @override
   String mediaTitle(CardVariant variant) => switch (variant) {
-        CardVariant.typed => 'Photos and stickers',
-        CardVariant.untyped => 'Media',
-        CardVariant.instagram => 'Reels',
-      };
+    CardVariant.typed => 'Photos and stickers',
+    CardVariant.untyped => 'Media',
+    CardVariant.instagram => 'Reels',
+  };
 
   @override
   String get streakTitle => 'Longest daily streak';
@@ -156,10 +160,10 @@ class EnglishPhrases extends Phrases {
 
   @override
   String mediaHeadline(int n, CardVariant variant) => switch (variant) {
-        CardVariant.typed => '${digits(n)} photos and stickers',
-        CardVariant.untyped => countCard(n, Counted.time),
-        CardVariant.instagram => countCard(n, Counted.clip),
-      };
+    CardVariant.typed => '${digits(n)} photos and stickers',
+    CardVariant.untyped => countCard(n, Counted.time),
+    CardVariant.instagram => countCard(n, Counted.clip),
+  };
 
   @override
   String startsHeadline(Person? leader) =>
@@ -184,16 +188,16 @@ class EnglishPhrases extends Phrases {
       '${unitAfterDigits(diff, Counted.message)} than ${_n(other)}.';
 
   @override
-  String moreMedia(
-      Person leader, Person other, int diff, CardVariant variant) {
+  String moreMedia(Person leader, Person other, int diff, CardVariant variant) {
     final times = '${digits(diff)} more ${unitAfterDigits(diff, Counted.time)}';
     return switch (variant) {
       CardVariant.typed =>
         '${_n(leader)} sent photos and stickers $times than ${_n(other)}.',
       CardVariant.untyped =>
         '${_n(leader)} sent media $times than ${_n(other)}.',
-      CardVariant.instagram => '${_n(leader)} sent ${digits(diff)} more '
-          '${unitAfterDigits(diff, Counted.clip)} than ${_n(other)}.',
+      CardVariant.instagram =>
+        '${_n(leader)} sent ${digits(diff)} more '
+            '${unitAfterDigits(diff, Counted.clip)} than ${_n(other)}.',
     };
   }
 
@@ -222,25 +226,29 @@ class EnglishPhrases extends Phrases {
 
   @override
   String noMedia(CardVariant variant) => switch (variant) {
-        CardVariant.typed => 'No photos or stickers in this period.',
-        CardVariant.untyped => 'No media in this period.',
-        CardVariant.instagram => 'No reels in this period.',
-      };
+    CardVariant.typed => 'No photos or stickers in this period.',
+    CardVariant.untyped => 'No media in this period.',
+    CardVariant.instagram => 'No reels in this period.',
+  };
 
   @override
   String get noLaughs => 'No laughs in this period.';
   @override
   String get noVoice => 'No voice messages in this period.';
   @override
-  String get noStarts => 'No new conversation started in this period: '
+  String get noStarts =>
+      'No new conversation started in this period: '
       'the chat never paused for a full 6 hours.';
   @override
-  String noWord(String word) =>
-      'Nobody wrote ${quoted(word)} in this period.';
+  String noWord(String word) => 'Nobody wrote ${quoted(word)} in this period.';
 
   @override
-  String streakSentence(int days, String startIso, String endIso,
-      {bool year = false}) {
+  String streakSentence(
+    int days,
+    String startIso,
+    String endIso, {
+    bool year = false,
+  }) {
     if (days <= 1) return 'Just one day: ${date(endIso, year: year)}.';
     return 'From ${date(startIso, year: year)} to '
         '${date(endIso, year: year)}, without a single silent day.';
@@ -265,10 +273,14 @@ class EnglishPhrases extends Phrases {
     int slowerValue,
     String slowerUnit,
   ) {
-    final a = countCard(fasterValue < 1 ? 1 : fasterValue,
-        durationUnit(fasterUnit));
-    final b = countCard(slowerValue < 1 ? 1 : slowerValue,
-        durationUnit(slowerUnit));
+    final a = countCard(
+      fasterValue < 1 ? 1 : fasterValue,
+      durationUnit(fasterUnit),
+    );
+    final b = countCard(
+      slowerValue < 1 ? 1 : slowerValue,
+      durationUnit(slowerUnit),
+    );
     return '${_n(faster)} usually replies within $a, '
         'and ${_n(slower)} within $b.';
   }

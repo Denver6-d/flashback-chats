@@ -38,8 +38,7 @@ class _FlutterPathProxy extends PathProxy {
     double y2,
     double x3,
     double y3,
-  ) =>
-      path.cubicTo(x1, y1, x2, y2, x3, y3);
+  ) => path.cubicTo(x1, y1, x2, y2, x3, y3);
 
   @override
   void lineTo(double x, double y) => path.lineTo(x, y);
@@ -60,10 +59,12 @@ Path _buildPath(FbIconData data) {
     path.addOval(Rect.fromCircle(center: Offset(c[0], c[1]), radius: c[2]));
   }
   for (final r in data.rects) {
-    path.addRRect(RRect.fromRectAndRadius(
-      Rect.fromLTWH(r[0], r[1], r[2], r[3]),
-      Radius.circular(r[4]),
-    ));
+    path.addRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(r[0], r[1], r[2], r[3]),
+        Radius.circular(r[4]),
+      ),
+    );
   }
   return path;
 }
@@ -224,6 +225,19 @@ abstract final class FbIcons {
     paths: ['M6 6l12 12M18 6L6 18'],
     strokeWidth: 2.2,
   );
+
+  /// The "more" menu of WhatsApp on Android (three vertical dots).
+  static const kebab = FbIconData(
+    circles: [
+      [12, 5, 0.9],
+      [12, 12, 0.9],
+      [12, 19, 0.9],
+    ],
+    strokeWidth: 2.2,
+  );
+
+  /// Points left; flipped for "next" in left-to-right text.
+  static const arrow = FbIconData(paths: ['M19 12H5', 'M11 6l-6 6 6 6']);
   static const search = FbIconData(
     circles: [
       [11, 11, 7],

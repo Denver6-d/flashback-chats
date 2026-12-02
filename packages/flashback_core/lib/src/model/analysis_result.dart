@@ -2,6 +2,12 @@ import '../stats/card_variant.dart';
 import 'message_kind.dart';
 import 'period.dart';
 
+List<int> _ints(Object? list) =>
+    [for (final v in list! as List<Object?>) (v! as num).toInt()];
+
+Map<String, Object?> _map(Object? value) =>
+    (value! as Map<Object?, Object?>).cast<String, Object?>();
+
 /// A count with its per-person split. `perSender[i]` belongs to
 /// `participants[i]`.
 class SplitStat {
@@ -15,6 +21,12 @@ class SplitStat {
       : available = false,
         total = 0,
         perSender = const [0, 0];
+
+  factory SplitStat.fromJson(Map<String, Object?> json) => SplitStat(
+        available: json['available']! as bool,
+        total: (json['total']! as num).toInt(),
+        perSender: _ints(json['perSender']),
+      );
 
   /// False when this export cannot support the stat (for example voice
   /// messages in a WhatsApp export without media types).
@@ -33,6 +45,12 @@ class StartsStat {
     required this.perSender,
     required this.leader,
   });
+
+  factory StartsStat.fromJson(Map<String, Object?> json) => StartsStat(
+        total: (json['total']! as num).toInt(),
+        perSender: _ints(json['perSender']),
+        leader: (json['leader'] as num?)?.toInt(),
+      );
 
   final int total;
   final List<int> perSender;
@@ -57,6 +75,13 @@ class WordStat {
     required this.perSender,
   });
 
+  factory WordStat.fromJson(Map<String, Object?> json) => WordStat(
+        available: json['available']! as bool,
+        word: json['word'] as String?,
+        total: (json['total']! as num).toInt(),
+        perSender: _ints(json['perSender']),
+      );
+
   final bool available;
   final String? word;
   final int total;
@@ -78,6 +103,12 @@ class StreakStat {
     required this.endDate,
   });
 
+  factory StreakStat.fromJson(Map<String, Object?> json) => StreakStat(
+        days: (json['days']! as num).toInt(),
+        startDate: json['startDate']! as String,
+        endDate: json['endDate']! as String,
+      );
+
   final int days;
   final String startDate;
   final String endDate;
@@ -93,6 +124,13 @@ class StreakStat {
 /// A run of days without any message.
 class SilentRange {
   const SilentRange(this.startDate, this.endDate, this.days);
+
+  factory SilentRange.fromJson(Map<String, Object?> json) => SilentRange(
+        json['startDate']! as String,
+        json['endDate']! as String,
+        (json['days']! as num).toInt(),
+      );
+
   final String startDate;
   final String endDate;
   final int days;
@@ -104,6 +142,15 @@ class SilentRange {
 /// Days in the window with no messages, grouped into ranges.
 class SilentDaysStat {
   const SilentDaysStat({required this.count, required this.ranges});
+
+  factory SilentDaysStat.fromJson(Map<String, Object?> json) => SilentDaysStat(
+        count: (json['count']! as num).toInt(),
+        ranges: [
+          for (final r in json['ranges']! as List<Object?>)
+            SilentRange.fromJson(_map(r)),
+        ],
+      );
+
   final int count;
   final List<SilentRange> ranges;
 
@@ -121,6 +168,13 @@ class MostActiveDayStat {
     required this.total,
     required this.perSender,
   });
+
+  factory MostActiveDayStat.fromJson(Map<String, Object?> json) =>
+      MostActiveDayStat(
+        date: json['date']! as String,
+        total: (json['total']! as num).toInt(),
+        perSender: _ints(json['perSender']),
+      );
 
   final String date;
   final int total;
@@ -142,6 +196,13 @@ class ReplierSide {
     required this.withinValue,
     required this.withinUnit,
   });
+
+  factory ReplierSide.fromJson(Map<String, Object?> json) => ReplierSide(
+        replies: (json['replies']! as num).toInt(),
+        medianSeconds: (json['medianSeconds'] as num?)?.toDouble(),
+        withinValue: (json['withinValue'] as num?)?.toInt(),
+        withinUnit: json['withinUnit'] as String?,
+      );
 
   final int replies;
 
@@ -168,6 +229,17 @@ class FastestReplierStat {
     required this.winner,
     required this.tie,
   });
+
+  factory FastestReplierStat.fromJson(Map<String, Object?> json) =>
+      FastestReplierStat(
+        available: json['available']! as bool,
+        perSender: [
+          for (final s in json['perSender']! as List<Object?>)
+            ReplierSide.fromJson(_map(s)),
+        ],
+        winner: (json['winner'] as num?)?.toInt(),
+        tie: json['tie']! as bool,
+      );
 
   /// Both people have at least ten replies in the window.
   final bool available;
@@ -209,6 +281,37 @@ class AnalysisResult {
     required this.mostActiveDay,
     required this.fastestReplier,
   });
+
+  /// Rebuilds a result from [toJson] output: this is how it crosses from the
+  /// analysis isolate or web worker to the UI.
+  factory AnalysisResult.fromJson(Map<String, Object?> json) => AnalysisResult(
+        source: ChatSource.values.byName(json['source']! as String),
+        participants: [
+          for (final p in json['participants']! as List<Object?>) p! as String,
+        ],
+        requestedPeriod:
+            Period.values.byName(json['requestedPeriod']! as String),
+        effectivePeriod:
+            Period.values.byName(json['effectivePeriod']! as String),
+        startDate: json['startDate']! as String,
+        endDate: json['endDate']! as String,
+        days: (json['days']! as num).toInt(),
+        cardVariant: CardVariant.values.byName(json['cardVariant']! as String),
+        totalMessages: SplitStat.fromJson(_map(json['totalMessages'])),
+        reels: SplitStat.fromJson(_map(json['reels'])),
+        photosAndStickers: SplitStat.fromJson(_map(json['photosAndStickers'])),
+        mediaShared: SplitStat.fromJson(_map(json['mediaShared'])),
+        voice: SplitStat.fromJson(_map(json['voice'])),
+        laughs: SplitStat.fromJson(_map(json['laughs'])),
+        conversationStarts:
+            StartsStat.fromJson(_map(json['conversationStarts'])),
+        customWord: WordStat.fromJson(_map(json['customWord'])),
+        streak: StreakStat.fromJson(_map(json['streak'])),
+        silentDays: SilentDaysStat.fromJson(_map(json['silentDays'])),
+        mostActiveDay: MostActiveDayStat.fromJson(_map(json['mostActiveDay'])),
+        fastestReplier:
+            FastestReplierStat.fromJson(_map(json['fastestReplier'])),
+      );
 
   final ChatSource source;
   final List<String> participants;

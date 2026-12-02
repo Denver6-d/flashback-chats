@@ -4,8 +4,10 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 
+import 'features/flow/chat_flow.dart';
 import 'features/home/home_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'platform/services.dart';
 import 'theme/app_theme.dart';
 
 /// The chosen app language. Null follows the device: Arabic for Arabic
@@ -39,7 +41,10 @@ const List<Locale> supportedAppLocales = [Locale('ar'), Locale('en')];
 
 /// Root widget of Flashback Chats.
 class FlashbackApp extends StatefulWidget {
-  const FlashbackApp({super.key, this.locale, this.home});
+  const FlashbackApp({super.key, this.services, this.locale, this.home});
+
+  /// Platform services; null uses the real ones for this platform.
+  final AppServices? services;
 
   /// Forces a language (tests). Null follows the device.
   final Locale? locale;
@@ -53,6 +58,14 @@ class FlashbackApp extends StatefulWidget {
 
 class _FlashbackAppState extends State<FlashbackApp> {
   late final LocaleController _locale = LocaleController(widget.locale);
+  late final AppServices _services = widget.services ?? AppServices.platform();
+
+  @override
+  void initState() {
+    super.initState();
+    // Privacy: remove any picked-file copy an earlier run left in the cache.
+    _services.picker.clearLeftovers();
+  }
 
   @override
   void dispose() {
@@ -62,35 +75,41 @@ class _FlashbackAppState extends State<FlashbackApp> {
 
   @override
   Widget build(BuildContext context) {
-    return AppLocale(
-      controller: _locale,
-      child: ValueListenableBuilder<Locale?>(
-        valueListenable: _locale,
-        builder: (context, locale, _) => MaterialApp(
-          debugShowCheckedModeBanner: false,
-          onGenerateTitle: (context) => AppLocalizations.of(context).appName,
-          theme: buildFlashbackTheme(),
-          locale: locale,
-          supportedLocales: supportedAppLocales,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          builder: (context, child) {
-            // Keep large system fonts from breaking the fixed layouts.
-            final media = MediaQuery.of(context);
-            return MediaQuery(
-              data: media.copyWith(
-                textScaler: media.textScaler
-                    .clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
+    return Services(
+      services: _services,
+      child: AppLocale(controller: _locale, child: _buildApp()),
+    );
+  }
+
+  Widget _buildApp() {
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: _locale,
+      builder: (context, locale, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+        theme: buildFlashbackTheme(),
+        locale: locale,
+        supportedLocales: supportedAppLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) {
+          // Keep large system fonts from breaking the fixed layouts.
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: media.textScaler.clamp(
+                minScaleFactor: 0.9,
+                maxScaleFactor: 1.2,
               ),
-              child: child!,
-            );
-          },
-          home: widget.home ?? const _Home(),
-        ),
+            ),
+            child: child!,
+          );
+        },
+        home: widget.home ?? const _Home(),
       ),
     );
   }
@@ -102,8 +121,8 @@ class _Home extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HomeScreen(
-      onInstagram: () {},
-      onWhatsApp: () {},
+      onInstagram: () => ChatFlow.openInstagramGuide(context),
+      onWhatsApp: () => ChatFlow.openWhatsAppGuide(context),
     );
   }
 }
