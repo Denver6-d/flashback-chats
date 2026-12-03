@@ -24,11 +24,18 @@ void main() {
     if (data.isA<JSObject>()) {
       final message = data! as JSObject;
       final type = message.getProperty<JSAny?>('t'.toJS);
-      final file = message.getProperty<JSAny?>('file'.toJS);
-      if (type.isA<JSString>() &&
-          (type! as JSString).toDart == WorkerMessage.inspect &&
-          file.isA<web.Blob>()) {
-        host.inspect(file! as web.Blob);
+      if (!type.isA<JSString>()) return;
+      switch ((type! as JSString).toDart) {
+        case WorkerMessage.inspect:
+          final file = message.getProperty<JSAny?>('file'.toJS);
+          if (file.isA<web.Blob>()) host.inspect(file! as web.Blob);
+        case WorkerMessage.openInstagram:
+          final files = message.getProperty<JSAny?>('files'.toJS);
+          if (!files.isA<JSArray<JSAny?>>()) return;
+          host.openInstagram([
+            for (final file in (files! as JSArray<JSAny?>).toDart)
+              if (file.isA<web.Blob>()) file! as web.Blob,
+          ]);
       }
     }
   }).toJS;

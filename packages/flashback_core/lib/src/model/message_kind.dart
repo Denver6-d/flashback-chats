@@ -13,6 +13,14 @@ enum MessageKind {
   document,
   reel,
   postShare,
+
+  /// A shared Instagram story.
+  storyShare,
+
+  /// Any other shared link.
+  linkShare,
+
+  /// A share without a link.
   otherShare,
   location,
   contact,

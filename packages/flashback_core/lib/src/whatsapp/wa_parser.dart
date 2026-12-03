@@ -4,8 +4,7 @@ import '../model/chat_meta.dart';
 import '../model/errors.dart';
 import '../model/message_kind.dart';
 import '../model/message_table.dart';
-import '../text/laugh_detector.dart';
-import '../text/question_detector.dart';
+import '../text/message_flags.dart';
 import '../text/word_counter.dart';
 import 'wa_header.dart';
 import 'wa_media_classifier.dart';
@@ -142,14 +141,6 @@ class WhatsAppChat {
   final WaFormat format;
 }
 
-int _flagsFor(MessageKind kind, String text) {
-  if (text.isEmpty) return 0;
-  var flags = kind.isMedia ? MessageTable.flagHasText : 0;
-  if (containsLaugh(text)) flags |= MessageTable.flagLaugh;
-  if (asksQuestion(text)) flags |= MessageTable.flagAsks;
-  return flags;
-}
-
 /// Parses a WhatsApp chat text (the `.txt` inside an export) into a
 /// [MessageTable]. Laughs and question marks are detected here, in text
 /// messages and captions, and stored as flags on the row; message text is not
@@ -175,7 +166,7 @@ Future<WhatsAppChat> parseWhatsAppChat(
   final h = WaHeader();
   var tooManySenders = false;
   final asm = _Assembler((key, sender, kind, text) {
-    if (!tooManySenders) table.add(key, sender, kind, _flagsFor(kind, text));
+    if (!tooManySenders) table.add(key, sender, kind, messageFlags(kind, text));
   });
   await forEachLine(source, (line) {
     if (h.match(line)) {
@@ -206,7 +197,7 @@ Future<WhatsAppChat> parseWhatsAppChat(
     // Some candidates are message text: read again with the decided format.
     table = MessageTable();
     stats = await parseWhatsAppText(source, format, (t, sender, kind, text) {
-      table.add(t, sender, kind, _flagsFor(kind, text));
+      table.add(t, sender, kind, messageFlags(kind, text));
     });
   }
 

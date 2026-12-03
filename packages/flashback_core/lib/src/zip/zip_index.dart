@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart' show Inflate, getCrc32;
+import 'package:archive/archive.dart'
+    show Inflate, InputMemoryStream, OutputMemoryStream, getCrc32;
 
 import '../io/byte_source.dart';
 import '../model/errors.dart';
@@ -190,11 +191,8 @@ class ZipIndex {
     return ZipIndex._(source, entries);
   }
 
-  /// Opens one entry as a [ByteSource]. A stored entry is a window onto the
-  /// zip (nothing is copied); a deflated entry is inflated into memory.
-  ///
-  /// Throws `encryptedZip`, `unsupportedZip` or `corruptZip`.
-  Future<ByteSource> open(ZipEntry entry) async {
+  /// Checks that [entry] can be read and finds where its data starts.
+  Future<int> _dataStart(ZipEntry entry) async {
     if (entry.isEncrypted) {
       throw const FlashbackException(FlashbackErrorCode.encryptedZip);
     }
@@ -217,8 +215,39 @@ class ZipIndex {
         30 +
         head.getUint16(26, Endian.little) +
         head.getUint16(28, Endian.little);
+    if (dataStart + entry.compressedSize > length) {
+      throw _corrupt('entry data out of range');
+    }
+    return dataStart;
+  }
+
+  /// The beginning of an entry: whatever its first [compressedBytes] bytes
+  /// inflate to. Nothing else of the entry is read, and the checksum is not
+  /// checked.
+  Future<Uint8List> readHead(ZipEntry entry, int compressedBytes) async {
+    final start = await _dataStart(entry);
+    final size = entry.compressedSize < compressedBytes
+        ? entry.compressedSize
+        : compressedBytes;
+    final data = await _source.read(start, start + size);
+    if (entry.method == 0) return data;
+    final out = OutputMemoryStream(size: size * 4 + 64);
+    final inflate = Inflate.lazy(InputMemoryStream(data), output: out);
+    try {
+      while (inflate.inflateBlock()) {}
+    } catch (_) {
+      // The data was cut: what came out so far is the head.
+    }
+    return out.getBytes();
+  }
+
+  /// Opens one entry as a [ByteSource]. A stored entry is a window onto the
+  /// zip (nothing is copied); a deflated entry is inflated into memory.
+  ///
+  /// Throws `encryptedZip`, `unsupportedZip` or `corruptZip`.
+  Future<ByteSource> open(ZipEntry entry) async {
+    final dataStart = await _dataStart(entry);
     final dataEnd = dataStart + entry.compressedSize;
-    if (dataEnd > length) throw _corrupt('entry data out of range');
 
     if (entry.method == 0) {
       if (entry.compressedSize != entry.uncompressedSize) {

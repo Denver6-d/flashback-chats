@@ -40,7 +40,10 @@ ErrorKind errorKindFor(FlashbackErrorCode code) => switch (code) {
   FlashbackErrorCode.nonGregorianCalendar => ErrorKind.calendar,
   FlashbackErrorCode.emptyChat => ErrorKind.emptyChat,
   FlashbackErrorCode.encryptedZip => ErrorKind.protectedZip,
+  FlashbackErrorCode.htmlExport => ErrorKind.htmlExport,
+  FlashbackErrorCode.missingPart => ErrorKind.missingPart,
   FlashbackErrorCode.notWhatsApp ||
+  FlashbackErrorCode.notInstagram ||
   FlashbackErrorCode.corruptZip ||
   FlashbackErrorCode.unsupportedZip ||
   FlashbackErrorCode.noChatInZip ||

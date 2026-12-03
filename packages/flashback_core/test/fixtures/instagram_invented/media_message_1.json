@@ -1,0 +1,112 @@
+{
+ "participants": [
+  {
+   "name": "Sara Example"
+  },
+  {
+   "name": "Omar Example"
+  }
+ ],
+ "messages": [
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1782900480000,
+   "content": "ok",
+   "photos": [],
+   "videos": [],
+   "audio_files": [],
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1782900420000,
+   "content": "nice",
+   "reactions": [
+    {
+     "reaction": "\u00f0\u009f\u0098\u0082",
+     "actor": "Sara Example",
+     "timestamp": 1782900450
+    }
+   ],
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1782900360000,
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1782900300000,
+   "content": "Video chat ended",
+   "call_duration": 61,
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1782900240000,
+   "content": "\u00d8\u00b5\u00d9\u0088\u00d8\u00b1\u00d8\u00aa\u00d9\u008a \u00d9\u0087\u00d9\u0087\u00d9\u0087\u00d9\u0087",
+   "photos": [
+    {
+     "uri": "your_instagram_activity/messages/inbox/saramedia_1006/photos/4.jpg"
+    }
+   ],
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1782900180000,
+   "videos": [
+    {
+     "uri": "your_instagram_activity/messages/inbox/saramedia_1006/videos/3.mp4"
+    }
+   ],
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1782900120000,
+   "photos": [
+    {
+     "uri": "your_instagram_activity/messages/inbox/saramedia_1006/photos/2.webp"
+    }
+   ],
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1782900060000,
+   "photos": [
+    {
+     "uri": "your_instagram_activity/messages/inbox/saramedia_1006/photos/1.jpg",
+     "creation_timestamp": 1782900060
+    }
+   ],
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1782900000000,
+   "audio_files": [
+    {
+     "uri": "your_instagram_activity/messages/inbox/saramedia_1006/audio/audioclip-1.mp4",
+     "creation_timestamp": 1782900000
+    }
+   ],
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  }
+ ],
+ "title": "Sara Example",
+ "is_still_participant": true,
+ "thread_path": "inbox/saramedia_1006",
+ "magic_words": null
+}

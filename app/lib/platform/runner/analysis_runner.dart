@@ -37,6 +37,21 @@ abstract class AnalysisRunner {
   /// [AnalysisCancelled] after [cancel], [AnalysisFailure] otherwise.
   Future<ChatInspection> inspect(PickedFile file, {RunnerProgress? onProgress});
 
+  /// Opens the picked [parts] of an Instagram export and lists its
+  /// conversations, largest first. The files must stay until the last
+  /// [selectConversation].
+  Future<List<IgConversation>> openInstagram(
+    List<PickedFile> parts, {
+    RunnerProgress? onProgress,
+  });
+
+  /// Parses one conversation of the open export. Another one may be selected
+  /// afterwards.
+  Future<ChatInspection> selectConversation(
+    int id, {
+    RunnerProgress? onProgress,
+  });
+
   /// Computes the stats of [period], counting [customWord] when given. May be
   /// called again with other settings.
   Future<AnalysisResult> analyze({

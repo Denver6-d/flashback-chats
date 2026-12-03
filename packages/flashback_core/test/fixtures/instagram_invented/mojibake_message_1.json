@@ -1,0 +1,72 @@
+{
+ "participants": [
+  {
+   "name": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084"
+  },
+  {
+   "name": "Omar Example"
+  }
+ ],
+ "messages": [
+  {
+   "sender_name": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+   "timestamp_ms": 1772435220000,
+   "content": "\u00da\u0095\u00db\u008e\u00d8\u00a8\u00d9\u0088\u00d8\u00a7\u00d8\u00b1 \u00f0\u009f\u0091\u00a9\u00e2\u0080\u008d\u00f0\u009f\u0091\u00a9\u00e2\u0080\u008d\u00f0\u009f\u0091\u00a7 \u00e2\u009d\u00a4\u00ef\u00b8\u008f",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1772435160000,
+   "content": "\u00d9\u0088\u00d9\u008a\u00d9\u0086\u00d9\u0083\u00d8\u009f",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+   "timestamp_ms": 1772435100000,
+   "content": "\u0633\u0644\u0627\u0645",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1772435040000,
+   "content": "caf\u00e9",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+   "timestamp_ms": 1772434980000,
+   "content": "\u00f0\u009f\u0098\u00ad",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1772434920000,
+   "content": "plain ascii, lol",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+   "timestamp_ms": 1772434860000,
+   "content": "\u00d9\u0087\u00d9\u0087\u00d9\u0087\u00d9\u0087\u00d9\u0087 \u00f0\u009f\u0098\u0082",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1772434800000,
+   "content": "\u00d8\u00b5\u00d8\u00a8\u00d8\u00a7\u00d8\u00ad \u00d8\u00a7\u00d9\u0084\u00d8\u00ae\u00d9\u008a\u00d8\u00b1",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  }
+ ],
+ "title": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+ "is_still_participant": true,
+ "thread_path": "inbox/sarahexample_1001",
+ "magic_words": null
+}

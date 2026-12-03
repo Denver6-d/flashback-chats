@@ -6,6 +6,12 @@
 /// - no network code of any kind.
 library;
 
+export 'src/instagram/ig_export.dart';
+export 'src/instagram/ig_json.dart';
+export 'src/instagram/ig_message.dart';
+export 'src/instagram/ig_system_lines.dart';
+export 'src/instagram/ig_text.dart';
+export 'src/instagram/ig_thread.dart';
 export 'src/io/byte_source.dart';
 export 'src/io/chunked_utf8_lines.dart';
 export 'src/model/chat_meta.dart';
@@ -22,6 +28,7 @@ export 'src/stats/period_window.dart';
 export 'src/stats/stats_engine.dart';
 export 'src/stats/turn_classifier.dart';
 export 'src/text/laugh_detector.dart';
+export 'src/text/message_flags.dart';
 export 'src/text/normalize.dart';
 export 'src/text/question_detector.dart';
 export 'src/text/word_counter.dart';

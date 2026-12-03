@@ -382,6 +382,9 @@ void main() {
         FlashbackErrorCode.unsupportedZip: ErrorKind.notAChat,
         FlashbackErrorCode.noChatInZip: ErrorKind.notAChat,
         FlashbackErrorCode.ambiguousChatInZip: ErrorKind.notAChat,
+        FlashbackErrorCode.notInstagram: ErrorKind.notAChat,
+        FlashbackErrorCode.htmlExport: ErrorKind.htmlExport,
+        FlashbackErrorCode.missingPart: ErrorKind.missingPart,
       };
       expect(expected.keys.toSet(), FlashbackErrorCode.values.toSet());
       for (final code in FlashbackErrorCode.values) {

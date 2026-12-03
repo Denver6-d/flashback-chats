@@ -1,8 +1,10 @@
 /// Messages between the page and the analysis worker (docs/plan.md, 3.5).
 ///
-/// Page → worker: a JS object `{t: 'inspect', file: File}` (the File is
-/// passed by reference, its bytes are never copied to the page), or a JSON
-/// string `{"t": "analyze", "period": ..., "word": ...}`.
+/// Page → worker: a JS object `{t: 'inspect', file: File}` (WhatsApp) or
+/// `{t: 'openInstagram', files: [File, …]}` — a File is passed by reference,
+/// its bytes are never copied to the page — or a JSON string
+/// `{"t": "select", "id": ...}` or
+/// `{"t": "analyze", "period": ..., "word": ...}`.
 ///
 /// Worker → page: JSON strings. Only names, counts and dates cross: chat
 /// text never leaves the worker.
@@ -13,11 +15,14 @@ abstract final class WorkerMessage {
   static const String ready = 'ready';
   static const String progress = 'progress';
   static const String inspected = 'inspected';
+  static const String conversations = 'conversations';
   static const String result = 'result';
   static const String error = 'error';
 
   /// Page → worker.
   static const String inspect = 'inspect';
+  static const String openInstagram = 'openInstagram';
+  static const String select = 'select';
   static const String analyze = 'analyze';
 }
 

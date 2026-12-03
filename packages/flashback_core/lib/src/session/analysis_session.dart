@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import '../instagram/ig_export.dart';
+import '../instagram/ig_thread.dart';
 import '../io/byte_source.dart';
 import '../model/analysis_result.dart';
 import '../model/chat_meta.dart';
 import '../model/message_kind.dart';
+import '../model/message_table.dart';
 import '../model/period.dart';
 import '../stats/period_window.dart';
 import '../stats/stats_engine.dart' as stats;
@@ -82,18 +85,24 @@ class ChatInspection {
 
 /// One analysis session over one picked chat (docs/plan.md, section 3.5).
 ///
-/// 1. [inspect] opens the export, parses the chat and keeps the message table.
-///    It rejects groups, one-sided chats and non-Gregorian exports.
-/// 2. [analyze] computes the stats of one period; it can be called again with
-///    another period or word without parsing again.
+/// WhatsApp: [inspect] opens the export, parses the chat and keeps the message
+/// table. It rejects groups, one-sided chats and non-Gregorian exports.
+///
+/// Instagram: [openInstagram] lists the conversations of the export, then
+/// [selectConversation] parses one. Another may be selected afterwards.
+///
+/// Both: [analyze] computes the stats of one period; it can be called again
+/// with another period or word without parsing again.
 ///
 /// The session runs in the Android isolate and in the web worker. The chat
 /// text is held in memory only, until [dispose].
 class AnalysisSession {
   WhatsAppChat? _chat;
   ByteSource? _text;
+  IgExport? _export;
+  IgChat? _igChat;
 
-  bool get isInspected => _chat != null;
+  bool get isInspected => _chat != null || _igChat != null;
 
   /// Opens [source] (a WhatsApp `.zip` or bare `.txt`) and parses the chat.
   ///
@@ -120,7 +129,51 @@ class AnalysisSession {
     _text = text;
     _chat = chat;
 
-    final meta = chat.meta;
+    return _inspection(chat.table, chat.meta);
+  }
+
+  /// Opens an Instagram export, one zip or several [parts] of it, and lists
+  /// its conversations, largest first. Only the zips' directories and the
+  /// beginnings of message files are read. [onProgress] reports conversations.
+  ///
+  /// Throws a `FlashbackException` for files the app cannot use.
+  Future<List<IgConversation>> openInstagram(
+    List<ByteSource> parts, {
+    SessionProgress? onProgress,
+  }) async {
+    dispose();
+    final export = await IgExport.open(parts);
+    final list = await export.conversations(onProgress: onProgress);
+    _export = export;
+    return list;
+  }
+
+  /// Parses conversation [id] of the open export. Its message files are read
+  /// and nothing else. Afterwards [analyze] does not need the parts any more;
+  /// selecting another conversation does.
+  ///
+  /// [onProgress] reports bytes of messages parsed. Throws `missingPart`,
+  /// `groupChat`, `oneSidedChat` or `emptyChat`.
+  Future<ChatInspection> selectConversation(
+    int id, {
+    LocalTime? localTime,
+    SessionProgress? onProgress,
+  }) async {
+    final export = _export;
+    if (export == null) {
+      throw StateError('openInstagram() must complete first');
+    }
+    _igChat = null;
+    final chat = await parseInstagramThread(
+      export.thread(id),
+      localTime: localTime,
+      onProgress: onProgress,
+    );
+    _igChat = chat;
+    return _inspection(chat.table, chat.meta);
+  }
+
+  static ChatInspection _inspection(MessageTable table, ChatMeta meta) {
     final firstDay = dayIndexOf(meta.firstMs);
     final lastDay = dayIndexOf(meta.lastMs);
     return ChatInspection(
@@ -129,7 +182,7 @@ class AnalysisSession {
       firstDate: isoDate(firstDay),
       lastDate: isoDate(lastDay),
       days: lastDay - firstDay + 1,
-      messages: chat.table.length,
+      messages: table.length,
       mediaTyping: meta.mediaTyping,
       platform: meta.platform,
       warnings: List.unmodifiable(meta.warnings),
@@ -148,17 +201,21 @@ class AnalysisSession {
   }) async {
     final chat = _chat;
     final text = _text;
-    if (chat == null || text == null) {
-      throw StateError('inspect() must complete before analyze()');
+    final igChat = _igChat;
+    final table = chat?.table ?? igChat?.table;
+    final meta = chat?.meta ?? igChat?.meta;
+    if (table == null || meta == null) {
+      throw StateError('a chat must be parsed before analyze()');
     }
-    final table = chat.table;
     final total = table.length;
     final word = customWord?.trim();
     final matcher =
         word == null || word.isEmpty ? null : CustomWordMatcher.tryCreate(word);
 
     table.clearWordHits();
-    if (matcher != null) {
+    if (matcher != null && igChat != null) {
+      igChat.countWord(matcher, onProgress: onProgress);
+    } else if (matcher != null && chat != null && text != null) {
       var row = 0;
       await parseWhatsAppText(
         text,
@@ -178,7 +235,7 @@ class AnalysisSession {
     onProgress?.call(total, total);
     return stats.analyze(
       table,
-      chat.meta,
+      meta,
       period: period,
       customWord: matcher == null ? null : word,
     );
@@ -188,5 +245,7 @@ class AnalysisSession {
   void dispose() {
     _chat = null;
     _text = null;
+    _export = null;
+    _igChat = null;
   }
 }

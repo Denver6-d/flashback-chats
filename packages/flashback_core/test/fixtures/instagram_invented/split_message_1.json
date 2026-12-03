@@ -1,0 +1,44 @@
+{
+ "participants": [
+  {
+   "name": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084"
+  },
+  {
+   "name": "Omar Example"
+  }
+ ],
+ "messages": [
+  {
+   "sender_name": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+   "timestamp_ms": 1775210520000,
+   "content": "split 11",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1775210460000,
+   "content": "split 10",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+   "timestamp_ms": 1775210400000,
+   "content": "split 9",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1775124180000,
+   "content": "split 8",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  }
+ ],
+ "title": "\u00d8\u00b3\u00d8\u00a7\u00d8\u00b1\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+ "is_still_participant": true,
+ "thread_path": "inbox/sarahsplit_1002",
+ "magic_words": null
+}

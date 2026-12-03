@@ -1,0 +1,151 @@
+{
+ "participants": [
+  {
+   "name": "Sara Example"
+  },
+  {
+   "name": "Omar Example"
+  }
+ ],
+ "messages": [
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780309080000,
+   "content": "\u00d8\u00a3\u00d8\u00b1\u00d8\u00b3\u00d9\u0084\u00d8\u00aa \u00d9\u0085\u00d8\u00b1\u00d9\u0081\u00d9\u0082\u00d9\u008b\u00d8\u00a7 \u00d9\u0084\u00d9\u0083",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780309020000,
+   "content": "Audio call ended early",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308960000,
+   "content": "I missed an audio call",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780308900000,
+   "content": "Reacted badly to your message",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308840000,
+   "content": "Liked a message from you",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780308780000,
+   "content": "You started a video chat",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308720000,
+   "content": "You started an audio call",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780308660000,
+   "content": "You missed a video chat",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308600000,
+   "content": "You missed an audio call",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780308540000,
+   "content": "Video chat ended",
+   "call_duration": 0,
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308480000,
+   "content": "Audio call ended",
+   "call_duration": 125,
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780308420000,
+   "content": "Reacted \u00f0\u009f\u0091\u008d\u00f0\u009f\u008f\u00bd to your message",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308360000,
+   "content": "Reacted \u00e2\u009d\u00a4\u00ef\u00b8\u008f to your message ",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780308300000,
+   "content": "Reacted \u00f0\u009f\u0098\u0082 to your message ",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308240000,
+   "content": "Liked a message",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780308180000,
+   "content": "You sent an attachment.",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308120000,
+   "content": "Sara Example sent an attachment.",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1780308060000,
+   "content": "\u00d9\u0084\u00d9\u0082\u00d8\u00af \u00d8\u00a3\u00d8\u00b1\u00d8\u00b3\u00d9\u0084\u00d8\u00aa\u00d9\u008e \u00d9\u0085\u00d8\u00b1\u00d9\u0081\u00d9\u0082\u00d9\u008b\u00d8\u00a7.",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Sara Example",
+   "timestamp_ms": 1780308000000,
+   "content": "\u00d8\u00aa\u00d9\u0085 \u00d8\u00a5\u00d8\u00b1\u00d8\u00b3\u00d8\u00a7\u00d9\u0084 \u00d9\u0085\u00d8\u00b1\u00d9\u0081\u00d9\u0082 \u00d8\u00a8\u00d9\u0088\u00d8\u00a7\u00d8\u00b3\u00d8\u00b7\u00d8\u00a9 \u00e2\u0080\u008f\u00e2\u0080\u008eSara Example\u00e2\u0080\u008e\u00e2\u0080\u008f.",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  }
+ ],
+ "title": "Sara Example",
+ "is_still_participant": true,
+ "thread_path": "inbox/sarasystem_1005",
+ "magic_words": null
+}

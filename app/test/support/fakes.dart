@@ -131,10 +131,11 @@ class FakePicker implements SourcePicker {
 /// done synchronously, so widget tests can drive the whole pipeline with
 /// `pump`. The app itself always analyses in a background isolate.
 class InProcessRunner implements AnalysisRunner {
-  InProcessRunner({this.holdInspect, this.holdAnalyze});
+  InProcessRunner({this.holdInspect, this.holdSelect, this.holdAnalyze});
 
   /// When set, the call waits for it: lets a test look at the progress screen.
   final Completer<void>? holdInspect;
+  final Completer<void>? holdSelect;
   final Completer<void>? holdAnalyze;
 
   final AnalysisSession _session = AnalysisSession();
@@ -142,6 +143,7 @@ class InProcessRunner implements AnalysisRunner {
 
   bool cancelled = false;
   int inspectCalls = 0;
+  int selectCalls = 0;
   int analyzeCalls = 0;
   Period? lastPeriod;
   String? lastWord;
@@ -178,6 +180,44 @@ class InProcessRunner implements AnalysisRunner {
       );
       fileExistedAfterInspect = File(path).existsSync();
       return info;
+    });
+  }
+
+  @override
+  Future<List<IgConversation>> openInstagram(
+    List<PickedFile> parts, {
+    RunnerProgress? onProgress,
+  }) {
+    inspectCalls++;
+    return _guard(() async {
+      await holdInspect?.future;
+      final list = await _session.openInstagram([
+        for (final part in parts)
+          MemoryByteSource(File(part.path).readAsBytesSync()),
+      ], onProgress: onProgress);
+      // The same trip through JSON the isolate boundary makes.
+      return [
+        for (final c in list)
+          IgConversation.fromJson(
+            jsonDecode(jsonEncode(c.toJson())) as Map<String, Object?>,
+          ),
+      ];
+    });
+  }
+
+  @override
+  Future<ChatInspection> selectConversation(
+    int id, {
+    RunnerProgress? onProgress,
+  }) {
+    selectCalls++;
+    return _guard(() async {
+      await holdSelect?.future;
+      return _session.selectConversation(
+        id,
+        localTime: (utcMs) => utcMs,
+        onProgress: onProgress,
+      );
     });
   }
 

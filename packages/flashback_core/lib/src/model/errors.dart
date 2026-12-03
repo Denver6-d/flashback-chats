@@ -29,6 +29,15 @@ enum FlashbackErrorCode {
 
   /// The zip holds several text files and none can be identified as the chat.
   ambiguousChatInZip,
+
+  /// The file is not an Instagram export.
+  notInstagram,
+
+  /// An Instagram export in HTML instead of JSON.
+  htmlExport,
+
+  /// A part of an Instagram export was not picked: message files are missing.
+  missingPart,
 }
 
 /// A typed, user-presentable failure. [detail] never contains chat content.

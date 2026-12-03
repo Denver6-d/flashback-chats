@@ -1,0 +1,40 @@
+{
+ "participants": [
+  {
+   "name": "\u00d9\u0084\u00d9\u008a\u00d9\u0084\u00d9\u0089 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084"
+  },
+  {
+   "name": "Khalid Example"
+  },
+  {
+   "name": "Omar Example"
+  }
+ ],
+ "messages": [
+  {
+   "sender_name": "Omar Example",
+   "timestamp_ms": 1772712120000,
+   "content": "hi",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "\u00d9\u0084\u00d9\u008a\u00d9\u0084\u00d9\u0089 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+   "timestamp_ms": 1772712060000,
+   "content": "\u00d9\u0085\u00d8\u00b1\u00d8\u00ad\u00d8\u00a8\u00d8\u00a7",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  },
+  {
+   "sender_name": "Khalid Example",
+   "timestamp_ms": 1772712000000,
+   "content": "hello everyone",
+   "is_geoblocked_for_viewer": false,
+   "is_unsent_image_by_messenger_kid_parent": false
+  }
+ ],
+ "title": "\u00d8\u00b4\u00d9\u0084\u00d8\u00a9 \u00d9\u0085\u00d8\u00ab\u00d8\u00a7\u00d9\u0084",
+ "is_still_participant": true,
+ "thread_path": "inbox/shillaexample_1003",
+ "magic_words": null
+}

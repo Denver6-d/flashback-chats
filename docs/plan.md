@@ -412,62 +412,57 @@ Added by this plan: Android `AUD-` audio files, video calls, unsaved-contact (ph
 
 ## 7. Instagram parser
 
+The format was verified on the owner's own export (`docs/instagram-formats.md`, the source of truth). This section says what the code does with it (built in M4, `packages/flashback_core/lib/src/instagram/`).
+
 ### 7.1 Input
 
-- One or more `.zip` parts from "Download your information" in JSON format, picked as-is (multi-select). No manual unzip.
-- We read only entries whose path matches `…/messages/inbox/<thread folder>/message_<n>.json`. Newer exports nest this under `your_instagram_activity/`; some have an extra root folder. The match is on the path suffix. `message_requests/` and all media are ignored.
-- Each zip's central directory is read from the file tail (zip64 supported). Only matching entries are inflated.
+- One or more `.zip` parts of an "Export your information" download in JSON format, picked together. No manual unzip.
+- Message files: `your_instagram_activity/messages/inbox/<thread folder>/message_<N>.json`, the older `messages/inbox/…`, and either of them inside one extra folder. Paths of a Facebook export are refused. `message_requests/`, `ai_conversations.json`, all media and every other folder are ignored.
+- Each zip's central directory is read from the file tail (zip64 supported). Only message files are ever inflated.
 
-### 7.2 Thread JSON (synthetic)
+### 7.2 Reading a thread
 
-```json
-{
-  "participants": [{"name": "Sara Example"}, {"name": "Omar Example"}],
-  "messages": [
-    {"sender_name": "Omar Example", "timestamp_ms": 1704478200000,
-     "content": "Omar Example sent an attachment.",
-     "share": {"link": "https://www.instagram.com/reel/SYNTH123/"}},
-    {"sender_name": "Sara Example", "timestamp_ms": 1704478100000,
-     "audio_files": [{"uri": "…/audio/audioclip-1.mp4"}]},
-    {"sender_name": "Sara Example", "timestamp_ms": 1704478000000,
-     "content": "Ù\u0087Ù\u0087Ù\u0087Ù\u0087"}
-  ],
-  "title": "Omar Example",
-  "thread_path": "inbox/omarexample_1"
-}
-```
-
-- Messages are newest-first inside a file, and `message_1.json` is the newest file. We collect all files of the thread and sort ascending by `timestamp_ms`.
-- **Mojibake fix**: Instagram writes each UTF-8 byte as its own `\u00XX` escape, so the last message above decodes to garbage until repaired. Repair = take the string's code units as bytes and decode as UTF-8, giving `هههه`. Guards: only when every code unit is ≤ 0xFF, and only if the UTF-8 decode succeeds; otherwise keep the original (this also survives Meta fixing the bug one day). Applied to `title`, participant names, `sender_name`, `content`, and share text.
+- `message_1.json` is the newest file, each file holds at most 10,000 messages, and inside a file messages are newest first. All files of a thread are joined, reversed, and sorted by `timestamp_ms` when they are not in order already. Messages of the same millisecond keep their order.
+- **Mojibake fix**: Instagram writes each UTF-8 byte as its own `\u00XX` escape. Repair = take the code units as bytes and decode them as UTF-8; if a code unit is above 0xFF or the bytes are not valid UTF-8, keep the original. Applied to names, title, `content` and `share_text`.
+- The time is turned into the device's local wall-clock time once (3.4). The system is asked for the time zone once per day of the chat: asking for every message took longer than the rest of the parse.
+- What the sender typed is kept in memory (UTF-8, one block) for the custom word only, until the session ends.
 
 ### 7.3 Kind classification
 
+There is no `type` field: the keys decide, in this order.
+
 | Signal | Kind |
 |---|---|
-| `share.link` contains `instagram.com/reel/` or `/reels/` | reel |
-| `share.link` contains `/p/` | postShare |
-| other `share` (story, profile, link missing because the content was removed) | otherShare |
-| `audio_files` non-empty | voice |
-| `photos` non-empty | photo |
-| `videos` non-empty | video |
-| `sticker` present | sticker |
-| `call_duration` present | call |
-| Auto-generated pseudo-messages such as "Liked a message" or "Reacted … to your message" in older exports (localized) [TO VERIFY] | system |
-| otherwise | text |
+| `call_duration`, or a call line | call (not counted) |
+| a reaction line ("Liked a message", "Reacted … to your message") | dropped |
+| `audio_files` | voice |
+| `photos` (also `.webp`) | photo |
+| `videos` | video |
+| `share.link`: host instagram.com or a part of it, first path segment `reel` / `reels` | reel |
+| … first segment `p` | postShare |
+| … first segment `stories` | storyShare |
+| … host giphy.com or a part of it | gif |
+| … anything else | linkShare |
+| `share` without a link, or an attachment line alone | otherShare |
+| `content` | text |
+| nothing at all | blank (not counted) |
 
-Laughs and the custom word are counted only in `text` messages, so auto-generated lines like "sent an attachment." never count.
+- Lines that Instagram itself writes are compared with exact templates (`ig_system_lines.dart`), after removing direction marks and outer spaces; `<NAME>` allows any name and `<EMOJI>` any symbol without letters. A new line is added to that list and nothing else changes. Each template says whether it was seen in the owner's export.
+- Laughs, the question mark and the custom word look at what the sender typed: texts, captions, and a comment typed with a share. Never at `share_text` (somebody else wrote the post) and never at Instagram's own lines.
+- Media typing is always "full". The stats engine and the turn classifier (8.2) are the same as for WhatsApp.
 
 ### 7.4 Edge cases
 
 | Case | Handling |
 |---|---|
-| HTML export | No `message_*.json` found but `message_*.html` exists → friendly "re-export as JSON" screen with a shortcut back to the guide. |
-| Split export | User selects all parts; threads are merged by folder name and messages de-duplicated on (sender, timestamp, content). Gaps in the `message_<n>` numbering → "a part seems to be missing". A part with no messages at all → "select the other parts too". |
-| Conversation list | Built from each thread's `message_1.json` (title + participants), shown progressively. Sorted by total compressed size of the thread's message files (a free proxy for message count, known from the zip directory). |
-| Group thread | `participants.length > 2` → shown greyed out as "group — not supported". |
+| HTML export | No `message_N.json` but `message_N.html` → `htmlExport`, the "re-export as JSON" screen. |
+| Split export | All parts are picked together; threads are joined by folder name. The same part picked twice is harmless. Two different exports together: each message once (same time, sender, kind and text). |
+| Missing part | A thread whose numbers do not run from 1 without a gap, or whose folder holds only media, is listed as incomplete; opening it gives `missingPart`. A picked part without any message file gives `missingPart` at once. **Not detectable:** a missing file at the old end of a thread (1 and 2 picked, 3 missing), because nothing in the export says how many files there are. |
+| Conversation list | Per thread only the first 16 KB (compressed) of one file are inflated, for `participants`. The owner is the one name that is in more threads than any other; the conversation is named after the other person. Only when that is not clear, and for groups, one whole file is inflated for its `title`, which stands after the messages. No message is parsed. Sorted by the total size of the thread's message files. |
+| Group thread | More than two participants, or more than two people who write → listed as a group, refused with `groupChat`. |
 | Deleted account | Appears as "Instagram User"; allowed, the user can type a nickname. |
-| Two participants with the same display name | Distinguished internally by index; the setup screen asks for nicknames. |
-| Facebook Messenger export (same folder shape under `your_facebook_activity/`) | Detected and politely rejected. |
+| A sender who is not in `participants` | They are the participant who never writes (an account renamed or deleted since). |
+| Two participants with the same display name | Messages carry names only, so they cannot be told apart → `oneSidedChat`. |
 | Not a zip, corrupt zip, encrypted zip | Friendly error; nothing crashes. |
 
 ### 7.5 Instagram guide screen
@@ -614,6 +609,7 @@ Matching:
 | Same file, iPhone Safari | Analysis ≤ 5 s; no main-thread task longer than 50 ms caused by us. |
 | 1M messages | Completes; peak memory ≤ 150 MB on web. |
 | Multi-GB Instagram zip | Conversation list starts appearing within 3 s; memory use independent of zip size. |
+| 80k-message Instagram thread (8 files) | No budget set. Measured in M4 on the development PC: about 2 to 3 s on the VM, half of it JSON decoding. |
 
 ### 9.2 Why the UI will not freeze on Flutter web
 

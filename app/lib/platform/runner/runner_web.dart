@@ -110,7 +110,9 @@ class WebWorkerRunner implements AnalysisRunner {
           (message['done']! as num).toInt(),
           (message['total']! as num).toInt(),
         );
-      case WorkerMessage.inspected || WorkerMessage.result:
+      case WorkerMessage.inspected ||
+          WorkerMessage.result ||
+          WorkerMessage.conversations:
         if (pending != null && !pending.isCompleted) {
           pending.complete((message['data']! as Map<String, Object?>));
         }
@@ -158,16 +160,45 @@ class WebWorkerRunner implements AnalysisRunner {
     PickedFile file, {
     RunnerProgress? onProgress,
   }) async {
-    // On the web the picker stores the browser's File here.
+    final message = JSObject()
+      ..setProperty('t'.toJS, WorkerMessage.inspect.toJS)
+      ..setProperty('file'.toJS, _handleOf(file));
+    final data = await _request(message, onProgress);
+    return ChatInspection.fromJson(data);
+  }
+
+  /// The browser's File, which the web picker stores in the picked file.
+  static JSAny _handleOf(PickedFile file) {
     // ignore: invalid_runtime_check_with_js_interop_types
     final handle = file.handle as JSAny?;
     if (handle == null || !handle.isA<web.Blob>()) {
       throw const AnalysisFailure('not a browser file');
     }
+    return handle;
+  }
+
+  @override
+  Future<List<IgConversation>> openInstagram(
+    List<PickedFile> parts, {
+    RunnerProgress? onProgress,
+  }) async {
     final message = JSObject()
-      ..setProperty('t'.toJS, WorkerMessage.inspect.toJS)
-      ..setProperty('file'.toJS, handle);
+      ..setProperty('t'.toJS, WorkerMessage.openInstagram.toJS)
+      ..setProperty('files'.toJS, [for (final p in parts) _handleOf(p)].toJS);
     final data = await _request(message, onProgress);
+    return [
+      for (final c in data['list']! as List<Object?>)
+        IgConversation.fromJson(c! as Map<String, Object?>),
+    ];
+  }
+
+  @override
+  Future<ChatInspection> selectConversation(
+    int id, {
+    RunnerProgress? onProgress,
+  }) async {
+    final message = jsonEncode({'t': WorkerMessage.select, 'id': id});
+    final data = await _request(message.toJS, onProgress);
     return ChatInspection.fromJson(data);
   }
 

@@ -10,7 +10,7 @@ import 'protocol.dart';
 /// messages. Kept apart from the worker's entry point so it can be tested in
 /// a browser without starting a real worker.
 class WorkerHost {
-  WorkerHost(this._send, {this.now});
+  WorkerHost(this._send, {this.now, this.localTime});
 
   /// Posts a JSON string to the page.
   final void Function(String json) _send;
@@ -18,10 +18,14 @@ class WorkerHost {
   /// Fixed "today" for tests; the real clock otherwise.
   final DateTime? now;
 
+  /// Fixed time zone for tests; the device's otherwise.
+  final LocalTime? localTime;
+
   final AnalysisSession _session = AnalysisSession();
 
-  /// The last source opened, for tests: how many bytes were read.
-  BlobByteSource? lastSource;
+  /// The last sources opened, for tests: how many bytes were read.
+  List<BlobByteSource> lastSources = const [];
+  BlobByteSource? get lastSource => lastSources.isEmpty ? null : lastSources.last;
 
   void _post(Map<String, Object?> message) => _send(jsonEncode(message));
 
@@ -30,17 +34,14 @@ class WorkerHost {
   void _progress(int done, int total) =>
       _post({'t': WorkerMessage.progress, 'done': done, 'total': total});
 
-  /// Opens [file] and parses the chat; posts `inspected` or `error`.
-  Future<void> inspect(web.Blob file) async {
+  /// Runs one request and posts its answer: [type] with the data, or an error.
+  Future<void> _answer(
+    String type,
+    Future<Map<String, Object?>> Function() run,
+  ) async {
     try {
-      final source = BlobByteSource(file);
-      lastSource = source;
-      final info = await _session.inspect(
-        source,
-        now: now,
-        onProgress: _progress,
-      );
-      _post({'t': WorkerMessage.inspected, 'data': info.toJson()});
+      final data = await run();
+      _post({'t': type, 'data': data});
     } on FlashbackException catch (e) {
       _post({
         't': WorkerMessage.error,
@@ -58,31 +59,62 @@ class WorkerHost {
     }
   }
 
+  /// Opens [file] and parses the chat; posts `inspected` or `error`.
+  Future<void> inspect(web.Blob file) =>
+      _answer(WorkerMessage.inspected, () async {
+        final source = BlobByteSource(file);
+        lastSources = [source];
+        final info = await _session.inspect(
+          source,
+          now: now,
+          onProgress: _progress,
+        );
+        return info.toJson();
+      });
+
+  /// Opens the [parts] of an Instagram export and lists its conversations;
+  /// posts `conversations` or `error`. The parts are read in slices.
+  Future<void> openInstagram(List<web.Blob> parts) =>
+      _answer(WorkerMessage.conversations, () async {
+        lastSources = [for (final part in parts) BlobByteSource(part)];
+        final list = await _session.openInstagram(
+          lastSources,
+          onProgress: _progress,
+        );
+        return {
+          'list': [for (final c in list) c.toJson()],
+        };
+      });
+
   /// Handles a JSON command from the page.
   Future<void> command(String json) async {
+    final Map<String, Object?> message;
     try {
-      final message = jsonDecode(json) as Map<String, Object?>;
-      if (message['t'] != WorkerMessage.analyze) {
-        throw StateError('unknown command');
-      }
-      final result = await _session.analyze(
-        period: Period.values.byName(message['period']! as String),
-        customWord: message['word'] as String?,
-        onProgress: _progress,
-      );
-      _post({'t': WorkerMessage.result, 'data': result.toJson()});
-    } on FlashbackException catch (e) {
-      _post({
-        't': WorkerMessage.error,
-        'code': e.code.name,
-        'detail': e.detail,
-      });
-    } catch (e) {
-      _post({
-        't': WorkerMessage.error,
-        'code': null,
-        'detail': '${e.runtimeType}',
-      });
+      message = jsonDecode(json) as Map<String, Object?>;
+    } catch (_) {
+      return _answer('', () => throw StateError('not a command'));
+    }
+    switch (message['t']) {
+      case WorkerMessage.analyze:
+        return _answer(WorkerMessage.result, () async {
+          final result = await _session.analyze(
+            period: Period.values.byName(message['period']! as String),
+            customWord: message['word'] as String?,
+            onProgress: _progress,
+          );
+          return result.toJson();
+        });
+      case WorkerMessage.select:
+        return _answer(WorkerMessage.inspected, () async {
+          final info = await _session.selectConversation(
+            (message['id']! as num).toInt(),
+            localTime: localTime,
+            onProgress: _progress,
+          );
+          return info.toJson();
+        });
+      default:
+        return _answer('', () => throw StateError('unknown command'));
     }
   }
 }

@@ -27,6 +27,34 @@ class FileByteSource implements ByteSource {
   }
 }
 
+/// A file that is opened by the first read and can be closed in between:
+/// the next read opens it again.
+class PathByteSource implements ByteSource {
+  PathByteSource(this._path) : length = File(_path).lengthSync();
+
+  final String _path;
+  RandomAccessFile? _file;
+
+  @override
+  final int length;
+
+  @override
+  String get name => 'picked file';
+
+  @override
+  Future<Uint8List> read(int start, int end) async {
+    final file = _file ??= await File(_path).open();
+    await file.setPosition(start);
+    return file.read(end - start);
+  }
+
+  Future<void> close() async {
+    final file = _file;
+    _file = null;
+    await file?.close();
+  }
+}
+
 /// Runs the analysis session in a background Dart isolate.
 ///
 /// The isolate receives a file path, opens the file itself and keeps the
@@ -76,7 +104,7 @@ class IsolateRunner implements AnalysisRunner {
       switch (message['t']) {
         case 'progress':
           _onProgress?.call(message['done']! as int, message['total']! as int);
-        case 'inspected' || 'result':
+        case 'inspected' || 'result' || 'conversations':
           pending?.complete(message['data']! as Map<Object?, Object?>);
         case 'error':
           final code = message['code'] as String?;
@@ -116,6 +144,8 @@ class IsolateRunner implements AnalysisRunner {
     _onProgress = onProgress;
     try {
       await _start();
+      // cancel() can come between the request and this moment.
+      if (_closed) throw const AnalysisCancelled();
       _commands!.send(command);
       final data = await completer.future;
       return data.cast<String, Object?>();
@@ -131,6 +161,30 @@ class IsolateRunner implements AnalysisRunner {
     RunnerProgress? onProgress,
   }) async {
     final data = await _request(['inspect', file.path], onProgress);
+    return ChatInspection.fromJson(_deepCast(data));
+  }
+
+  @override
+  Future<List<IgConversation>> openInstagram(
+    List<PickedFile> parts, {
+    RunnerProgress? onProgress,
+  }) async {
+    final data = await _request([
+      'openInstagram',
+      [for (final part in parts) part.path],
+    ], onProgress);
+    return [
+      for (final c in _deepCast(data)['list']! as List<Object?>)
+        IgConversation.fromJson(c! as Map<String, Object?>),
+    ];
+  }
+
+  @override
+  Future<ChatInspection> selectConversation(
+    int id, {
+    RunnerProgress? onProgress,
+  }) async {
+    final data = await _request(['select', id], onProgress);
     return ChatInspection.fromJson(_deepCast(data));
   }
 
@@ -188,6 +242,15 @@ Object? _castValue(Object? value) => switch (value) {
 void _isolateMain(SendPort out) {
   final commands = ReceivePort();
   final session = AnalysisSession();
+  // The parts of the open Instagram export. They are opened for one command
+  // at a time, so that nothing holds the picker's copies in between.
+  var parts = <PathByteSource>[];
+  Future<void> closeParts() async {
+    for (final part in parts) {
+      await part.close();
+    }
+  }
+
   out.send(commands.sendPort);
 
   void progress(int done, int total) =>
@@ -204,6 +267,35 @@ void _isolateMain(SendPort out) {
             progress,
           );
           out.send({'t': 'inspected', 'data': info.toJson()});
+        case 'openInstagram':
+          parts = [
+            for (final path in command[1]! as List<Object?>)
+              PathByteSource(path! as String),
+          ];
+          try {
+            final list = await session.openInstagram(
+              parts,
+              onProgress: progress,
+            );
+            out.send({
+              't': 'conversations',
+              'data': {
+                'list': [for (final c in list) c.toJson()],
+              },
+            });
+          } finally {
+            await closeParts();
+          }
+        case 'select':
+          try {
+            final info = await session.selectConversation(
+              command[1]! as int,
+              onProgress: progress,
+            );
+            out.send({'t': 'inspected', 'data': info.toJson()});
+          } finally {
+            await closeParts();
+          }
         case 'analyze':
           final result = await session.analyze(
             period: Period.values.byName(command[1]! as String),
