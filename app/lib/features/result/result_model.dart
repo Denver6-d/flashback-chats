@@ -75,7 +75,7 @@ class FastestStrip {
     required this.label,
     required this.name,
     required this.nameColor,
-    required this.within,
+    required this.share,
   });
 
   final String label;
@@ -83,7 +83,9 @@ class FastestStrip {
   /// The faster person's name, or "tie".
   final String name;
   final Color nameColor;
-  final String within;
+
+  /// The share of replies within an hour.
+  final String share;
 }
 
 /// Everything the summary card shows, as plain text and numbers.
@@ -243,21 +245,17 @@ CardData buildCardData(AnalysisResult r, List<Person> people, Phrases p) {
   FastestStrip? fastest;
   final fr = r.fastestReplier;
   if (fr.available) {
-    // A winner shows their own time. On a tie the strip shows the slower of
-    // the two times, which is true for both people.
+    // A winner shows their own share; a tie shows the share of both people's
+    // replies together, which lies between their two shares.
     final winner = fr.winner;
-    final a = fr.perSender[0].medianSeconds ?? 0;
-    final b = fr.perSender[1].medianSeconds ?? 0;
-    final shown = winner ?? (b > a ? 1 : 0);
-    final side = fr.perSender[shown];
+    final percent = winner == null
+        ? fr.sharedPercent
+        : fr.perSender[winner].percent;
     fastest = FastestStrip(
       label: p.fastestLabel,
       name: winner == null ? p.tie : people[winner].name,
       nameColor: winner == null ? FbColors.text : _personColor(winner),
-      within: p.stripWithin(
-        side.withinValue ?? 0,
-        side.withinUnit ?? underMinuteUnit,
-      ),
+      share: p.stripShare(percent ?? 0),
     );
   }
 
@@ -283,13 +281,14 @@ CardData buildCardData(AnalysisResult r, List<Person> people, Phrases p) {
 
 // --- bottom sheets -------------------------------------------------------------
 
-/// One person's line in a sheet: name, value and a bar.
+/// One person's line in a sheet: name, value, a bar and optional details.
 class SheetRow {
   const SheetRow({
     required this.name,
     required this.value,
     required this.fraction,
     required this.color,
+    this.details = const [],
   });
 
   final String name;
@@ -298,6 +297,9 @@ class SheetRow {
   /// Bar length, 0 to 1.
   final double fraction;
   final Color color;
+
+  /// Lines of text under the bar.
+  final List<String> details;
 }
 
 /// The content of a tile's bottom sheet.
@@ -315,25 +317,6 @@ class SheetContent {
 
   /// Sentences from the phrase builders, one paragraph each.
   final List<String> notes;
-}
-
-/// The shortest bar a sheet draws, so a bar is never empty.
-const double minSheetBar = 0.06;
-
-/// Floor for the faster median when scaling the slower bar: half a minute.
-/// A median of 0 (minute-precision files) would otherwise empty the bar.
-const double replyBarFloorSeconds = 30;
-
-/// Bar lengths of the reply-speed sheet, for medians [a] and [b] in seconds.
-/// On a tie both are full. Otherwise the faster bar is full and the slower
-/// one is max(faster, 30 s) / slower, never shorter than [minSheetBar].
-List<double> replyBars(double a, double b, {required bool tie}) {
-  if (tie || a == b) return const [1, 1];
-  final faster = a < b ? a : b;
-  final slower = a < b ? b : a;
-  final floor = faster < replyBarFloorSeconds ? replyBarFloorSeconds : faster;
-  final scaled = (floor / slower).clamp(minSheetBar, 1.0).toDouble();
-  return a < b ? [1, scaled] : [scaled, 1];
 }
 
 /// At most this many silent-day ranges are listed in the sheet.
@@ -540,14 +523,6 @@ SheetContent buildSheet(
     case TileId.fastest:
       final s = r.fastestReplier;
       final winner = s.winner;
-      final medians = [for (final side in s.perSender) side.medianSeconds ?? 0];
-      final bars = replyBars(medians[0], medians[1], tie: winner == null);
-      String value(int i) => p.replyDuration(
-        s.perSender[i].withinValue ?? 0,
-        s.perSender[i].withinUnit ?? underMinuteUnit,
-      );
-      final first = winner ?? 0;
-      final second = 1 - first;
       return SheetContent(
         title: p.fastestTitle,
         headline: p.fastestHeadline(winner == null ? null : people[winner]),
@@ -555,25 +530,41 @@ SheetContent buildSheet(
           for (var i = 0; i < 2; i++)
             SheetRow(
               name: people[i].name,
-              value: value(i),
-              fraction: bars[i],
+              value: p.percent(s.perSender[i].percent ?? 0),
+              fraction: _share(
+                s.perSender[i].withinHour,
+                s.perSender[i].replies,
+              ),
               color: _personColor(i),
+              details: _replyDetails(s.perSender[i], people[i], r, p),
             ),
         ],
-        notes: [
-          if (winner == null)
-            p.replyTieSentence
-          else
-            p.replySentence(
-              people[first],
-              s.perSender[first].withinValue ?? 0,
-              s.perSender[first].withinUnit ?? underMinuteUnit,
-              people[second],
-              s.perSender[second].withinValue ?? 0,
-              s.perSender[second].withinUnit ?? underMinuteUnit,
-            ),
-          p.replyNote,
-        ],
+        notes: [if (winner == null) p.replyTieSentence, p.replyNote],
       );
   }
+}
+
+/// Under one person's bar: their usual reply time while chatting and the
+/// longest they left the other waiting.
+List<String> _replyDetails(
+  ReplierSide side,
+  Person person,
+  AnalysisResult r,
+  Phrases p,
+) {
+  final usual = side.usual;
+  final longest = side.longest;
+  final from = side.longestFrom;
+  return [
+    if (usual != null) p.usualReply(person, usual.value, usual.unit),
+    if (longest != null && from != null)
+      p.longestWait(
+        person,
+        longest.value,
+        longest.unit,
+        // A wait can begin before the window, where the day and month alone
+        // could mean either year.
+        p.date(from, year: needsYear(r) || from.compareTo(r.startDate) < 0),
+      ),
+  ];
 }

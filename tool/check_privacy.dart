@@ -146,6 +146,8 @@ void main() {
         "default-src 'self'",
         "connect-src 'self'",
         'Referrer-Policy: no-referrer',
+        '! Report-To',
+        '! NEL',
       ]) {
         if (!text.contains(required)) {
           errors.add('$webDir/_headers: missing "$required"');

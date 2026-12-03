@@ -104,9 +104,7 @@ List<CardCase> cardCases() {
       streakEnd: '2025-05-18',
       silent: const [SilentRange('2021-07-01', '2022-10-23', 480)],
       winner: 0,
-      medians: const [10800, 39600],
-      within: const [3, 11],
-      withinUnits: const ['hour', 'hour'],
+      withinHour: const [400, 100],
     ),
   };
   return [

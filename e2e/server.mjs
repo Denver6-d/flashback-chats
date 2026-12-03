@@ -35,15 +35,18 @@ const types = {
 };
 
 /** Parses the Cloudflare Pages `_headers` format: a path pattern line, then
- * indented `Name: value` lines. Only `/*` and exact paths are used here. */
+ * indented `Name: value` lines, or `! Name` to detach a header. Only `/*` and
+ * exact paths are used here. */
 export function parseHeaders(text) {
   const rules = [];
   let current = null;
   for (const raw of text.split(/\r?\n/)) {
     if (!raw.trim() || raw.trim().startsWith('#')) continue;
     if (!/^\s/.test(raw)) {
-      current = { pattern: raw.trim(), headers: {} };
+      current = { pattern: raw.trim(), headers: {}, detached: [] };
       rules.push(current);
+    } else if (current && raw.trim().startsWith('! ')) {
+      current.detached.push(raw.trim().slice(2).trim());
     } else if (current) {
       const at = raw.indexOf(':');
       current.headers[raw.slice(0, at).trim()] = raw.slice(at + 1).trim();
@@ -58,7 +61,13 @@ function headersFor(rules, path) {
     const p = rule.pattern;
     const matches = p === '/*' || p === path ||
       (p.endsWith('/*') && path.startsWith(p.slice(0, -1)));
-    if (matches) Object.assign(out, rule.headers);
+    if (!matches) continue;
+    Object.assign(out, rule.headers);
+    for (const name of rule.detached) {
+      for (const key of Object.keys(out)) {
+        if (key.toLowerCase() === name.toLowerCase()) delete out[key];
+      }
+    }
   }
   return out;
 }

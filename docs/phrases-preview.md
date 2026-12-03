@@ -35,17 +35,24 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
    مرات», «بفارق 660 مقطعًا»), while the headline keeps «586 صورة وستيكر» and
    «1,700 ريلز» as designed.
 4. Texts that are not in the designs: the tie and "nothing in this period"
-   sentences, «وصلتم إلى … في يوم واحد!» (the design has «612 رسالة في يوم
-   واحد!»), and the first line of the reply-speed sheet.
+   sentences, and «وصلتم إلى … في يوم واحد!» (the design has «612 رسالة في يوم
+   واحد!»).
 5. New on 2 Dec 2026, after the phone test:
-   - a reply time under one minute reads «أقل من دقيقة» («عادةً في أقل من
-     دقيقة» on the card); a tie on reply speed uses «تعادل: كلاكما يرد
-     بالسرعة نفسها تقريبًا.»;
+   - a reply time under one minute reads «أقل من دقيقة»;
    - the photos-and-stickers headline follows the number rules: «ولا صورة
      ولا ستيكر», «صورة أو ستيكر واحد», «صورتان أو ستيكران», «3 صور
      وستيكرز», «11 صورة وستيكر». The forms for 0, 1 and 2 are new wording;
    - «ريلز» is treated as a word that does not change («3 ريلز», «11 ريلز»),
      with «ريلز واحد» and «مقطعا ريلز» for 1 and 2.
+6. New on 3 Dec 2026, the share of replies within an hour:
+   - the card strip is «97% خلال ساعة» / "97% within an hour" (your wording);
+   - the two lines under each person's bar («وقت رده / ردها المعتاد أثناء
+     المحادثة», «أطول انتظار قبل رده / ردها»), the note and the tie sentence
+     are new wording;
+   - 100% is shown only when every reply came within the hour, and 0% only
+     when none did; anything between reads 1% to 99%;
+   - the "no starts" sentence lost «لم يتوقف الكلام 6 ساعات كاملة»: it is no
+     longer the rule.
 
 ## 1. Counts
 
@@ -108,17 +115,17 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
 
 ## 3. Card values
 
-### Longest streak, custom word, usually within
+### Longest streak, custom word, replies within an hour
 
-| n | أطول سلسلة | الكلمة | الأسرع ردًا (دقائق) | الأسرع ردًا (ساعات) | English |
-|---|---|---|---|---|---|
-| 0 | ولا يوم | ولا مرة | — | — | 0 days / 0 times |
-| 1 | يوم واحد | مرة واحدة | عادةً خلال دقيقة | عادةً خلال ساعة | 1 day / 1 time / Usually within 1 min / Usually within 1 h |
-| 2 | يومان | مرتان | عادةً خلال دقيقتين | عادةً خلال ساعتين | 2 days / 2 times / Usually within 2 min / Usually within 2 h |
-| 3 | 3 أيام | 3 مرات | عادةً خلال 3 دقائق | عادةً خلال 3 ساعات | 3 days / 3 times / Usually within 3 min / Usually within 3 h |
-| 11 | 11 يومًا | 11 مرة | عادةً خلال 11 دقيقة | عادةً خلال 11 ساعة | 11 days / 11 times / Usually within 11 min / Usually within 11 h |
-| 100 | 100 يوم | 100 مرة | عادةً خلال 100 دقيقة | عادةً خلال 100 ساعة | 100 days / 100 times / Usually within 100 min / Usually within 100 h |
-| 101 | 101 يوم | 101 مرة | عادةً خلال 101 دقيقة | عادةً خلال 101 ساعة | 101 days / 101 times / Usually within 101 min / Usually within 101 h |
+| n | أطول سلسلة | الكلمة | الأسرع ردًا (نسبة) | English |
+|---|---|---|---|---|
+| 0 | ولا يوم | ولا مرة | 0% خلال ساعة | 0 days / 0 times / 0% within an hour |
+| 1 | يوم واحد | مرة واحدة | 1% خلال ساعة | 1 day / 1 time / 1% within an hour |
+| 2 | يومان | مرتان | 2% خلال ساعة | 2 days / 2 times / 2% within an hour |
+| 3 | 3 أيام | 3 مرات | 3% خلال ساعة | 3 days / 3 times / 3% within an hour |
+| 11 | 11 يومًا | 11 مرة | 11% خلال ساعة | 11 days / 11 times / 11% within an hour |
+| 100 | 100 يوم | 100 مرة | 100% خلال ساعة | 100 days / 100 times / 100% within an hour |
+| 101 | 101 يوم | 101 مرة | — | 101 days / 101 times |
 
 ### Days without messages (tile, then sheet headline)
 
@@ -273,7 +280,7 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 
 | الفارق | هو (علي يتقدّم) | هي (سارة تتقدّم) |
 |---|---|---|
-| 0 | لا بدايات جديدة في هذه الفترة: لم يتوقف الكلام 6 ساعات كاملة. | تعادل تام: العدد نفسه لكل منكما. |
+| 0 | لا بدايات جديدة في هذه الفترة. | تعادل تام: العدد نفسه لكل منكما. |
 | 1 | بدأ علي المحادثة أكثر من سارة، بفارق مرة واحدة. | بدأت سارة المحادثة أكثر من علي، بفارق مرة واحدة. |
 | 2 | بدأ علي المحادثة أكثر من سارة، بفارق مرتين. | بدأت سارة المحادثة أكثر من علي، بفارق مرتين. |
 | 3 | بدأ علي المحادثة أكثر من سارة، بفارق ثلاث مرات. | بدأت سارة المحادثة أكثر من علي، بفارق ثلاث مرات. |
@@ -283,7 +290,7 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 
 | Difference | He (Ali leads) | She (Sara leads) |
 |---|---|---|
-| 0 | No new conversation started in this period: the chat never paused for a full 6 hours. | A perfect tie: the same number for each of you. |
+| 0 | No new conversation started in this period. | A perfect tie: the same number for each of you. |
 | 1 | Ali started the conversation 1 more time than Sara. | Sara started the conversation 1 more time than Ali. |
 | 2 | Ali started the conversation 2 more times than Sara. | Sara started the conversation 2 more times than Ali. |
 | 3 | Ali started the conversation 3 more times than Sara. | Sara started the conversation 3 more times than Ali. |
@@ -351,30 +358,25 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 
 ## 6. Other sheet sentences
 
-### Reply speed (the faster person comes first)
+### Replies: the lines under each person's bar
 
-| الدقائق | هو أسرع | هي أسرع | English |
+|  | هو | هي | English |
 |---|---|---|---|
-| أقل من دقيقة ثم 2 | يرد علي عادةً في أقل من دقيقة، وترد سارة خلال دقيقتين. | ترد سارة عادةً في أقل من دقيقة، ويرد علي خلال دقيقتين. | Sara usually replies in under a minute, and Ali within 2 minutes. |
-| 1 ثم 6 | يرد علي عادةً خلال دقيقة واحدة، وترد سارة خلال ست دقائق. | ترد سارة عادةً خلال دقيقة واحدة، ويرد علي خلال ست دقائق. | Sara usually replies within 1 minute, and Ali within 6 minutes. |
-| 2 ثم 7 | يرد علي عادةً خلال دقيقتين، وترد سارة خلال سبع دقائق. | ترد سارة عادةً خلال دقيقتين، ويرد علي خلال سبع دقائق. | Sara usually replies within 2 minutes, and Ali within 7 minutes. |
-| 3 ثم 8 | يرد علي عادةً خلال ثلاث دقائق، وترد سارة خلال ثماني دقائق. | ترد سارة عادةً خلال ثلاث دقائق، ويرد علي خلال ثماني دقائق. | Sara usually replies within 3 minutes, and Ali within 8 minutes. |
-| 11 ثم 16 | يرد علي عادةً خلال إحدى عشرة دقيقة، وترد سارة خلال ست عشرة دقيقة. | ترد سارة عادةً خلال إحدى عشرة دقيقة، ويرد علي خلال ست عشرة دقيقة. | Sara usually replies within 11 minutes, and Ali within 16 minutes. |
-| 100 ثم 105 | يرد علي عادةً خلال مئة دقيقة، وترد سارة خلال 105 دقائق. | ترد سارة عادةً خلال مئة دقيقة، ويرد علي خلال 105 دقائق. | Sara usually replies within 100 minutes, and Ali within 105 minutes. |
-| 101 ثم 106 | يرد علي عادةً خلال 101 دقيقة، وترد سارة خلال 106 دقائق. | ترد سارة عادةً خلال 101 دقيقة، ويرد علي خلال 106 دقائق. | Sara usually replies within 101 minutes, and Ali within 106 minutes. |
-| 3 ساعات ثم 11 ساعة | يرد علي عادةً خلال ثلاث ساعات، وترد سارة خلال إحدى عشرة ساعة. | ترد سارة عادةً خلال ثلاث ساعات، ويرد علي خلال إحدى عشرة ساعة. | Sara usually replies within 3 hours, and Ali within 11 hours. |
-
-### Reply time of one person (sheet rows) and the card strip
-
-|  | الصف | الشريط | English row | English strip |
-|---|---|---|---|---|
-| 0 underMinute | أقل من دقيقة | عادةً في أقل من دقيقة | under a minute | Usually under 1 min |
-| 1 minute | دقيقة واحدة | عادةً خلال دقيقة | 1 minute | Usually within 1 min |
-| 2 minute | دقيقتان | عادةً خلال دقيقتين | 2 minutes | Usually within 2 min |
-| 3 minute | 3 دقائق | عادةً خلال 3 دقائق | 3 minutes | Usually within 3 min |
-| 11 minute | 11 دقيقة | عادةً خلال 11 دقيقة | 11 minutes | Usually within 11 min |
-| 1 hour | ساعة واحدة | عادةً خلال ساعة | 1 hour | Usually within 1 h |
-| 3 hour | 3 ساعات | عادةً خلال 3 ساعات | 3 hours | Usually within 3 h |
+| usual: 0 underMinute | وقت رده المعتاد أثناء المحادثة: أقل من دقيقة | وقت ردها المعتاد أثناء المحادثة: أقل من دقيقة | Usual reply while chatting: under a minute |
+| usual: 1 minute | وقت رده المعتاد أثناء المحادثة: دقيقة واحدة | وقت ردها المعتاد أثناء المحادثة: دقيقة واحدة | Usual reply while chatting: 1 minute |
+| usual: 2 minute | وقت رده المعتاد أثناء المحادثة: دقيقتان | وقت ردها المعتاد أثناء المحادثة: دقيقتان | Usual reply while chatting: 2 minutes |
+| usual: 3 minute | وقت رده المعتاد أثناء المحادثة: 3 دقائق | وقت ردها المعتاد أثناء المحادثة: 3 دقائق | Usual reply while chatting: 3 minutes |
+| usual: 11 minute | وقت رده المعتاد أثناء المحادثة: 11 دقيقة | وقت ردها المعتاد أثناء المحادثة: 11 دقيقة | Usual reply while chatting: 11 minutes |
+| usual: 1 hour | وقت رده المعتاد أثناء المحادثة: ساعة واحدة | وقت ردها المعتاد أثناء المحادثة: ساعة واحدة | Usual reply while chatting: 1 hour |
+| usual: 3 hour | وقت رده المعتاد أثناء المحادثة: 3 ساعات | وقت ردها المعتاد أثناء المحادثة: 3 ساعات | Usual reply while chatting: 3 hours |
+| longest: 0 underMinute | أطول انتظار قبل رده: أقل من دقيقة، بدأ في 12 مارس | أطول انتظار قبل ردها: أقل من دقيقة، بدأ في 12 مارس 2026 | Longest wait for a reply: under a minute, from 12 March |
+| longest: 2 minute | أطول انتظار قبل رده: دقيقتان، بدأ في 12 مارس | أطول انتظار قبل ردها: دقيقتان، بدأ في 12 مارس 2026 | Longest wait for a reply: 2 minutes, from 12 March |
+| longest: 1 hour | أطول انتظار قبل رده: ساعة واحدة، بدأ في 12 مارس | أطول انتظار قبل ردها: ساعة واحدة، بدأ في 12 مارس 2026 | Longest wait for a reply: 1 hour, from 12 March |
+| longest: 25 hour | أطول انتظار قبل رده: 25 ساعة، بدأ في 12 مارس | أطول انتظار قبل ردها: 25 ساعة، بدأ في 12 مارس 2026 | Longest wait for a reply: 25 hours, from 12 March |
+| longest: 2 day | أطول انتظار قبل رده: يومان، بدأ في 12 مارس | أطول انتظار قبل ردها: يومان، بدأ في 12 مارس 2026 | Longest wait for a reply: 2 days, from 12 March |
+| longest: 3 day | أطول انتظار قبل رده: 3 أيام، بدأ في 12 مارس | أطول انتظار قبل ردها: 3 أيام، بدأ في 12 مارس 2026 | Longest wait for a reply: 3 days, from 12 March |
+| longest: 11 day | أطول انتظار قبل رده: 11 يومًا، بدأ في 12 مارس | أطول انتظار قبل ردها: 11 يومًا، بدأ في 12 مارس 2026 | Longest wait for a reply: 11 days, from 12 March |
+| longest: 14 day | أطول انتظار قبل رده: 14 يومًا، بدأ في 12 مارس | أطول انتظار قبل ردها: 14 يومًا، بدأ في 12 مارس 2026 | Longest wait for a reply: 14 days, from 12 March |
 
 ### Most active day
 
@@ -401,9 +403,9 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 | العربية | English |
 |---|---|
 | تعادل تام: العدد نفسه لكل منكما. | A perfect tie: the same number for each of you. |
-| تعادل: كلاكما يرد بالسرعة نفسها تقريبًا. | A tie: you both reply about as fast. |
+| تعادل: نسبة الردود خلال ساعة متقاربة جدًا بينكما. | A tie: your shares of replies within an hour are very close. |
 | لم يمرّ يوم واحد بلا رسائل. | Not a single day went by without messages. |
-| نحسب الوقت من آخر رسالة للطرف الآخر حتى أول رد، داخل المحادثة نفسها فقط. الرد بعد أكثر من 6 ساعات لا يُحسب. | We measure the time from the other person's last message to the first reply, within the same conversation only. A reply after more than 6 hours is not counted. |
+| نحسب نسبة الردود التي وصلت خلال ساعة من آخر رسالة للطرف الآخر. الانتظار الأطول من 14 يومًا لا يُعدّ ردًا. | We count the share of replies sent within an hour of the other person's last message. A wait of more than 14 days is not a reply. |
 | ملف أندرويد بدون وسائط لا يفرّق بين الصور والستيكرز والفيديو والصوت، فجمعناها كلها هنا. | An Android export without media does not tell photos, stickers, videos and voice notes apart, so we counted them all together here. |
 | و12 أخرى | and 12 more |
 

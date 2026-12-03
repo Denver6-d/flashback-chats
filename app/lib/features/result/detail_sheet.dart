@@ -176,6 +176,14 @@ class _RowBar extends StatelessWidget {
             ),
           ),
         ),
+        for (var i = 0; i < row.details.length; i++) ...[
+          SizedBox(height: i == 0 ? 8 : 2),
+          Text(
+            row.details[i],
+            key: ValueKey('sheet-detail-$index-$i'),
+            style: rubik(13, color: FbColors.textSoft, height: 1.5),
+          ),
+        ],
       ],
     );
   }

@@ -36,11 +36,14 @@ enum Counted {
   photoSticker,
 }
 
-/// "Usually within" units reported by the core's fastest-replier stat.
-Counted durationUnit(String unit) =>
-    unit == 'hour' ? Counted.hour : Counted.minute;
+/// The units of the core's reply times and waits.
+Counted durationUnit(String unit) => switch (unit) {
+  'day' => Counted.day,
+  'hour' => Counted.hour,
+  _ => Counted.minute,
+};
 
-/// The core's unit for a median under one minute («أقل من دقيقة»).
+/// The core's unit for a time under one minute («أقل من دقيقة»).
 const String underMinuteUnit = 'underMinute';
 
 /// Silent days are "only a few" when they are at most a tenth of the window.
@@ -121,13 +124,14 @@ abstract class Phrases {
 
   /// The custom word in quotation marks.
   String quoted(String word);
-  String usuallyWithin(int value, String unit);
 
-  /// [usuallyWithin] as it stands on the card's one-line strip, where space
-  /// is tight. The same text unless a language needs a shorter form.
-  String stripWithin(int value, String unit) => usuallyWithin(value, unit);
+  /// A whole percentage: «97%».
+  String percent(int value) => '$value%';
 
-  /// One person's reply time in the sheet: «أقل من دقيقة», «3 دقائق».
+  /// The card's strip: the share of replies within an hour.
+  String stripShare(int percent);
+
+  /// A reply time or a wait: «أقل من دقيقة», «3 دقائق», «يومان».
   String replyDuration(int value, String unit);
 
   // --- sheet titles and headlines ----------------------------------------------
@@ -160,7 +164,7 @@ abstract class Phrases {
   /// Both people have the same, non-zero count.
   String get tieSentence;
 
-  /// The reply-speed sheet when nobody is faster.
+  /// The reply sheet when the two shares are too close to name a winner.
   String get replyTieSentence;
   String noMedia(CardVariant variant);
   String get noLaughs;
@@ -178,15 +182,13 @@ abstract class Phrases {
   String get noSilentDays;
   String andMore(int n);
 
-  /// [faster] comes first; each side has its own "usually within" value.
-  String replySentence(
-    Person faster,
-    int fasterValue,
-    String fasterUnit,
-    Person slower,
-    int slowerValue,
-    String slowerUnit,
-  );
+  /// One person's usual reply time while chatting.
+  String usualReply(Person person, int value, String unit);
+
+  /// The longest [person] left the other waiting; [from] is the formatted
+  /// date the wait began.
+  String longestWait(Person person, int value, String unit, String from);
+
   String get replyNote;
   String get untypedMediaNote;
 }

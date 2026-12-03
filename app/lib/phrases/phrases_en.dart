@@ -144,24 +144,8 @@ class EnglishPhrases extends Phrases {
       ? 'under a minute'
       : countCard(value < 1 ? 1 : value, durationUnit(unit));
 
-  String _within(int value, String unit) => unit == underMinuteUnit
-      ? 'in under a minute'
-      : 'within ${countCard(value < 1 ? 1 : value, durationUnit(unit))}';
-
   @override
-  String usuallyWithin(int value, String unit) {
-    if (unit == underMinuteUnit) return 'Usually under a minute';
-    final v = value < 1 ? 1 : value;
-    return 'Usually within ${countCard(v, durationUnit(unit))}';
-  }
-
-  /// English is long for the strip, so the unit is abbreviated there.
-  @override
-  String stripWithin(int value, String unit) {
-    if (unit == underMinuteUnit) return 'Usually under 1 min';
-    final v = value < 1 ? 1 : value;
-    return 'Usually within ${digits(v)} ${unit == 'hour' ? 'h' : 'min'}';
-  }
+  String stripShare(int percent) => '${this.percent(percent)} within an hour';
 
   // --- sheet titles and headlines ----------------------------------------------
 
@@ -259,7 +243,8 @@ class EnglishPhrases extends Phrases {
   String get tieSentence => 'A perfect tie: the same number for each of you.';
 
   @override
-  String get replyTieSentence => 'A tie: you both reply about as fast.';
+  String get replyTieSentence =>
+      'A tie: your shares of replies within an hour are very close.';
 
   @override
   String noMedia(CardVariant variant) => switch (variant) {
@@ -273,9 +258,7 @@ class EnglishPhrases extends Phrases {
   @override
   String get noVoice => 'No voice messages in this period.';
   @override
-  String get noStarts =>
-      'No new conversation started in this period: '
-      'the chat never paused for a full 6 hours.';
+  String get noStarts => 'No new conversation started in this period.';
   @override
   String noWord(String word) => 'Nobody wrote ${quoted(word)} in this period.';
 
@@ -302,23 +285,17 @@ class EnglishPhrases extends Phrases {
   String andMore(int n) => 'and ${digits(n)} more';
 
   @override
-  String replySentence(
-    Person faster,
-    int fasterValue,
-    String fasterUnit,
-    Person slower,
-    int slowerValue,
-    String slowerUnit,
-  ) {
-    return '${_n(faster)} usually replies ${_within(fasterValue, fasterUnit)}, '
-        'and ${_n(slower)} ${_within(slowerValue, slowerUnit)}.';
-  }
+  String usualReply(Person person, int value, String unit) =>
+      'Usual reply while chatting: ${replyDuration(value, unit)}';
+
+  @override
+  String longestWait(Person person, int value, String unit, String from) =>
+      'Longest wait for a reply: ${replyDuration(value, unit)}, from $from';
 
   @override
   String get replyNote =>
-      "We measure the time from the other person's last message to the "
-      'first reply, within the same conversation only. A reply after more '
-      'than 6 hours is not counted.';
+      "We count the share of replies sent within an hour of the other "
+      "person's last message. A wait of more than 14 days is not a reply.";
 
   @override
   String get untypedMediaNote =>

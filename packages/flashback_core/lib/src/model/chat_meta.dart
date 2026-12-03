@@ -68,7 +68,8 @@ class ChatMeta {
   final int pastedLines;
 
   /// Timestamps have no seconds (WhatsApp on Android): a reply in the same
-  /// minute measures 0, the next minute 60 seconds.
+  /// minute measures 0, the next minute 60 seconds. A fact about the file; no
+  /// stat depends on it.
   final bool minutePrecision;
 
   final List<ChatWarning> warnings;

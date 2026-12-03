@@ -99,17 +99,24 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
    مرات», «بفارق 660 مقطعًا»), while the headline keeps «586 صورة وستيكر» and
    «1,700 ريلز» as designed.
 4. Texts that are not in the designs: the tie and "nothing in this period"
-   sentences, «وصلتم إلى … في يوم واحد!» (the design has «612 رسالة في يوم
-   واحد!»), and the first line of the reply-speed sheet.
+   sentences, and «وصلتم إلى … في يوم واحد!» (the design has «612 رسالة في يوم
+   واحد!»).
 5. New on 2 Dec 2026, after the phone test:
-   - a reply time under one minute reads «أقل من دقيقة» («عادةً في أقل من
-     دقيقة» on the card); a tie on reply speed uses «تعادل: كلاكما يرد
-     بالسرعة نفسها تقريبًا.»;
+   - a reply time under one minute reads «أقل من دقيقة»;
    - the photos-and-stickers headline follows the number rules: «ولا صورة
      ولا ستيكر», «صورة أو ستيكر واحد», «صورتان أو ستيكران», «3 صور
      وستيكرز», «11 صورة وستيكر». The forms for 0, 1 and 2 are new wording;
    - «ريلز» is treated as a word that does not change («3 ريلز», «11 ريلز»),
      with «ريلز واحد» and «مقطعا ريلز» for 1 and 2.
+6. New on 3 Dec 2026, the share of replies within an hour:
+   - the card strip is «97% خلال ساعة» / "97% within an hour" (your wording);
+   - the two lines under each person's bar («وقت رده / ردها المعتاد أثناء
+     المحادثة», «أطول انتظار قبل رده / ردها»), the note and the tie sentence
+     are new wording;
+   - 100% is shown only when every reply came within the hour, and 0% only
+     when none did; anything between reads 1% to 99%;
+   - the "no starts" sentence lost «لم يتوقف الكلام 6 ساعات كاملة»: it is no
+     longer the rule.
 ''');
 
   // --- 1. counts -------------------------------------------------------------
@@ -187,27 +194,19 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
 
   // --- 3. card values ------------------------------------------------------------
   b.writeln('## 3. Card values\n');
-  b.writeln('### Longest streak, custom word, usually within\n');
+  b.writeln('### Longest streak, custom word, replies within an hour\n');
   b.writeln(
     _table(
-      [
-        'n',
-        'أطول سلسلة',
-        'الكلمة',
-        'الأسرع ردًا (دقائق)',
-        'الأسرع ردًا (ساعات)',
-        'English',
-      ],
+      ['n', 'أطول سلسلة', 'الكلمة', 'الأسرع ردًا (نسبة)', 'English'],
       [
         for (final n in values)
           [
             '$n',
             ar.countCard(n, Counted.day),
             ar.countCard(n, Counted.time),
-            n == 0 ? '—' : ar.stripWithin(n, 'minute'),
-            n == 0 ? '—' : ar.stripWithin(n, 'hour'),
+            n > 100 ? '—' : ar.stripShare(n),
             '${en.countCard(n, Counted.day)} / ${en.countCard(n, Counted.time)}'
-                '${n == 0 ? '' : ' / ${en.stripWithin(n, 'minute')} / ${en.stripWithin(n, 'hour')}'}',
+                '${n > 100 ? '' : ' / ${en.stripShare(n)}'}',
           ],
       ],
     ),
@@ -366,37 +365,10 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
 
   // --- 6. other sentences --------------------------------------------------------------
   b.writeln('## 6. Other sheet sentences\n');
-  b.writeln('### Reply speed (the faster person comes first)\n');
+  b.writeln('### Replies: the lines under each person\'s bar\n');
   b.writeln(
     _table(
-      ['الدقائق', 'هو أسرع', 'هي أسرع', 'English'],
-      [
-        [
-          'أقل من دقيقة ثم 2',
-          ar.replySentence(ali, 0, underMinuteUnit, sara, 2, 'minute'),
-          ar.replySentence(sara, 0, underMinuteUnit, ali, 2, 'minute'),
-          en.replySentence(saraEn, 0, underMinuteUnit, aliEn, 2, 'minute'),
-        ],
-        for (final n in values.where((n) => n > 0))
-          [
-            '$n ثم ${n + 5}',
-            ar.replySentence(ali, n, 'minute', sara, n + 5, 'minute'),
-            ar.replySentence(sara, n, 'minute', ali, n + 5, 'minute'),
-            en.replySentence(saraEn, n, 'minute', aliEn, n + 5, 'minute'),
-          ],
-        [
-          '3 ساعات ثم 11 ساعة',
-          ar.replySentence(ali, 3, 'hour', sara, 11, 'hour'),
-          ar.replySentence(sara, 3, 'hour', ali, 11, 'hour'),
-          en.replySentence(saraEn, 3, 'hour', aliEn, 11, 'hour'),
-        ],
-      ],
-    ),
-  );
-  b.writeln('### Reply time of one person (sheet rows) and the card strip\n');
-  b.writeln(
-    _table(
-      ['', 'الصف', 'الشريط', 'English row', 'English strip'],
+      ['', 'هو', 'هي', 'English'],
       [
         for (final (v, u) in const [
           (0, underMinuteUnit),
@@ -408,11 +380,26 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
           (3, 'hour'),
         ])
           [
-            '$v $u',
-            ar.replyDuration(v, u),
-            ar.stripWithin(v, u),
-            en.replyDuration(v, u),
-            en.stripWithin(v, u),
+            'usual: $v $u',
+            ar.usualReply(ali, v, u),
+            ar.usualReply(sara, v, u),
+            en.usualReply(saraEn, v, u),
+          ],
+        for (final (v, u) in const [
+          (0, underMinuteUnit),
+          (2, 'minute'),
+          (1, 'hour'),
+          (25, 'hour'),
+          (2, 'day'),
+          (3, 'day'),
+          (11, 'day'),
+          (14, 'day'),
+        ])
+          [
+            'longest: $v $u',
+            ar.longestWait(ali, v, u, ar.date('2026-03-12')),
+            ar.longestWait(sara, v, u, ar.date('2026-03-12', year: true)),
+            en.longestWait(saraEn, v, u, en.date('2026-03-12')),
           ],
       ],
     ),

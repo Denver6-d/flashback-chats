@@ -136,27 +136,31 @@ void main() {
       expect(ar.startsLabel(null), 'من يبدأ أكثر');
     });
 
-    test('reply sentence under a minute, and the tie sentence', () {
+    test('reply lines of the sheet, and the tie sentence', () {
       expect(
-        plain(ar.replySentence(sara, 0, underMinuteUnit, ali, 1, 'minute')),
-        'ترد سارة عادةً في أقل من دقيقة، ويرد علي خلال دقيقة واحدة.',
-      );
-      expect(ar.replyTieSentence, 'تعادل: كلاكما يرد بالسرعة نفسها تقريبًا.');
-    });
-
-    test('reply sentence, numbers in words after «خلال»', () {
-      expect(
-        plain(ar.replySentence(sara, 3, 'minute', ali, 8, 'minute')),
-        'ترد سارة عادةً خلال ثلاث دقائق، ويرد علي خلال ثماني دقائق.',
+        ar.usualReply(ali, 0, underMinuteUnit),
+        'وقت رده المعتاد أثناء المحادثة: أقل من دقيقة',
       );
       expect(
-        plain(ar.replySentence(ali, 0, 'minute', sara, 2, 'hour')),
-        'يرد علي عادةً خلال دقيقة واحدة، وترد سارة خلال ساعتين.',
+        ar.usualReply(sara, 2, 'hour'),
+        'وقت ردها المعتاد أثناء المحادثة: ساعتان',
       );
       expect(
-        plain(ar.replySentence(ali, 25, 'minute', sara, 11, 'hour')),
-        'يرد علي عادةً خلال خمس وعشرين دقيقة، '
-        'وترد سارة خلال إحدى عشرة ساعة.',
+        ar.longestWait(ali, 2, 'day', '12 مارس'),
+        'أطول انتظار قبل رده: يومان، بدأ في 12 مارس',
+      );
+      expect(
+        ar.longestWait(sara, 11, 'day', '12 مارس 2026'),
+        'أطول انتظار قبل ردها: 11 يومًا، بدأ في 12 مارس 2026',
+      );
+      expect(
+        ar.replyTieSentence,
+        'تعادل: نسبة الردود خلال ساعة متقاربة جدًا بينكما.',
+      );
+      expect(
+        ar.replyNote,
+        'نحسب نسبة الردود التي وصلت خلال ساعة من آخر رسالة للطرف الآخر. '
+        'الانتظار الأطول من 14 يومًا لا يُعدّ ردًا.',
       );
     });
   });
@@ -186,18 +190,15 @@ void main() {
       expect(ar.unitAfterDigits(12480, Counted.message), 'رسالة');
       expect(ar.unitAfterDigits(5, Counted.message), 'رسائل');
       expect(ar.digits(12480), '12,480');
-      expect(ar.usuallyWithin(3, 'minute'), 'عادةً خلال 3 دقائق');
-      expect(ar.usuallyWithin(25, 'minute'), 'عادةً خلال 25 دقيقة');
-      expect(ar.usuallyWithin(4, 'hour'), 'عادةً خلال 4 ساعات');
-      expect(ar.usuallyWithin(1, 'minute'), 'عادةً خلال دقيقة');
-      expect(ar.usuallyWithin(2, 'minute'), 'عادةً خلال دقيقتين');
-      expect(ar.usuallyWithin(1, 'hour'), 'عادةً خلال ساعة');
+      expect(ar.percent(97), '97%');
+      expect(ar.stripShare(97), '97% خلال ساعة');
+      expect(ar.stripShare(0), '0% خلال ساعة');
       // Under a minute is never "1 minute" (owner report, 2 Dec 2026).
-      expect(ar.usuallyWithin(0, underMinuteUnit), 'عادةً في أقل من دقيقة');
-      expect(ar.stripWithin(0, underMinuteUnit), 'عادةً في أقل من دقيقة');
       expect(ar.replyDuration(0, underMinuteUnit), 'أقل من دقيقة');
       expect(ar.replyDuration(1, 'minute'), 'دقيقة واحدة');
       expect(ar.replyDuration(8, 'minute'), '8 دقائق');
+      expect(ar.replyDuration(25, 'hour'), '25 ساعة');
+      expect(ar.replyDuration(3, 'day'), '3 أيام');
     });
 
     test('silent days: none, a few, many', () {
@@ -348,10 +349,6 @@ void main() {
         plain(en.moreMedia(amy, tom, 660, CardVariant.instagram)),
         'Amy sent 660 more reels than Tom.',
       );
-      expect(
-        plain(en.replySentence(amy, 3, 'minute', tom, 1, 'hour')),
-        'Amy usually replies within 3 minutes, and Tom within 1 hour.',
-      );
     });
 
     test('card text and dates', () {
@@ -363,30 +360,33 @@ void main() {
       expect(en.mediaHeadline(1700, CardVariant.instagram), '1,700 reels');
       expect(en.mediaHeadline(1, CardVariant.untyped), '1 time');
       expect(en.and, '&');
-      expect(en.usuallyWithin(3, 'minute'), 'Usually within 3 minutes');
-      expect(en.usuallyWithin(0, 'minute'), 'Usually within 1 minute');
-      expect(en.usuallyWithin(0, underMinuteUnit), 'Usually under a minute');
-      expect(en.stripWithin(0, underMinuteUnit), 'Usually under 1 min');
+      expect(en.percent(97), '97%');
+      expect(en.stripShare(97), '97% within an hour');
       expect(en.replyDuration(0, underMinuteUnit), 'under a minute');
+      expect(en.replyDuration(1, 'minute'), '1 minute');
+      expect(en.replyDuration(3, 'day'), '3 days');
+      const tom = Person('Tom', Gender.he);
       expect(
-        plain(
-          en.replySentence(
-            const Person('Amy', Gender.she),
-            0,
-            underMinuteUnit,
-            const Person('Tom', Gender.he),
-            2,
-            'minute',
-          ),
-        ),
-        'Amy usually replies in under a minute, and Tom within 2 minutes.',
+        en.usualReply(tom, 0, underMinuteUnit),
+        'Usual reply while chatting: under a minute',
       );
-      expect(en.replyTieSentence, 'A tie: you both reply about as fast.');
-      // The card's one-line strip abbreviates the unit in English only.
-      expect(en.stripWithin(3, 'minute'), 'Usually within 3 min');
-      expect(en.stripWithin(0, 'minute'), 'Usually within 1 min');
-      expect(en.stripWithin(11, 'hour'), 'Usually within 11 h');
-      expect(Phrases.of('ar').stripWithin(3, 'minute'), 'عادةً خلال 3 دقائق');
+      expect(
+        en.usualReply(tom, 3, 'minute'),
+        'Usual reply while chatting: 3 minutes',
+      );
+      expect(
+        en.longestWait(tom, 1, 'hour', '12 March'),
+        'Longest wait for a reply: 1 hour, from 12 March',
+      );
+      expect(
+        en.replyTieSentence,
+        'A tie: your shares of replies within an hour are very close.',
+      );
+      expect(
+        en.replyNote,
+        "We count the share of replies sent within an hour of the other "
+        "person's last message. A wait of more than 14 days is not a reply.",
+      );
       expect(en.silentValue(0, 365), 'None');
       expect(en.silentValue(3, 365), '3 only');
       expect(en.silentValue(120, 365), '120 days');
@@ -415,6 +415,9 @@ void main() {
     for (final p in [ar, en]) {
       final all = [
         p.replyNote,
+        p.replyTieSentence,
+        p.usualReply(ali, 3, 'minute'),
+        p.longestWait(ali, 3, 'day', ''),
         p.untypedMediaNote,
         p.noStarts,
         p.tieSentence,

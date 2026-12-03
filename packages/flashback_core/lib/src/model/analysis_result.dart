@@ -1,4 +1,5 @@
 import '../stats/card_variant.dart';
+import '../stats/fastest_replier.dart';
 import 'message_kind.dart';
 import 'period.dart';
 
@@ -38,7 +39,7 @@ class SplitStat {
       {'available': available, 'total': total, 'perSender': perSender};
 }
 
-/// Who starts conversations: a first message after a gap of six hours or more.
+/// Who starts conversations (plan section 8).
 class StartsStat {
   const StartsStat({
     required this.total,
@@ -188,47 +189,93 @@ class MostActiveDayStat {
       };
 }
 
-/// One person's reply speed.
+Map<String, Object?>? _timeJson(WithinTime? t) =>
+    t == null ? null : {'value': t.value, 'unit': t.unit};
+
+WithinTime? _time(Object? json) {
+  if (json == null) return null;
+  final map = _map(json);
+  return WithinTime((map['value']! as num).toInt(), map['unit']! as String);
+}
+
+/// How one person replies. Everything but the counts is null when this person
+/// has no reply in the window.
 class ReplierSide {
   const ReplierSide({
     required this.replies,
-    required this.medianSeconds,
-    required this.withinValue,
-    required this.withinUnit,
+    required this.withinHour,
+    required this.percent,
+    required this.usualSeconds,
+    required this.usual,
+    required this.longestSeconds,
+    required this.longest,
+    required this.longestFrom,
   });
+
+  const ReplierSide.none()
+      : replies = 0,
+        withinHour = 0,
+        percent = null,
+        usualSeconds = null,
+        usual = null,
+        longestSeconds = null,
+        longest = null,
+        longestFrom = null;
 
   factory ReplierSide.fromJson(Map<String, Object?> json) => ReplierSide(
         replies: (json['replies']! as num).toInt(),
-        medianSeconds: (json['medianSeconds'] as num?)?.toDouble(),
-        withinValue: (json['withinValue'] as num?)?.toInt(),
-        withinUnit: json['withinUnit'] as String?,
+        withinHour: (json['withinHour']! as num).toInt(),
+        percent: (json['percent'] as num?)?.toInt(),
+        usualSeconds: (json['usualSeconds'] as num?)?.toDouble(),
+        usual: _time(json['usual']),
+        longestSeconds: (json['longestSeconds'] as num?)?.toDouble(),
+        longest: _time(json['longest']),
+        longestFrom: json['longestFrom'] as String?,
       );
 
+  /// Replies after a wait of at most 14 days.
   final int replies;
 
-  /// Null when this person has no replies in the window.
-  final double? medianSeconds;
+  /// How many of [replies] came within an hour.
+  final int withinHour;
 
-  /// "Usually within [withinValue] [withinUnit]"; unit is "underMinute"
-  /// (value 0), "minute" or "hour".
-  final int? withinValue;
-  final String? withinUnit;
+  /// [withinHour] of [replies] as a whole percentage (see [sharePercent]).
+  final int? percent;
+
+  /// The median wait while chatting (waits under six hours only); null when
+  /// every wait was longer.
+  final double? usualSeconds;
+  final WithinTime? usual;
+
+  /// The longest this person left the other waiting for a reply.
+  final double? longestSeconds;
+  final WithinTime? longest;
+
+  /// The day that wait began: the date of the message being answered. It can
+  /// lie before the window.
+  final String? longestFrom;
 
   Map<String, Object?> toJson() => {
         'replies': replies,
-        'medianSeconds': medianSeconds,
-        'withinValue': withinValue,
-        'withinUnit': withinUnit,
+        'withinHour': withinHour,
+        'percent': percent,
+        'usualSeconds': usualSeconds,
+        'usual': _timeJson(usual),
+        'longestSeconds': longestSeconds,
+        'longest': _timeJson(longest),
+        'longestFrom': longestFrom,
       };
 }
 
-/// Fastest replier. When [available] is false the card hides the strip.
+/// Fastest replier: who sends more of their replies within an hour. When
+/// [available] is false the card hides the strip.
 class FastestReplierStat {
   const FastestReplierStat({
     required this.available,
     required this.perSender,
     required this.winner,
     required this.tie,
+    required this.sharedPercent,
   });
 
   factory FastestReplierStat.fromJson(Map<String, Object?> json) =>
@@ -240,6 +287,7 @@ class FastestReplierStat {
         ],
         winner: (json['winner'] as num?)?.toInt(),
         tie: json['tie']! as bool,
+        sharedPercent: (json['sharedPercent'] as num?)?.toInt(),
       );
 
   /// Both people have at least ten replies in the window.
@@ -250,11 +298,17 @@ class FastestReplierStat {
   final int? winner;
   final bool tie;
 
+  /// The share within an hour over both people's replies together; a tie
+  /// shows it. It always lies between the two people's own shares. Null when
+  /// unavailable.
+  final int? sharedPercent;
+
   Map<String, Object?> toJson() => {
         'available': available,
         'perSender': [for (final s in perSender) s.toJson()],
         'winner': winner,
         'tie': tie,
+        'sharedPercent': sharedPercent,
       };
 }
 

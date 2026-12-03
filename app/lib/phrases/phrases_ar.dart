@@ -216,25 +216,8 @@ class ArabicPhrases extends Phrases {
   @override
   String quoted(String word) => '«$word»';
 
-  /// «خلال ثلاث دقائق» in a sentence, «في أقل من دقيقة» under a minute.
-  String _withinWords(int value, String unit) => unit == underMinuteUnit
-      ? 'في أقل من دقيقة'
-      : 'خلال ${countWords(value < 1 ? 1 : value, durationUnit(unit))}';
-
   @override
-  String usuallyWithin(int value, String unit) {
-    if (unit == underMinuteUnit) return 'عادةً في أقل من دقيقة';
-    final noun = _noun(durationUnit(unit));
-    final String amount;
-    if (value <= 1) {
-      amount = noun.singular;
-    } else if (value == 2) {
-      amount = noun.dualOblique;
-    } else {
-      amount = arCountDigits(value, noun);
-    }
-    return 'عادةً خلال $amount';
-  }
+  String stripShare(int percent) => '${this.percent(percent)} خلال ساعة';
 
   @override
   String replyDuration(int value, String unit) => unit == underMinuteUnit
@@ -372,7 +355,8 @@ class ArabicPhrases extends Phrases {
   String get tieSentence => 'تعادل تام: العدد نفسه لكل منكما.';
 
   @override
-  String get replyTieSentence => 'تعادل: كلاكما يرد بالسرعة نفسها تقريبًا.';
+  String get replyTieSentence =>
+      'تعادل: نسبة الردود خلال ساعة متقاربة جدًا بينكما.';
 
   @override
   String noMedia(CardVariant variant) => switch (variant) {
@@ -386,8 +370,7 @@ class ArabicPhrases extends Phrases {
   @override
   String get noVoice => 'لا رسائل صوتية في هذه الفترة.';
   @override
-  String get noStarts =>
-      'لا بدايات جديدة في هذه الفترة: لم يتوقف الكلام 6 ساعات كاملة.';
+  String get noStarts => 'لا بدايات جديدة في هذه الفترة.';
   @override
   String noWord(String word) => 'لم يكتب أحد ${quoted(word)} في هذه الفترة.';
 
@@ -414,24 +397,19 @@ class ArabicPhrases extends Phrases {
   String andMore(int n) => 'و${digits(n)} أخرى';
 
   @override
-  String replySentence(
-    Person faster,
-    int fasterValue,
-    String fasterUnit,
-    Person slower,
-    int slowerValue,
-    String slowerUnit,
-  ) {
-    return '${_v(faster, 'يرد', 'ترد')} ${_n(faster)} عادةً '
-        '${_withinWords(fasterValue, fasterUnit)}، '
-        'و${_v(slower, 'يرد', 'ترد')} ${_n(slower)} '
-        '${_withinWords(slowerValue, slowerUnit)}.';
-  }
+  String usualReply(Person person, int value, String unit) =>
+      'وقت ${_v(person, 'رده', 'ردها')} المعتاد أثناء المحادثة: '
+      '${replyDuration(value, unit)}';
+
+  @override
+  String longestWait(Person person, int value, String unit, String from) =>
+      'أطول انتظار قبل ${_v(person, 'رده', 'ردها')}: '
+      '${replyDuration(value, unit)}، بدأ في $from';
 
   @override
   String get replyNote =>
-      'نحسب الوقت من آخر رسالة للطرف الآخر حتى أول رد، داخل المحادثة نفسها '
-      'فقط. الرد بعد أكثر من 6 ساعات لا يُحسب.';
+      'نحسب نسبة الردود التي وصلت خلال ساعة من آخر رسالة للطرف الآخر. '
+      'الانتظار الأطول من 14 يومًا لا يُعدّ ردًا.';
 
   @override
   String get untypedMediaNote =>

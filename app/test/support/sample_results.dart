@@ -41,9 +41,18 @@ AnalysisResult sampleResult({
   List<int> activeDayCounts = const [290, 322],
   bool fastest = true,
   int? winner = 1,
-  List<double> medians = const [470, 170],
-  List<int> within = const [8, 3],
-  List<String> withinUnits = const ['minute', 'minute'],
+
+  /// Replies within an hour, of 400 per person.
+  List<int> withinHour = const [364, 388],
+  List<WithinTime> usual = const [
+    WithinTime(8, 'minute'),
+    WithinTime(3, 'minute'),
+  ],
+  List<WithinTime> longest = const [
+    WithinTime(3, 'day'),
+    WithinTime(9, 'hour'),
+  ],
+  List<String> longestFrom = const ['2026-03-12', '2026-07-01'],
 }) {
   final mediaStat = split(media);
   const none = SplitStat.unavailable();
@@ -93,13 +102,20 @@ AnalysisResult sampleResult({
         for (var i = 0; i < 2; i++)
           ReplierSide(
             replies: fastest ? 400 : 3,
-            medianSeconds: fastest ? medians[i] : null,
-            withinValue: fastest ? within[i] : null,
-            withinUnit: fastest ? withinUnits[i] : null,
+            withinHour: fastest ? withinHour[i] : 3,
+            percent: fastest ? sharePercent(withinHour[i], 400) : 100,
+            usualSeconds: 60,
+            usual: usual[i],
+            longestSeconds: 3600,
+            longest: longest[i],
+            longestFrom: longestFrom[i],
           ),
       ],
       winner: fastest ? winner : null,
       tie: fastest && winner == null,
+      sharedPercent: fastest
+          ? sharePercent(withinHour[0] + withinHour[1], 800)
+          : null,
     ),
   );
 }

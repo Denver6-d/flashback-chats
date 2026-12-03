@@ -72,7 +72,8 @@ In the project, and for your account, keep these **off**:
 
 - **Web Analytics** (Cloudflare's analytics script). The site must not load
   any script that is not its own; the Content-Security-Policy would block it
-  anyway, and the end-to-end test would fail on it.
+  anyway. (The end-to-end tests run on the local build, so they cannot see a
+  setting you change here.)
 - Do not connect a Git repository for automatic builds: deploy the folder you
   built and tested.
 - If you later add a custom domain, keep **Rocket Loader**, **Email Address
@@ -90,6 +91,9 @@ In the project, and for your account, keep these **off**:
    The answer must contain `content-security-policy: default-src 'self'; …`,
    `referrer-policy: no-referrer` and `permissions-policy: camera=(), …`.
 
+   Look also for `report-to:` and `nel:` (see the next section). They should
+   be gone.
+
 2. On the iPhone, in Safari, open https://flashback-chats.pages.dev and run the
    whole WhatsApp flow with a test chat. Check:
    - picking the `.zip` from the Files app;
@@ -99,6 +103,35 @@ In the project, and for your account, keep these **off**:
    - Share → **Add to Home Screen**, then open it from the home screen;
    - with **Airplane Mode** on after the page has loaded, the flow still
      works.
+
+## Report-To and NEL: two headers Cloudflare adds
+
+Cloudflare can add two headers of its own: `Report-To` and `NEL` ("network
+error logging"). They ask the browser (Chrome and browsers built on it) to
+tell Cloudflare when a page of the site **failed to load**. Such a report
+holds the address of the page or file, the kind of error, the status code, a
+timing and the visitor's connection, not any content. **It carries no chat
+data:** a chat is never part of any address or request of this site.
+
+They are still requests to another address (`a.nel.cloudflare.com`) that the
+Content-Security-Policy does not control, so `app/web/_headers` asks
+Cloudflare to drop them:
+
+```
+  ! Report-To
+  ! NEL
+```
+
+Cloudflare's documentation says `! Name` removes "a default header or a header
+which has been added by a more pervasive rule". It does **not** say whether
+that includes these two, which its network may add afterwards, and this can
+only be seen on the live site. So after a deploy, look at the `curl` answer:
+
+- both are gone: nothing more to do;
+- one is still there: it is a header added by the host, which the site cannot
+  remove. On a custom domain you can switch it off yourself (your domain in the
+  dashboard → **Network** → **Network Error Logging** off); Cloudflare documents
+  no such switch for `pages.dev` addresses.
 
 ## Taking it down
 

@@ -318,41 +318,101 @@ void main() {
     });
   });
 
-  group('who starts conversations (6-hour gap)', () {
-    test('first message, exactly six hours, and one second less', () {
+  group('who starts conversations', () {
+    test('six hours after their OWN message: exactly, and one second less', () {
       final t = Timeline()
-        ..add('2026-03-01 08:00:00', 0) // first message of the chat: A starts
+        ..add('2026-03-01 08:00:00', 0) // first message of the window: A starts
         ..add('2026-03-01 08:05:00', 1) // a reply
-        ..add('2026-03-01 14:05:00', 0) // exactly 6 h later: A starts
-        ..add('2026-03-01 20:04:59', 1) // 5 h 59 m 59 s: not a start
-        ..add('2026-03-02 09:00:00', 1) // 12 h 55 m: B starts
-        ..add('2026-03-02 14:59:00', 0, kind: MessageKind.call) // ignored
-        ..add('2026-03-02 15:00:00', 0); // exactly 6 h after B: A starts
+        ..add('2026-03-01 14:04:59', 1) // own message, 5 h 59 m 59 s: no start
+        ..add('2026-03-01 20:04:59', 1) // own message, exactly 6 h: B starts
+        ..add('2026-03-01 20:10:00', 0) // a reply
+        ..add('2026-03-02 02:09:59', 0) // own message, 5 h 59 m 59 s: no start
+        ..add('2026-03-02 08:10:00', 0); // own message, 6 h 1 s: A starts
       final r = t.run(Period.wholeChat);
-      expect(r.conversationStarts.perSender, [3, 1]);
-      expect(r.conversationStarts.total, 4);
+      expect(r.conversationStarts.perSender, [2, 1]);
+      expect(r.conversationStarts.total, 3);
       expect(r.conversationStarts.leader, 0);
+    });
+
+    test('after the OTHER person\'s message it is a late reply, not a start',
+        () {
+      final t = Timeline()
+        ..add('2026-03-01 08:00:00', 0) // A starts
+        ..add('2026-03-01 14:00:00', 1) // exactly 6 h: a late reply
+        ..add('2026-03-02 09:00:00', 0) // overnight: a late reply
+        ..add('2026-03-05 21:00:00', 1) // three and a half days: a late reply
+        ..add('2026-03-06 08:00:00', 1); // 11 h after their own: B starts
+      final r = t.run(Period.wholeChat);
+      expect(r.conversationStarts.perSender, [1, 1]);
+      expect(r.conversationStarts.leader, isNull);
+      expect(r.fastestReplier.perSender[0].replies, 1);
+      expect(r.fastestReplier.perSender[1].replies, 2);
+    });
+
+    test('more than 14 days is a start, whoever wrote last', () {
+      final exactly = Timeline()
+        ..add('2026-03-01 08:00:00', 0)
+        ..add('2026-03-15 08:00:00', 1); // exactly 14 days: a late reply
+      expect(exactly.run(Period.wholeChat).conversationStarts.perSender, [1, 0]);
+
+      final longer = Timeline()
+        ..add('2026-03-01 08:00:00', 0)
+        ..add('2026-03-15 08:00:01', 1) // one second more: B starts
+        ..add('2026-04-20 08:00:00', 1); // weeks after their own: B starts
+      final r = longer.run(Period.wholeChat);
+      expect(r.conversationStarts.perSender, [1, 2]);
+      expect(r.fastestReplier.perSender[1].replies, 0);
+    });
+
+    test('calls, deleted, blank and system lines neither start nor answer', () {
+      final t = Timeline()
+        ..add('2026-03-01 08:00', 0) // A starts
+        ..add('2026-03-01 08:30', 1, kind: MessageKind.call)
+        ..add('2026-03-01 09:00', 1, kind: MessageKind.deleted)
+        ..add('2026-03-01 09:30', 1, kind: MessageKind.blank)
+        ..add('2026-03-01 10:00', 1, kind: MessageKind.system)
+        ..add('2026-03-01 14:00', 0); // exactly 6 h after their own: A starts
+      final r = t.run(Period.wholeChat);
+      expect(r.conversationStarts.perSender, [2, 0]);
     });
 
     test('a tie has no leader', () {
       final t = Timeline()
-        ..add('2026-03-01 08:00', 0)
-        ..add('2026-03-02 08:00', 1);
+        ..add('2026-03-01 08:00', 0) // A starts
+        ..add('2026-03-01 08:01', 1)
+        ..add('2026-03-02 08:00', 1); // B starts
       final r = t.run(Period.wholeChat);
       expect(r.conversationStarts.perSender, [1, 1]);
       expect(r.conversationStarts.leader, isNull);
     });
 
-    test('the gap looks at the previous message even before the window', () {
+    test('the first message of the window is a start; later ones look at the '
+        'previous message', () {
       final t = Timeline()
         ..add('2026-03-01 10:00', 0)
         ..add('2026-03-24 23:30', 1) // the day before the window
-        ..add('2026-03-25 00:10', 0) // 40 minutes later: not a start
-        ..add('2026-03-31 10:00', 1); // days later: B starts
+        ..add('2026-03-25 00:10', 0) // first of the window: a start
+        ..add('2026-03-25 00:20', 1) // minutes later: a reply
+        ..add('2026-03-31 10:00', 1); // days after their own: B starts
       final week = t.run(Period.lastWeek);
       expect(week.startDate, '2026-03-25');
-      expect(week.conversationStarts.perSender, [0, 1]);
+      expect(week.conversationStarts.perSender, [1, 1]);
+      // Whole chat: A's first message, B after 23 days, B on the last day.
+      // 00:10 is a reply there.
       expect(t.run(Period.wholeChat).conversationStarts.perSender, [1, 2]);
+    });
+
+    test('the gap is measured from the previous message even before the '
+        'window', () {
+      final t = Timeline()
+        ..add('2026-03-01 10:00', 0)
+        ..add('2026-03-24 20:00', 1) // the day before the window
+        ..add('2026-03-25 00:10', 1) // first of the window: a start
+        ..add('2026-03-25 06:09', 1) // 5 h 59 m after their own: no start
+        ..add('2026-03-31 10:00', 0); // six days after B's: a late reply
+      final week = t.run(Period.lastWeek);
+      expect(week.conversationStarts.perSender, [0, 1]);
+      expect(week.fastestReplier.perSender[0].replies, 1);
     });
   });
 
@@ -439,37 +499,128 @@ void main() {
     });
   });
 
-  group('fastest replier', () {
-    test('a reply is measured from the LAST message of the other run', () {
+  group('fastest replier: the share of replies within an hour', () {
+    const day = 86400;
+
+    FastestReplierStat pingPong(List<int> b, List<int> a,
+            {ChatSource source = ChatSource.whatsapp,
+            bool minutePrecision = false}) =>
+        (Timeline(source: source, minutePrecision: minutePrecision)
+              ..pingPong('2026-03-01 08:00', b, a))
+            .run(Period.wholeChat)
+            .fastestReplier;
+
+    /// [late] waits of [slow] seconds, the rest of [n] waits of [fast].
+    List<int> waits(int n, int late, {int fast = 120, int slow = 7200}) => [
+          for (var i = 0; i < n; i++) i < late ? slow : fast,
+        ];
+
+    test('a wait runs from the LAST message of the other run', () {
       final t = Timeline()
         ..add('2026-03-01 10:00', 0)
         ..add('2026-03-01 10:01', 0)
-        ..add('2026-03-01 10:05', 0)
-        ..add('2026-03-01 10:07', 1) // B replies 120 s after 10:05
-        ..add('2026-03-01 10:08', 1) // a follow-up, not a reply
-        ..add('2026-03-01 10:10', 0); // A replies 120 s after 10:08
+        ..add('2026-03-01 11:30', 0)
+        ..add('2026-03-01 11:32', 1) // B: 2 minutes after 11:30
+        ..add('2026-03-01 11:33', 1) // a follow-up, not a reply
+        ..add('2026-03-01 11:35', 0); // A: 2 minutes after 11:33
       final f = t.run(Period.wholeChat).fastestReplier;
-      expect(f.perSender[1].replies, 1);
-      expect(f.perSender[1].medianSeconds, 120);
-      expect(f.perSender[0].replies, 1);
-      expect(f.perSender[0].medianSeconds, 120);
+      for (final side in f.perSender) {
+        expect([side.replies, side.withinHour, side.percent], [1, 1, 100]);
+        expect(side.usualSeconds, 120);
+        expect(side.longestSeconds, 120);
+      }
       expect(f.available, isFalse, reason: 'fewer than ten replies each');
       expect(f.winner, isNull);
       expect(f.tie, isFalse);
+      expect(f.sharedPercent, isNull);
     });
 
-    test('gaps of six hours or more are new conversations, not replies', () {
+    test('60 minutes is within the hour; one second more is not', () {
+      final t = Timeline()
+        ..add('2026-03-01 10:00:00', 0)
+        ..add('2026-03-01 11:00:00', 1)
+        ..add('2026-03-01 12:00:01', 0);
+      final f = t.run(Period.wholeChat).fastestReplier;
+      expect([f.perSender[1].replies, f.perSender[1].withinHour], [1, 1]);
+      expect([f.perSender[0].replies, f.perSender[0].withinHour], [1, 0]);
+      expect([f.perSender[1].percent, f.perSender[0].percent], [100, 0]);
+    });
+
+    test('overnight and multi-day waits all count as replies', () {
+      final t = Timeline()
+        ..add('2026-03-01 23:00', 0)
+        ..add('2026-03-02 09:00', 1) // overnight, 10 h
+        ..add('2026-03-02 09:05', 0) // 5 minutes
+        ..add('2026-03-05 09:05', 1) // three days
+        ..add('2026-03-05 09:06', 0); // 1 minute
+      final f = t.run(Period.wholeChat).fastestReplier;
+      final b = f.perSender[1];
+      expect([b.replies, b.withinHour, b.percent], [2, 0, 0]);
+      expect(b.usualSeconds, isNull, reason: 'no wait under six hours');
+      expect(b.usual, isNull);
+      expect(b.longest, const WithinTime(3, 'day'));
+      expect(b.longestFrom, '2026-03-02');
+      final a = f.perSender[0];
+      expect([a.replies, a.withinHour, a.percent], [2, 2, 100]);
+      expect(a.usualSeconds, 180, reason: 'the median of 300 s and 60 s');
+    });
+
+    test('exactly 14 days is a reply; one second more is not', () {
       final t = Timeline()
         ..add('2026-03-01 08:00:00', 0)
-        ..add('2026-03-01 13:59:59', 1) // 5 h 59 m 59 s: a reply
-        ..add('2026-03-02 08:00:00', 0) // a start
-        ..add('2026-03-02 14:00:00', 1); // exactly 6 h: a start, not a reply
-      final r = t.run(Period.wholeChat);
-      expect(r.fastestReplier.perSender[1].replies, 1);
-      expect(r.fastestReplier.perSender[1].medianSeconds, 21599);
-      expect(r.fastestReplier.perSender[0].replies, 0);
-      expect(r.fastestReplier.perSender[0].medianSeconds, isNull);
-      expect(r.conversationStarts.perSender, [2, 1]);
+        ..add('2026-03-15 08:00:00', 1) // exactly 14 days
+        ..add('2026-03-29 08:00:01', 0) // one second more: excluded
+        ..add('2026-03-29 08:01:01', 1);
+      final f = t.run(Period.wholeChat).fastestReplier;
+      expect(f.perSender[0].replies, 0);
+      expect(f.perSender[0].percent, isNull);
+      expect(f.perSender[0].longest, isNull);
+      expect(f.perSender[0].longestFrom, isNull);
+      expect([f.perSender[1].replies, f.perSender[1].withinHour], [2, 1]);
+      expect(f.perSender[1].longest, const WithinTime(14, 'day'));
+      expect(f.perSender[1].longestFrom, '2026-03-01');
+    });
+
+    test('the usual time is the median of the waits under six hours', () {
+      final f = pingPong(
+        [60, 120, 180, 240, 300, 360, 420, 480, 540, 600],
+        [30, 30, 30, 30, 30, 21599, 21600, 2 * day, 3 * day, 30],
+      );
+      expect(f.perSender[1].usualSeconds, 330);
+      expect(f.perSender[1].usual, const WithinTime(6, 'minute'));
+      // 30 six times and 21599; the three waits of 6 h and more are left out.
+      expect(f.perSender[0].usualSeconds, 30);
+      expect(f.perSender[0].usual, const WithinTime(0, WithinTime.underMinute));
+      expect(f.perSender[0].percent, 60);
+      expect(f.perSender[0].longest, const WithinTime(3, 'day'));
+    });
+
+    test('calls, deleted, blank and system (reaction) lines are ignored', () {
+      for (final source in ChatSource.values) {
+        for (final kind in [
+          MessageKind.call,
+          MessageKind.deleted,
+          MessageKind.blank,
+          MessageKind.system,
+        ]) {
+          final t = Timeline(source: source)
+            ..add('2026-03-01 10:00', 0)
+            ..add('2026-03-01 10:01', 1, kind: kind) // not a reply
+            ..add('2026-03-01 10:02', 0, kind: kind) // not the last message
+            ..add('2026-03-01 12:00', 1); // two hours after 10:00
+          final b = t.run(Period.wholeChat).fastestReplier.perSender[1];
+          expect([b.replies, b.withinHour], [1, 0], reason: kind.name);
+          expect(b.longestSeconds, 7200, reason: kind.name);
+        }
+      }
+    });
+
+    test('a media message or a caption answers like a text', () {
+      final t = Timeline()
+        ..add('2026-03-01 10:00', 0, kind: _photo)
+        ..add('2026-03-01 10:05', 1, kind: _voice);
+      final b = t.run(Period.wholeChat).fastestReplier.perSender[1];
+      expect([b.replies, b.withinHour], [1, 1]);
     });
 
     test('window edge: the reply must be inside, the question may be before',
@@ -479,60 +630,136 @@ void main() {
         ..add('2026-03-20 10:01', 1) // both before the window
         ..add('2026-03-24 23:59', 0) // question before the window…
         ..add('2026-03-25 00:01', 1) // …answered inside it: counts
-        ..add('2026-03-31 12:00', 0);
+        ..add('2026-03-31 12:00', 0); // six and a half days: counts
       final week = t.run(Period.lastWeek).fastestReplier;
       expect(week.perSender[1].replies, 1);
-      expect(week.perSender[1].medianSeconds, 120);
-      expect(week.perSender[0].replies, 0);
+      expect(week.perSender[1].usualSeconds, 120);
+      expect(week.perSender[1].longestFrom, '2026-03-24',
+          reason: 'the wait began before the window');
+      expect([week.perSender[0].replies, week.perSender[0].withinHour], [1, 0]);
       final whole = t.run(Period.wholeChat).fastestReplier;
       expect(whole.perSender[1].replies, 2);
-      expect(whole.perSender[1].medianSeconds, 90);
+      expect(whole.perSender[1].usualSeconds, 90);
+      expect(whole.perSender[0].replies, 2);
     });
 
-    test('median wins; "usually within X" is rounded up to minutes', () {
+    test('the longest wait is the most recent of equal ones', () {
       final t = Timeline()
-        ..pingPong('2026-03-01 10:00', List.filled(10, 120), List.filled(10, 600));
-      final f = t.run(Period.wholeChat).fastestReplier;
+        ..add('2026-03-01 08:00', 0)
+        ..add('2026-03-03 08:00', 1) // two days
+        ..add('2026-03-03 08:01', 0)
+        ..add('2026-03-05 08:01', 1); // two days again
+      final b = t.run(Period.wholeChat).fastestReplier.perSender[1];
+      expect(b.longest, const WithinTime(2, 'day'));
+      expect(b.longestFrom, '2026-03-03');
+    });
+
+    test('the higher share wins, whatever the speed while chatting', () {
+      // B answers in seconds but leaves 2 of 20 for two hours; A always takes
+      // half an hour.
+      final f = pingPong(
+        waits(20, 2, fast: 5),
+        List.filled(20, 1800),
+      );
       expect(f.available, isTrue);
       expect(f.tie, isFalse);
-      expect(f.winner, 1);
-      expect(f.perSender[1].replies, 10);
-      expect(f.perSender[1].medianSeconds, 120);
-      expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
-          [2, 'minute']);
-      expect(f.perSender[0].medianSeconds, 600);
-      expect([f.perSender[0].withinValue, f.perSender[0].withinUnit],
-          [10, 'minute']);
+      expect(f.winner, 0);
+      expect([f.perSender[0].percent, f.perSender[1].percent], [100, 90]);
+      expect(f.sharedPercent, 95);
     });
 
-    test('the median ignores outliers; even counts average the middle two', () {
-      final t = Timeline()
-        ..pingPong(
-          '2026-03-01 10:00',
-          [60, 120, 180, 240, 300, 360, 420, 480, 540, 600],
-          [30, 30, 30, 30, 30, 30, 30, 30, 30, 20000],
-        );
-      final f = t.run(Period.wholeChat).fastestReplier;
-      expect(f.perSender[1].medianSeconds, 330);
-      expect(f.perSender[0].replies, 10);
-      expect(f.perSender[0].medianSeconds, 30,
-          reason: 'one 5.5-hour reply does not move the median');
-      expect(f.winner, 0);
+    // The owner's chat (3 Dec 2026): both answer within minutes while
+    // chatting, but one person leaves about 14 messages for one to three
+    // days. The old rule ignored those replies, called the two equally fast,
+    // and even counted them as that person starting the conversation.
+    group('owner case: fast while chatting, sometimes silent for days', () {
+      AnalysisResult run({
+        ChatSource source = ChatSource.whatsapp,
+        bool minutePrecision = false,
+      }) {
+        final t = Timeline(source: source, minutePrecision: minutePrecision);
+        var now = Timeline.ms('2026-01-05 10:00');
+        void say(int sender, int afterSeconds) {
+          now += afterSeconds * 1000;
+          t.addAt(now, sender);
+        }
+
+        say(0, 0);
+        for (var episode = 0; episode < 14; episode++) {
+          for (var i = 0; i < 6; i++) {
+            say(1, 120);
+            say(0, 120);
+          }
+          say(1, (1 + episode % 3) * day); // one, two or three days later
+          say(0, 120);
+        }
+        return t.run(Period.wholeChat);
+      }
+
+      test('the other person wins', () {
+        for (final r in [
+          run(),
+          run(minutePrecision: true),
+          run(source: ChatSource.instagram),
+        ]) {
+          final f = r.fastestReplier;
+          expect(f.available, isTrue);
+          expect(f.winner, 0);
+          expect(f.tie, isFalse);
+          // A: 98 replies, all within the hour. B: 14 x 6 + 14 late.
+          expect([f.perSender[0].replies, f.perSender[0].withinHour], [98, 98]);
+          expect([f.perSender[1].replies, f.perSender[1].withinHour], [98, 84]);
+          expect([f.perSender[0].percent, f.perSender[1].percent], [100, 86]);
+        }
+      });
+
+      test('both are equally fast while chatting', () {
+        final f = run().fastestReplier;
+        expect([for (final s in f.perSender) s.usualSeconds], [120, 120]);
+        expect([for (final s in f.perSender) s.usual],
+            List.filled(2, const WithinTime(2, 'minute')));
+      });
+
+      test('the longest wait is there, with the day it began', () {
+        final f = run().fastestReplier;
+        expect(f.perSender[1].longest, const WithinTime(3, 'day'));
+        expect(f.perSender[1].longestSeconds, 3 * day);
+        // The last three-day wait, in the twelfth episode.
+        expect(f.perSender[1].longestFrom, '2026-01-26');
+        expect(f.perSender[0].longest, const WithinTime(2, 'minute'));
+      });
+
+      test('the late replies are not conversation starts', () {
+        expect(run().conversationStarts.perSender, [1, 0]);
+      });
     });
 
     test('fewer than ten replies for either person: unavailable', () {
-      final nine = Timeline()
-        ..pingPong('2026-03-01 10:00', List.filled(10, 60), List.filled(9, 600));
-      final f = nine.run(Period.wholeChat).fastestReplier;
-      expect(f.perSender[1].replies, 10);
-      expect(f.perSender[0].replies, 9);
-      expect(f.available, isFalse);
-      expect(f.winner, isNull);
-      expect(f.tie, isFalse);
+      final nine = pingPong(List.filled(10, 60), List.filled(9, 7200));
+      expect(nine.perSender[1].replies, 10);
+      expect(nine.perSender[0].replies, 9);
+      expect(nine.available, isFalse);
+      expect(nine.winner, isNull);
+      expect(nine.tie, isFalse);
+      expect(nine.sharedPercent, isNull);
 
-      final ten = Timeline()
-        ..pingPong('2026-03-01 10:00', List.filled(10, 60), List.filled(10, 600));
-      expect(ten.run(Period.wholeChat).fastestReplier.available, isTrue);
+      expect(pingPong(List.filled(10, 60), List.filled(10, 7200)).available,
+          isTrue);
+    });
+
+    test('a wait of more than 14 days does not count towards the ten', () {
+      final f = pingPong(
+        List.filled(11, 60),
+        [...List.filled(9, 60), 15 * day, 60],
+      );
+      expect(f.perSender[0].replies, 10);
+      expect(f.available, isTrue);
+      final fewer = pingPong(
+        List.filled(10, 60),
+        [...List.filled(9, 60), 15 * day],
+      );
+      expect(fewer.perSender[0].replies, 9);
+      expect(fewer.available, isFalse);
     });
 
     test('availability is per window', () {
@@ -547,165 +774,100 @@ void main() {
     });
 
     group('ties', () {
-      FastestReplierStat run(int b, int a) => (Timeline()
-            ..pingPong('2026-03-01 08:00', List.filled(10, b), List.filled(10, a)))
-          .run(Period.wholeChat)
-          .fastestReplier;
-
-      test('medians less than one minute apart', () {
-        final f = run(120, 170);
-        expect(f.available, isTrue);
+      test('the same share', () {
+        final f = pingPong(List.filled(10, 5), List.filled(10, 3600));
         expect(f.tie, isTrue);
         expect(f.winner, isNull);
+        expect(f.sharedPercent, 100);
       });
 
-      test('exactly one minute apart is not a tie by the minute rule', () {
-        final f = run(120, 180);
+      test('less than 2 points apart', () {
+        // 100 % against 59 of 60 (98.33 %).
+        final f = pingPong(List.filled(60, 60), waits(60, 1));
+        expect(f.tie, isTrue);
+        expect(f.winner, isNull);
+        expect([f.perSender[1].percent, f.perSender[0].percent], [100, 98]);
+        expect(f.sharedPercent, 99, reason: '119 of 120 together');
+      });
+
+      test('exactly 2 points apart is not a tie', () {
+        // 100 % against 49 of 50 (98 %).
+        final f = pingPong(List.filled(50, 60), waits(50, 1));
         expect(f.tie, isFalse);
         expect(f.winner, 1);
       });
 
-      test('less than 10 % apart', () {
-        final f = run(1000, 1099);
+      test('judged on the exact shares, not the rounded ones', () {
+        // 58 of 60 (96.67 %) and 57 of 60 (95 %): they read 97 and 95, two
+        // apart, but the real difference is 1.67 points.
+        final f = pingPong(waits(60, 2), waits(60, 3));
+        expect([f.perSender[1].percent, f.perSender[0].percent], [97, 95]);
         expect(f.tie, isTrue);
-        expect(f.winner, isNull);
+        expect(f.sharedPercent, 96);
       });
 
-      test('exactly 10 % apart is not a tie', () {
-        final f = run(900, 1000);
-        expect(f.tie, isFalse);
-        expect(f.winner, 1);
+      test('nobody within the hour', () {
+        final f = pingPong(List.filled(10, 7200), List.filled(10, 2 * day));
+        expect(f.tie, isTrue);
+        expect(f.sharedPercent, 0);
       });
 
-      test('clearly apart', () {
-        final f = run(1200, 1000);
+      test('different numbers of replies', () {
+        // A: 10 of 10. B: 9 of 11 (81.8 %).
+        final f = pingPong(waits(11, 2), List.filled(10, 60));
+        expect(f.perSender[1].replies, 11);
         expect(f.tie, isFalse);
         expect(f.winner, 0);
+        expect(f.sharedPercent, 90, reason: '19 of 21');
       });
     });
 
     group('minute precision (WhatsApp on Android)', () {
-      test('many zero-minute replies: the median is 0 and is kept', () {
-        final t = Timeline(minutePrecision: true)
-          ..pingPong(
-            '2026-03-01 08:00',
-            [0, 0, 0, 0, 0, 0, 60, 60, 60, 60, 60], // B: 11 replies, median 0
-            [0, 0, 0, 0, 0, 60, 60, 60, 60, 60], // A: 10 replies, median 30
-          );
-        final f = t.run(Period.wholeChat).fastestReplier;
+      test('replies in the same minute are real replies within the hour', () {
+        final f = pingPong(
+          List.filled(10, 0),
+          [0, 0, 0, 0, 0, 60, 60, 60, 60, 60],
+          minutePrecision: true,
+        );
         expect(f.available, isTrue);
-        expect(f.perSender[1].medianSeconds, 0);
-        expect(f.perSender[0].medianSeconds, 30);
-        expect(f.tie, isTrue, reason: '30 seconds apart');
-        expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
-            [0, WithinTime.underMinute],
-            reason: 'a 0 median reads "under a minute", never "1 minute"');
-      });
-
-      test('both medians zero: a tie', () {
-        final t = Timeline(minutePrecision: true)
-          ..pingPong('2026-03-01 08:00', List.filled(10, 0), List.filled(10, 0));
-        final f = t.run(Period.wholeChat).fastestReplier;
-        expect(f.perSender[0].medianSeconds, 0);
-        expect(f.perSender[1].medianSeconds, 0);
+        expect([f.perSender[1].replies, f.perSender[1].withinHour], [10, 10]);
+        expect(f.perSender[1].usualSeconds, 0);
+        expect(f.perSender[1].usual,
+            const WithinTime(0, WithinTime.underMinute));
+        expect(f.perSender[1].longest,
+            const WithinTime(0, WithinTime.underMinute));
+        expect(f.perSender[0].usualSeconds, 30);
+        expect(f.perSender[0].longest, const WithinTime(1, 'minute'));
         expect(f.tie, isTrue);
-        expect(f.winner, isNull);
+        expect(f.sharedPercent, 100);
       });
 
-      test('zero against two minutes: the zero side wins', () {
-        final t = Timeline(minutePrecision: true)
-          ..pingPong(
-              '2026-03-01 08:00', List.filled(10, 0), List.filled(10, 120));
-        final f = t.run(Period.wholeChat).fastestReplier;
-        expect(f.tie, isFalse);
+      test('60 minutes on the clock is within the hour, 61 is not', () {
+        final f = pingPong(
+          List.filled(10, 3600),
+          List.filled(10, 3660),
+          minutePrecision: true,
+        );
+        expect(f.perSender[1].percent, 100);
+        expect(f.perSender[0].percent, 0);
         expect(f.winner, 1);
-        expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
-            [0, WithinTime.underMinute]);
-        expect([f.perSender[0].withinValue, f.perSender[0].withinUnit],
-            [2, 'minute']);
-      });
-
-      // The owner's real Android chat (2 Dec 2026): one median 0 minutes,
-      // the other 1 minute. The card named a winner although both read
-      // "within one minute". With minute timestamps that is a tie.
-      test('owner case: 0 against 1 minute is a tie', () {
-        final t = Timeline(minutePrecision: true)
-          ..pingPong(
-              '2026-03-01 08:00', List.filled(12, 60), List.filled(12, 0));
-        final f = t.run(Period.wholeChat).fastestReplier;
-        expect(f.available, isTrue);
-        expect(f.perSender[0].medianSeconds, 0);
-        expect(f.perSender[1].medianSeconds, 60);
-        expect(f.tie, isTrue);
-        expect(f.winner, isNull);
-        expect([f.perSender[0].withinValue, f.perSender[0].withinUnit],
-            [0, WithinTime.underMinute]);
-        expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
-            [1, 'minute']);
-      });
-
-      test('one minute against two minutes is a tie too', () {
-        final t = Timeline(minutePrecision: true)
-          ..pingPong(
-              '2026-03-01 08:00', List.filled(10, 120), List.filled(10, 60));
-        final f = t.run(Period.wholeChat).fastestReplier;
-        expect(f.tie, isTrue);
-      });
-
-      test('a difference of more than one minute names a winner', () {
-        final t = Timeline(minutePrecision: true)
-          ..pingPong(
-              '2026-03-01 08:00', List.filled(10, 180), List.filled(10, 60));
-        final f = t.run(Period.wholeChat).fastestReplier;
-        expect(f.tie, isFalse);
-        expect(f.winner, 0);
       });
     });
 
     group('second precision (iPhone WhatsApp, Instagram)', () {
       for (final source in ChatSource.values) {
-        test('${source.name}: 20 s against 100 s names a winner', () {
-          final t = Timeline(source: source)
-            ..pingPong(
-                '2026-03-01 08:00', List.filled(10, 100), List.filled(10, 20));
-          final f = t.run(Period.wholeChat).fastestReplier;
-          expect(f.tie, isFalse, reason: 'the labels differ');
-          expect(f.winner, 0);
-          expect([f.perSender[0].withinValue, f.perSender[0].withinUnit],
-              [0, WithinTime.underMinute]);
-          expect([f.perSender[1].withinValue, f.perSender[1].withinUnit],
-              [2, 'minute']);
-        });
-
-        test('${source.name}: 20 s against 75 s is a tie (under a minute '
-            'apart)', () {
-          final t = Timeline(source: source)
-            ..pingPong(
-                '2026-03-01 08:00', List.filled(10, 75), List.filled(10, 20));
-          expect(t.run(Period.wholeChat).fastestReplier.tie, isTrue);
-        });
-
-        test('${source.name}: two medians under a minute are a tie', () {
-          final t = Timeline(source: source)
-            ..pingPong(
-                '2026-03-01 08:00', List.filled(10, 50), List.filled(10, 5));
-          final f = t.run(Period.wholeChat).fastestReplier;
-          expect(f.tie, isTrue, reason: 'both read "under a minute"');
-        });
-
-        test('${source.name}: the same label after rounding is a tie', () {
-          // 61 s and 119 s both read "within 2 minutes".
-          final t = Timeline(source: source)
-            ..pingPong(
-                '2026-03-01 08:00', List.filled(10, 119), List.filled(10, 61));
-          final f = t.run(Period.wholeChat).fastestReplier;
-          expect(f.tie, isTrue);
-          // 1 h 1 min and 1 h 29 min both read "within 1 hour", although
-          // 28 minutes apart.
-          final h = Timeline(source: source)
-            ..pingPong('2026-03-01 08:00', List.filled(10, 5340),
-                List.filled(10, 3660));
-          expect(h.run(Period.wholeChat).fastestReplier.tie, isTrue);
+        test('${source.name}: the same rules', () {
+          final f = pingPong(
+            waits(20, 1, fast: 20),
+            waits(20, 4, fast: 100),
+            source: source,
+          );
+          expect(f.winner, 1);
+          expect([f.perSender[1].percent, f.perSender[0].percent], [95, 80]);
+          expect(f.perSender[1].usual,
+              const WithinTime(0, WithinTime.underMinute));
+          expect(f.perSender[0].usual, const WithinTime(2, 'minute'));
+          expect(f.perSender[0].longest, const WithinTime(2, 'hour'));
         });
       }
     });
@@ -715,27 +877,49 @@ void main() {
       final t = Timeline()
         ..add('2026-03-01 10:05', 0)
         ..add('2026-03-01 10:04', 1);
-      final f = t.run(Period.wholeChat).fastestReplier;
-      expect(f.perSender[1].medianSeconds, 0);
+      final b = t.run(Period.wholeChat).fastestReplier.perSender[1];
+      expect(b.usualSeconds, 0);
+      expect(b.longestSeconds, 0);
+      expect(b.percent, 100);
     });
 
-    test('helpers: median, tie rule and "within" rounding', () {
+    test('the stat survives JSON, with and without replies', () {
+      for (final t in [
+        Timeline()..pingPong('2026-03-01 08:00', waits(12, 2), waits(12, 1)),
+        Timeline()..add('2026-03-01 08:00', 0)..add('2026-03-29 08:00', 1),
+      ]) {
+        final f = t.run(Period.wholeChat).fastestReplier;
+        final json = jsonDecode(jsonEncode(f.toJson())) as Map<String, Object?>;
+        expect(FastestReplierStat.fromJson(json).toJson(), f.toJson());
+      }
+    });
+
+    test('helpers: median, percentage, tie rule and the shown times', () {
       expect(medianSeconds([]).isNaN, isTrue);
       expect(medianSeconds([5]), 5);
       expect(medianSeconds([3, 1, 2]), 2);
       expect(medianSeconds([4, 1, 3, 2]), 2.5);
       expect(medianSeconds([0, 0, 0, 60]), 0);
 
-      expect(isReplyTie(0, 0), isTrue);
-      expect(isReplyTie(0, 59), isTrue);
-      expect(isReplyTie(0, 60), isFalse);
-      expect(isReplyTie(0, 60, minutePrecision: true), isTrue);
-      expect(isReplyTie(60, 120, minutePrecision: true), isTrue);
-      expect(isReplyTie(60, 121, minutePrecision: true), isFalse);
-      expect(isReplyTie(3600, 3900), isTrue, reason: 'under 10 % of 3900');
-      expect(isReplyTie(3600, 4000), isTrue, reason: 'both "1 hour"');
-      expect(isReplyTie(3600, 5400), isFalse, reason: '1 hour vs 2 hours');
-      expect(isReplyTie(600, 700), isFalse, reason: '10 vs 12 minutes');
+      expect(sharePercent(0, 0), 0);
+      expect(sharePercent(0, 10), 0);
+      expect(sharePercent(10, 10), 100);
+      expect(sharePercent(97, 100), 97);
+      expect(sharePercent(2, 3), 67);
+      expect(sharePercent(1, 8), 13, reason: '12.5 rounds up');
+      expect(sharePercent(999, 1000), 99, reason: '100 only for all of them');
+      expect(sharePercent(1, 1000), 1, reason: '0 only for none');
+
+      bool tie(int wa, int na, int wb, int nb) =>
+          isReplyTie(withinA: wa, repliesA: na, withinB: wb, repliesB: nb);
+      expect(tie(10, 10, 10, 10), isTrue);
+      expect(tie(0, 10, 0, 500), isTrue);
+      expect(tie(100, 100, 98, 100), isFalse, reason: 'exactly 2 points');
+      expect(tie(98, 100, 100, 100), isFalse);
+      expect(tie(1000, 1000, 981, 1000), isTrue, reason: '1.9 points');
+      expect(tie(500000, 500000, 490001, 500000), isTrue,
+          reason: 'large chats stay exact');
+      expect(tie(500000, 500000, 490000, 500000), isFalse);
 
       List<Object> within(double s) {
         final w = WithinTime.ofSeconds(s);
@@ -752,12 +936,31 @@ void main() {
       expect(within(5399), [1, 'hour']);
       expect(within(5400), [2, 'hour']);
       expect(within(9000), [3, 'hour']);
+
+      List<Object> wait(double s) {
+        final w = WithinTime.ofWait(s);
+        return [w.value, w.unit];
+      }
+
+      expect(wait(0), [0, WithinTime.underMinute]);
+      expect(wait(59.9), [0, WithinTime.underMinute]);
+      expect(wait(60), [1, 'minute']);
+      expect(wait(89), [1, 'minute']);
+      expect(wait(90), [2, 'minute']);
+      expect(wait(3569), [59, 'minute']);
+      expect(wait(3570), [1, 'hour'], reason: 'never "60 minutes"');
+      expect(wait(36000), [10, 'hour']);
+      expect(wait(86400), [24, 'hour']);
+      expect(wait(170999), [47, 'hour']);
+      expect(wait(171000), [2, 'day'], reason: '47.5 hours');
+      expect(wait(3 * 86400), [3, 'day']);
+      expect(wait(14 * 86400), [14, 'day']);
     });
   });
 
   test('the result is plain JSON', () {
     final t = Timeline()
-      ..pingPong('2026-03-01 10:00', List.filled(10, 120), List.filled(10, 600))
+      ..pingPong('2026-03-01 10:00', List.filled(10, 120), List.filled(10, 3660))
       ..add('2026-03-03 10:00', 0, kind: _photo, laugh: true, hits: 2);
     final r = t.run(Period.wholeChat, word: 'x');
     final decoded =

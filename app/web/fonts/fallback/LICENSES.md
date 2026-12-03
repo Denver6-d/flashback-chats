@@ -1,7 +1,7 @@
 # Self-hosted fallback fonts
 
 The Flutter web engine draws characters that the bundled Rubik font does not
-have (emoji, symbols) with Noto fonts that it would normally download from
+have (emoji, symbols, some Arabic-script letters) with Noto fonts that it would normally download from
 `https://fonts.gstatic.com/s/`. The website serves these files itself instead:
 `app/web/flutter_bootstrap.js` sets `fontFallbackBaseUrl` to this folder, and
 the Content-Security-Policy forbids every other origin.
@@ -16,6 +16,7 @@ engine's list of paths can change). Nothing in this folder is modified.
 | `notocoloremoji/` | Noto Color Emoji, 10 slices | SIL Open Font License 1.1, `notocoloremoji/OFL.txt` |
 | `notosanssymbols2/` | Noto Sans Symbols 2, 6 slices | SIL Open Font License 1.1, `notosanssymbols2/OFL.txt` |
 | `notosanssymbols/` | Noto Sans Symbols | SIL Open Font License 1.1, `notosanssymbols/OFL.txt` |
+| `notosansarabic/` | Noto Sans Arabic (Kurdish and other letters Rubik lacks) | SIL Open Font License 1.1, `notosansarabic/OFL.txt` |
 | `notosansmath/` | Noto Sans Math | SIL Open Font License 1.1, `notosansmath/OFL.txt` |
 
 Roboto, which the engine needs at start, is not here: `flutter build web

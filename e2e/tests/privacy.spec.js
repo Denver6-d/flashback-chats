@@ -100,7 +100,7 @@ test('with the network switched off after the page loaded, the flow still works'
   const rec = await instrument(page);
   await openApp(page, site.origin);
   await tap(page, /WhatsApp/);
-  // Fonts are in place once the pick button is enabled.
+  // The engine loads every font before it draws the first screen.
   await expect(button(page, 'Pick the file')).not.toHaveAttribute('aria-disabled', 'true');
   await tap(page, 'Back');
   await context.setOffline(true);
@@ -136,5 +136,8 @@ test('every response carries the strict security headers', async ({ page }) => {
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['cross-origin-opener-policy']).toBe('same-origin');
     expect(headers['cross-origin-resource-policy']).toBe('same-origin');
+    for (const name of ['report-to', 'nel', 'reporting-endpoints']) {
+      expect(headers, response.url()).not.toHaveProperty(name);
+    }
   }
 });

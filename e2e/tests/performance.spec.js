@@ -79,9 +79,9 @@ test('100k messages: parsed in the worker, the page keeps drawing', async ({ pag
   // "Frozen" is what a user sees: no new frame. Long tasks are reported but
   // not asserted, because the browser counts Playwright's own file upload
   // into the page as one.
-  // At least one frame per 100 ms of parsing (a fast machine parses in half
-  // a second, a slow one in several).
-  expect(parse.frames).toBeGreaterThanOrEqual(Math.max(3, Math.floor(report.parseMs / 100)));
+  expect(parse.frames).toBeGreaterThan(10);
+  // And at least one frame per 100 ms, for a machine that parses slowly.
+  expect(parse.frames).toBeGreaterThanOrEqual(Math.floor(report.parseMs / 100));
   expect(parsing.longestFrameGap).toBeLessThan(400);
   // Including the setup screen's first frame.
   expect(parse.longestFrameGap).toBeLessThan(600);

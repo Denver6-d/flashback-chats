@@ -705,11 +705,10 @@ class _FastestStripView extends StatelessWidget {
           )..layout();
           final label = painter.width;
           painter.dispose();
-          // Icon, label and the three gaps are fixed. The "usually within"
-          // text takes what is left after the name's room, scaled down if it
-          // has to be.
+          // Icon, label and the three gaps are fixed. The share takes what is
+          // left after the name's room, scaled down if it has to be.
           final fixed = 20 + 8 + label + 8 + 8;
-          final withinRoom = math.max(40.0, box.maxWidth - fixed - _nameRoom);
+          final shareRoom = math.max(40.0, box.maxWidth - fixed - _nameRoom);
           return Row(
             children: [
               const FbIcon(FbIcons.bolt, size: 20, color: FbColors.lime),
@@ -734,13 +733,13 @@ class _FastestStripView extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: withinRoom),
+                constraints: BoxConstraints(maxWidth: shareRoom),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerEnd,
                   child: Text(
-                    strip.within,
-                    key: const ValueKey('card-fastest-within'),
+                    strip.share,
+                    key: const ValueKey('card-fastest-share'),
                     maxLines: 1,
                     softWrap: false,
                     style: rubik(

@@ -117,7 +117,7 @@ void main() {
       expect(textOf(tester, 'value-silent'), '3 فقط');
       expect(textOf(tester, 'value-word'), '88 مرة');
       expect(textOf(tester, 'card-fastest-name'), 'سارة');
-      expect(textOf(tester, 'card-fastest-within'), 'عادةً خلال 3 دقائق');
+      expect(textOf(tester, 'card-fastest-share'), '97% خلال ساعة');
       expect(tester.takeException(), isNull);
     });
 
@@ -271,6 +271,12 @@ void main() {
         );
         for (var i = 0; i < expected.rows.length; i++) {
           expect(textOf(tester, 'sheet-value-$i'), expected.rows[i].value);
+          for (var d = 0; d < expected.rows[i].details.length; d++) {
+            expect(
+              textOf(tester, 'sheet-detail-$i-$d'),
+              expected.rows[i].details[d],
+            );
+          }
           expect(
             tester
                 .widget<FractionallySizedBox>(
