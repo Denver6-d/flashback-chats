@@ -92,7 +92,13 @@ export async function fillSetupAndGo(page, { word, period } = {}) {
   await tap(page, 'She', 1);
   if (period) await tap(page, period);
   if (word) {
-    await page.getByRole('textbox').last().fill(word);
+    // Typed like a person: fill() sets the text in the same instant as the
+    // focus, before Flutter has attached to the field, and it can be lost.
+    const field = page.getByRole('textbox').last();
+    await field.click();
+    await expect(field).toBeFocused();
+    await page.keyboard.type(word);
+    await expect(field).toHaveValue(word);
   }
   await tap(page, 'Make my Flashback');
 }
