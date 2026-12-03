@@ -272,30 +272,22 @@ void _isolateMain(SendPort out) {
             for (final path in command[1]! as List<Object?>)
               PathByteSource(path! as String),
           ];
-          try {
-            final list = await session.openInstagram(
-              parts,
-              onProgress: progress,
-            );
-            out.send({
-              't': 'conversations',
-              'data': {
-                'list': [for (final c in list) c.toJson()],
-              },
-            });
-          } finally {
-            await closeParts();
-          }
+          // Closed before the answer: the caller may delete the files as soon
+          // as it has it.
+          final list = await session
+              .openInstagram(parts, onProgress: progress)
+              .whenComplete(closeParts);
+          out.send({
+            't': 'conversations',
+            'data': {
+              'list': [for (final c in list) c.toJson()],
+            },
+          });
         case 'select':
-          try {
-            final info = await session.selectConversation(
-              command[1]! as int,
-              onProgress: progress,
-            );
-            out.send({'t': 'inspected', 'data': info.toJson()});
-          } finally {
-            await closeParts();
-          }
+          final info = await session
+              .selectConversation(command[1]! as int, onProgress: progress)
+              .whenComplete(closeParts);
+          out.send({'t': 'inspected', 'data': info.toJson()});
         case 'analyze':
           final result = await session.analyze(
             period: Period.values.byName(command[1]! as String),

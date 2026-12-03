@@ -160,10 +160,14 @@ void main() {
 
   /// Shares the sample result from the real result screen, after checking
   /// that the hint line and the button are on the screen around the card.
-  Future<Uint8List> sharedPng(WidgetTester tester, String language) async {
+  Future<Uint8List> sharedPng(
+    WidgetTester tester,
+    String language, {
+    AnalysisResult? result,
+  }) async {
     final fake = await pumpRevealed(
       tester,
-      sampleResult(word: wordFor(language)),
+      result ?? sampleResult(word: wordFor(language)),
       language: language,
     );
     expect(find.byKey(const ValueKey('result-hint')), findsOneWidget);
@@ -210,6 +214,30 @@ void main() {
       (tester) async {
         final png = await sharedPng(tester, language);
         await expectPngGolden(tester, png, 'goldens/story_$language.png');
+      },
+    );
+
+    testWidgets(
+      'the shared PNG of an Instagram chat matches its golden ($language)',
+      skip: skipGoldens,
+      (tester) async {
+        final png = await sharedPng(
+          tester,
+          language,
+          result: sampleResult(
+            source: ChatSource.instagram,
+            variant: CardVariant.instagram,
+            media: const [520, 1180],
+            word: wordFor(language),
+          ),
+        );
+        final (width, height, _) = await decodePng(tester, png);
+        expect([width, height], [1080, 1920]);
+        await expectPngGolden(
+          tester,
+          png,
+          'goldens/story_instagram_$language.png',
+        );
       },
     );
   }
