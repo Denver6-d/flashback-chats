@@ -7,6 +7,7 @@ import '../../theme/typography.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import '../../widgets/guide_widgets.dart';
+import '../../widgets/preparing_button.dart';
 import '../../platform/picker/source_picker.dart';
 import '../flow/chat_flow.dart';
 
@@ -170,62 +171,13 @@ class _WhatsAppGuideScreenState extends State<WhatsAppGuideScreen> {
                     color: FbColors.background,
                   ),
                 )
-              : _PreparingButton(label: l.preparingFile, fraction: fraction),
+              : PreparingButton(
+                  keyPrefix: 'wa',
+                  label: l.preparingFile,
+                  fraction: fraction,
+                ),
         ),
       ],
-    );
-  }
-}
-
-/// The pick button while the picked file is inspected: the same size and
-/// place, filled from the start side as the work progresses.
-class _PreparingButton extends StatelessWidget {
-  const _PreparingButton({required this.label, required this.fraction});
-
-  final String label;
-  final double fraction;
-
-  @override
-  Widget build(BuildContext context) {
-    final percent = (fraction * 100).floor();
-    return Semantics(
-      key: const ValueKey('wa-preparing'),
-      label: label,
-      value: '$percent%',
-      liveRegion: true,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: SizedBox(
-          height: 58,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const ColoredBox(color: FbColors.surface),
-              FractionallySizedBox(
-                key: const ValueKey('wa-preparing-bar'),
-                alignment: AlignmentDirectional.centerStart,
-                widthFactor: fraction.clamp(0.0, 1.0).toDouble(),
-                child: const ColoredBox(color: Color(0x66C8F560)),
-              ),
-              Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(label, style: rubik(17, weight: FbWeight.bold)),
-                    const SizedBox(width: 8),
-                    Text(
-                      '$percent%',
-                      key: const ValueKey('wa-preparing-percent'),
-                      textDirection: TextDirection.ltr,
-                      style: rubik(15, color: FbColors.textSoft),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

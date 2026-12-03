@@ -13,6 +13,7 @@ import '../analyzing/analyzing_screen.dart';
 import '../errors/error_screen.dart';
 import '../guide_instagram/instagram_guide_screen.dart';
 import '../guide_whatsapp/whatsapp_guide_screen.dart';
+import '../pick_conversation/pick_conversation_screen.dart';
 import '../result/result_screen.dart';
 import '../setup/setup_screen.dart';
 import 'chat_session.dart';
@@ -22,6 +23,7 @@ import 'chat_session.dart';
 const Duration analyzingSettle = Duration(milliseconds: 350);
 
 const String guideRouteName = 'whatsapp-guide';
+const String instagramGuideRouteName = 'instagram-guide';
 
 Route<T> _page<T>(Widget child, {String? name}) => MaterialPageRoute<T>(
   settings: RouteSettings(name: name),
@@ -39,7 +41,9 @@ PageRouteBuilder<T> _fade<T>(Widget child) => PageRouteBuilder<T>(
 );
 
 bool _isGuideOrFirst(Route<dynamic> route) =>
-    route.settings.name == guideRouteName || route.isFirst;
+    route.settings.name == guideRouteName ||
+    route.settings.name == instagramGuideRouteName ||
+    route.isFirst;
 
 /// The quick inspection that follows picking or sharing a file. Its progress
 /// is shown inside the pick button, not on a screen of its own.
@@ -65,7 +69,12 @@ class InspectProgress {
 /// pick (or share) → inspect → setup → analyse → result.
 abstract final class ChatFlow {
   static void openInstagramGuide(BuildContext context) {
-    Navigator.of(context).push(_page<void>(const InstagramGuideScreen()));
+    Navigator.of(context).push(
+      _page<void>(
+        const InstagramGuideScreen(onPickFiles: pickInstagramFiles),
+        name: instagramGuideRouteName,
+      ),
+    );
   }
 
   static void openWhatsAppGuide(BuildContext context) {
@@ -185,6 +194,172 @@ abstract final class ChatFlow {
     if (action == ErrorAction.pickAgain && context.mounted) {
       await pickWhatsAppFile(context, progress);
     }
+  }
+
+  /// Opens the system picker for the parts of an Instagram export, then
+  /// [openInstagramExport]. [context] is the Instagram guide.
+  static Future<void> pickInstagramFiles(
+    BuildContext context,
+    InspectProgress progress,
+  ) async {
+    final services = Services.of(context);
+    final navigator = Navigator.of(context);
+
+    final List<PickedFile> files;
+    try {
+      files = await services.picker.pickZipFiles(
+        // Copying a large file takes a while: show that it is being prepared.
+        onPreparing: () {
+          if (!progress._closed) progress.value.value ??= 0;
+        },
+      );
+    } on Exception {
+      if (progress._closed) return;
+      progress.value.value = null;
+      await _showError(navigator, ErrorKind.unexpected);
+      return;
+    }
+    if (progress._closed || !context.mounted) {
+      await _discardAll(services, files);
+      return;
+    }
+    progress.value.value = null;
+    if (files.isEmpty) return; // the user closed it
+    await openInstagramExport(context, files, progress);
+  }
+
+  static Future<void> _discardAll(
+    AppServices services,
+    List<PickedFile> files,
+  ) async {
+    for (final file in files) {
+      await services.picker.discard(file);
+    }
+  }
+
+  /// Lists the conversations of the picked [parts] and opens the list, or the
+  /// error screen that fits. [context] is the Instagram guide.
+  ///
+  /// The cache copies stay while the list is open, because another
+  /// conversation may be chosen. They are deleted when the list is left, or
+  /// at once when the export cannot be used.
+  static Future<void> openInstagramExport(
+    BuildContext context,
+    List<PickedFile> parts,
+    InspectProgress progress,
+  ) async {
+    final services = Services.of(context);
+    final navigator = Navigator.of(context);
+    final runner = services.newRunner();
+    progress._runner = runner;
+    progress.value.value = 0;
+
+    Future<void> close() async {
+      runner.dispose();
+      await _discardAll(services, parts);
+    }
+
+    ErrorKind error;
+    try {
+      final list = await runner.openInstagram(
+        parts,
+        onProgress: (done, total) {
+          if (!progress._closed && total > 0) {
+            progress.value.value = (done / total).clamp(0.0, 1.0);
+          }
+        },
+      );
+      if (progress._closed || !context.mounted) return await close();
+      progress._runner = null;
+      progress.value.value = null;
+      unawaited(
+        navigator.push(
+          _page<void>(
+            PickConversationScreen(
+              conversations: list,
+              onClosed: () => unawaited(close()),
+              onSelect: (list, conversation, report) async {
+                final again = await _openConversation(
+                  list,
+                  runner,
+                  conversation,
+                  report,
+                );
+                // "Pick all the parts": leave the list and pick again.
+                if (!again || !list.mounted) return;
+                navigator.pop();
+                if (context.mounted) {
+                  await pickInstagramFiles(context, progress);
+                }
+              },
+            ),
+          ),
+        ),
+      );
+      return;
+    } on AnalysisCancelled {
+      return await close(); // the guide was closed
+    } on FlashbackException catch (e) {
+      error = errorKindFor(e.code);
+    } on Object {
+      error = ErrorKind.unexpected;
+    }
+    await close();
+    if (progress._closed) return;
+    progress._runner = null;
+    progress.value.value = null;
+    final action = await _showError(navigator, error);
+    if (action == ErrorAction.pickAgain && context.mounted) {
+      await pickInstagramFiles(context, progress);
+    }
+  }
+
+  /// Parses [conversation] and opens the setup screen, or the error screen
+  /// that fits; afterwards the list is there again. [context] is the list.
+  /// Completes with true when the user wants to pick the files again.
+  static Future<bool> _openConversation(
+    BuildContext context,
+    AnalysisRunner runner,
+    IgConversation conversation,
+    void Function(double fraction) report,
+  ) async {
+    final navigator = Navigator.of(context);
+    ErrorKind error;
+    if (conversation.isGroup) {
+      error = ErrorKind.group;
+    } else if (conversation.isIncomplete) {
+      error = ErrorKind.missingPart;
+    } else {
+      try {
+        final inspection = await runner.selectConversation(
+          conversation.id,
+          onProgress: (done, total) {
+            if (total > 0) report((done / total).clamp(0.0, 1.0));
+          },
+        );
+        if (!context.mounted) return false;
+        final session = ChatSession(
+          runner: runner,
+          inspection: inspection,
+          ownsRunner: false,
+        );
+        unawaited(
+          navigator.push(
+            _page<void>(SetupScreen(session: session, onSubmit: runAnalysis)),
+          ),
+        );
+        return false;
+      } on AnalysisCancelled {
+        return false; // the list was closed
+      } on FlashbackException catch (e) {
+        error = errorKindFor(e.code);
+      } on Object {
+        error = ErrorKind.unexpected;
+      }
+    }
+    if (!context.mounted) return false;
+    final action = await _showError(navigator, error);
+    return action == ErrorAction.pickAgain;
   }
 
   /// Computes the stats for [choices] and opens the result. [context] is the

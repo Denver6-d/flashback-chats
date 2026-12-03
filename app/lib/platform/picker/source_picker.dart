@@ -24,16 +24,21 @@ class PickerException implements Exception {
   String toString() => 'PickerException(${detail ?? ''})';
 }
 
-/// Lets the user choose one exported chat file (`.zip` or `.txt`).
+/// Lets the user choose an exported chat: one file for WhatsApp (`.zip` or
+/// `.txt`), one or more `.zip` parts for Instagram.
 ///
 /// Android uses the system file picker, which needs no storage permission.
-/// The web picker arrives with the web milestone (M3).
 abstract class SourcePicker {
   /// False where picking is not available yet.
   bool get isSupported;
 
   /// Opens the system picker. Returns null when the user cancels.
   Future<PickedFile?> pickChatFile();
+
+  /// Opens the system picker for one or more `.zip` files. Empty when the user
+  /// cancels. [onPreparing] is called when files were chosen but are not ready
+  /// yet: Android copies them into the app's cache first.
+  Future<List<PickedFile>> pickZipFiles({void Function()? onPreparing});
 
   /// Deletes the cache copy of [file], if there is one. Never deletes the
   /// user's own file.

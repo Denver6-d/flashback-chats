@@ -134,12 +134,6 @@ abstract class AppLocalizations {
   /// **'إغلاق'**
   String get close;
 
-  /// No description provided for @comingSoon.
-  ///
-  /// In ar, this message translates to:
-  /// **'قريبًا'**
-  String get comingSoon;
-
   /// No description provided for @homeTagline.
   ///
   /// In ar, this message translates to:
@@ -230,6 +224,12 @@ abstract class AppLocalizations {
   /// **'النطاق الزمني: كل الوقت'**
   String get igStep3;
 
+  /// No description provided for @igStep3Note.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تتركه على سنة واحدة'**
+  String get igStep3Note;
+
   /// No description provided for @igWait.
   ///
   /// In ar, this message translates to:
@@ -247,6 +247,72 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لم نستطع فتح المتصفح. افتح مركز الحسابات من تطبيق إنستغرام.'**
   String get igOpenFailed;
+
+  /// No description provided for @pickChatTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر المحادثة'**
+  String get pickChatTitle;
+
+  /// No description provided for @pickChatSub.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{وجدنا محادثة واحدة في ملفك.} =2{وجدنا محادثتين في ملفك، مرتبتين من الأكثر رسائل.} few{وجدنا {count} محادثات في ملفك، مرتبة من الأكثر رسائل.} other{وجدنا {count} محادثة في ملفك، مرتبة من الأكثر رسائل.}}'**
+  String pickChatSub(int count);
+
+  /// No description provided for @pickChatSearch.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث بالاسم'**
+  String get pickChatSearch;
+
+  /// No description provided for @pickChatNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد محادثة بهذا الاسم.'**
+  String get pickChatNone;
+
+  /// No description provided for @pickChatVeryMany.
+  ///
+  /// In ar, this message translates to:
+  /// **'كثيرة جدًا'**
+  String get pickChatVeryMany;
+
+  /// No description provided for @pickChatMany.
+  ///
+  /// In ar, this message translates to:
+  /// **'كثيرة'**
+  String get pickChatMany;
+
+  /// No description provided for @pickChatMedium.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسطة'**
+  String get pickChatMedium;
+
+  /// No description provided for @pickChatFew.
+  ///
+  /// In ar, this message translates to:
+  /// **'قليلة'**
+  String get pickChatFew;
+
+  /// No description provided for @pickChatGroup.
+  ///
+  /// In ar, this message translates to:
+  /// **'مجموعة · غير مدعومة'**
+  String get pickChatGroup;
+
+  /// No description provided for @pickChatDeleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب محذوف'**
+  String get pickChatDeleted;
+
+  /// No description provided for @pickChatIncomplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'جزء ناقص'**
+  String get pickChatIncomplete;
 
   /// No description provided for @waGuideTitle.
   ///
@@ -611,13 +677,13 @@ abstract class AppLocalizations {
   /// No description provided for @errEmptyTitle.
   ///
   /// In ar, this message translates to:
-  /// **'لا رسائل في هذا الملف'**
+  /// **'لا رسائل في هذه المحادثة'**
   String get errEmptyTitle;
 
   /// No description provided for @errEmptyBody.
   ///
   /// In ar, this message translates to:
-  /// **'الملف محادثة واتساب، لكننا لم نجد فيه رسائل يمكن عدّها. جرّب محادثة أخرى.'**
+  /// **'لم نجد في هذه المحادثة رسائل يمكن عدّها. جرّب محادثة أخرى.'**
   String get errEmptyBody;
 
   /// No description provided for @errProtectedTitle.

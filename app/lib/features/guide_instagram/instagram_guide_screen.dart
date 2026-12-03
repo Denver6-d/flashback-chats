@@ -7,6 +7,8 @@ import '../../theme/typography.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import '../../widgets/guide_widgets.dart';
+import '../../widgets/preparing_button.dart';
+import '../flow/chat_flow.dart';
 
 /// Meta Accounts Center, "Export your information" (docs/plan.md, 7.5).
 /// The deep link is tried first; the entry point is the fallback.
@@ -17,10 +19,39 @@ final Uri instagramAccountsCenterUrl = Uri.parse(
   'https://accountscenter.instagram.com/',
 );
 
-/// How to request the Instagram export. Static until the Instagram
-/// milestone (M4): the "file arrived" button only shows a short notice.
-class InstagramGuideScreen extends StatelessWidget {
-  const InstagramGuideScreen({super.key});
+/// How to request the Instagram export, then pick the file or files.
+class InstagramGuideScreen extends StatefulWidget {
+  const InstagramGuideScreen({super.key, required this.onPickFiles});
+
+  /// Starts picking and the rest of the flow. The progress of opening the
+  /// export is shown inside the pick button.
+  final Future<void> Function(BuildContext context, InspectProgress progress)
+  onPickFiles;
+
+  @override
+  State<InstagramGuideScreen> createState() => _InstagramGuideScreenState();
+}
+
+class _InstagramGuideScreenState extends State<InstagramGuideScreen> {
+  final InspectProgress _inspect = InspectProgress();
+  bool _picking = false;
+
+  @override
+  void dispose() {
+    // Leaving the guide stops an export that is still being opened.
+    _inspect.close();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    if (_picking || _inspect.isBusy) return;
+    setState(() => _picking = true);
+    try {
+      await widget.onPickFiles(context, _inspect);
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
 
   Future<void> _openExportPage(BuildContext context) async {
     final services = Services.of(context);
@@ -80,7 +111,7 @@ class InstagramGuideScreen extends StatelessWidget {
               highlight: true,
             ),
             const SizedBox(height: 10),
-            GuideStep(number: 3, text: l.igStep3),
+            GuideStep(number: 3, text: l.igStep3, note: l.igStep3Note),
           ],
         ),
         FbNote(
@@ -92,19 +123,25 @@ class InstagramGuideScreen extends StatelessWidget {
           text: l.igWait,
         ),
         const Spacer(),
-        FbButton(
-          key: const ValueKey('ig-pick'),
-          label: l.igPickFile,
-          outlineColor: FbColors.text,
-          foreground: FbColors.text,
-          height: 56,
-          fontSize: 17,
-          weight: FbWeight.bold,
-          onPressed: () {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(l.comingSoon)));
-          },
+        ValueListenableBuilder<double?>(
+          valueListenable: _inspect.value,
+          builder: (context, fraction, _) => fraction == null
+              ? FbButton(
+                  key: const ValueKey('ig-pick'),
+                  label: l.igPickFile,
+                  outlineColor: FbColors.text,
+                  foreground: FbColors.text,
+                  height: 56,
+                  fontSize: 17,
+                  weight: FbWeight.bold,
+                  onPressed: _picking ? null : _pick,
+                )
+              : PreparingButton(
+                  keyPrefix: 'ig',
+                  label: l.preparingFile,
+                  fraction: fraction,
+                  height: 56,
+                ),
         ),
       ],
     );

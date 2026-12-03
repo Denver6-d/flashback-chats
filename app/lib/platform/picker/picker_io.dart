@@ -37,6 +37,26 @@ class FilePickerSource implements SourcePicker {
   }
 
   @override
+  Future<List<PickedFile>> pickZipFiles({void Function()? onPreparing}) async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['zip'],
+      onFileLoading: (status) {
+        if (status == FilePickerStatus.picking) onPreparing?.call();
+      },
+    );
+    return [
+      for (final file in files)
+        PickedFile(
+          name: file.name,
+          path:
+              file.path ??
+              (throw const PickerException('a picked file has no local path')),
+        ),
+    ];
+  }
+
+  @override
   Future<void> discard(PickedFile file) async {
     if (!isPickerCacheCopy(file.path, android: Platform.isAndroid)) return;
     try {

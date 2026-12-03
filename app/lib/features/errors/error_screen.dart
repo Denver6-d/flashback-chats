@@ -10,20 +10,20 @@ import '../../widgets/fb_icon.dart';
 /// The friendly error screens of the designs (10 to 16), plus three for
 /// failures the designs do not cover.
 enum ErrorKind {
-  /// Instagram export in HTML instead of JSON (Instagram milestone).
+  /// Instagram export in HTML instead of JSON.
   htmlExport,
   group,
   notAChat,
   oneSided,
   calendar,
 
-  /// A part of a split Instagram export is missing (Instagram milestone).
+  /// A part of a split Instagram export is missing.
   missingPart,
 
   /// The browser cannot run the Web Worker (web milestone).
   unsupportedBrowser,
 
-  /// A WhatsApp chat with no message that can be counted.
+  /// A chat with no message that can be counted.
   emptyChat,
 
   /// A password-protected zip.

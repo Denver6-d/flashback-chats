@@ -28,9 +28,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get close => 'Close';
 
   @override
-  String get comingSoon => 'Coming soon';
-
-  @override
   String get homeTagline => 'The story of your chat… in numbers';
 
   @override
@@ -78,6 +75,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get igStep3 => 'Date range: All time';
 
   @override
+  String get igStep3Note => 'Do not leave it at one year';
+
+  @override
   String get igWait =>
       'You will get an email when the file is ready, within hours and sometimes two days.';
 
@@ -87,6 +87,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get igOpenFailed =>
       'We could not open the browser. Open Accounts Center from the Instagram app.';
+
+  @override
+  String get pickChatTitle => 'Pick the conversation';
+
+  @override
+  String pickChatSub(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'We found $count conversations in your file, from most messages to fewest.',
+      one: 'We found 1 conversation in your file.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pickChatSearch => 'Search by name';
+
+  @override
+  String get pickChatNone => 'No conversation with that name.';
+
+  @override
+  String get pickChatVeryMany => 'Very many';
+
+  @override
+  String get pickChatMany => 'Many';
+
+  @override
+  String get pickChatMedium => 'Medium';
+
+  @override
+  String get pickChatFew => 'Few';
+
+  @override
+  String get pickChatGroup => 'Group · not supported';
+
+  @override
+  String get pickChatDeleted => 'Deleted account';
+
+  @override
+  String get pickChatIncomplete => 'Part missing';
 
   @override
   String get waGuideTitle => 'From WhatsApp';
@@ -282,11 +324,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This browser cannot analyse the chat on your device. Copy the link and open it in Safari or Chrome. Nothing will be uploaded.';
 
   @override
-  String get errEmptyTitle => 'No messages in this file';
+  String get errEmptyTitle => 'No messages in this chat';
 
   @override
   String get errEmptyBody =>
-      'The file is a WhatsApp chat, but we found no messages in it that can be counted. Try another chat.';
+      'We found no messages to count in this chat. Try another one.';
 
   @override
   String get errProtectedTitle => 'The file is password-protected';

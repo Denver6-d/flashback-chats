@@ -114,6 +114,27 @@ class FakePicker implements SourcePicker {
     return queue.isEmpty ? null : queue.removeAt(0);
   }
 
+  /// What the next calls to [pickZipFiles] return; empty means "cancelled".
+  final List<List<PickedFile>> zipQueue = [];
+  int zipCalls = 0;
+
+  /// When set, the files are "being copied" until it completes.
+  Completer<void>? holdZips;
+
+  @override
+  Future<List<PickedFile>> pickZipFiles({void Function()? onPreparing}) async {
+    zipCalls++;
+    final failure = failWith;
+    if (failure != null) throw failure;
+    final files = zipQueue.isEmpty ? <PickedFile>[] : zipQueue.removeAt(0);
+    final hold = holdZips;
+    if (hold != null) {
+      onPreparing?.call();
+      await hold.future;
+    }
+    return files;
+  }
+
   @override
   Future<void> discard(PickedFile file) async {
     discarded.add(file);

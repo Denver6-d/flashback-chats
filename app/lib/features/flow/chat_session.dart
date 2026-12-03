@@ -41,9 +41,17 @@ class ResultView {
 /// One picked chat: the runner that holds it in the background and what the
 /// inspection found. Lives from the setup screen until the user leaves it.
 class ChatSession {
-  ChatSession({required this.runner, required this.inspection});
+  ChatSession({
+    required this.runner,
+    required this.inspection,
+    this.ownsRunner = true,
+  });
 
   final AnalysisRunner runner;
+
+  /// False for Instagram: the list of conversations keeps the runner, so that
+  /// another one can be opened.
+  final bool ownsRunner;
   final ChatInspection inspection;
 
   AnalysisResult? _result;
@@ -86,5 +94,7 @@ class ChatSession {
   }
 
   /// Frees the chat held by the runner.
-  void dispose() => runner.dispose();
+  void dispose() {
+    if (ownsRunner) runner.dispose();
+  }
 }

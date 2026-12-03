@@ -18,27 +18,43 @@ class WebFilePicker implements SourcePicker {
   @override
   bool get isSupported => true;
 
+  /// The parts of an Instagram export.
+  static const String acceptZip = '.zip,application/zip';
+
   @override
-  Future<PickedFile?> pickChatFile() {
-    final done = Completer<PickedFile?>();
+  Future<PickedFile?> pickChatFile() async {
+    final files = await _pick(accept, multiple: false);
+    return files.isEmpty ? null : files.first;
+  }
+
+  @override
+  Future<List<PickedFile>> pickZipFiles({void Function()? onPreparing}) =>
+      _pick(acceptZip, multiple: true);
+
+  Future<List<PickedFile>> _pick(String accept, {required bool multiple}) {
+    final done = Completer<List<PickedFile>>();
     final input = web.HTMLInputElement()
       ..type = 'file'
+      ..multiple = multiple
       ..accept = accept;
     input.style.display = 'none';
     web.document.body?.append(input);
 
-    void finish(PickedFile? file) {
-      if (!done.isCompleted) done.complete(file);
+    void finish(List<PickedFile> files) {
+      if (!done.isCompleted) done.complete(files);
       input.remove();
     }
 
     input.onchange = ((web.Event _) {
       final files = input.files;
-      final file = files != null && files.length > 0 ? files.item(0) : null;
-      finish(file == null ? null : PickedFile(name: file.name, handle: file));
+      finish([
+        for (var i = 0; i < (files?.length ?? 0); i++)
+          if (files!.item(i) case final file?)
+            PickedFile(name: file.name, handle: file),
+      ]);
     }).toJS;
     // Closing the picker without a file (Safari 16.4+, Chrome 113+).
-    input.addEventListener('cancel', ((web.Event _) => finish(null)).toJS);
+    input.addEventListener('cancel', ((web.Event _) => finish(const [])).toJS);
     // Must run while the tap is still being handled: browsers only open a
     // file picker in response to a user gesture.
     input.click();

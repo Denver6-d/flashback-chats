@@ -1,4 +1,6 @@
 // The guide, progress, setup and error screens on their own.
+import 'dart:async';
+
 import 'package:flashback/features/analyzing/analyzing_screen.dart';
 import 'package:flashback/features/errors/error_screen.dart';
 import 'package:flashback/features/flow/chat_session.dart';
@@ -35,7 +37,7 @@ void main() {
       final fake = FakeServices();
       await pumpInApp(
         tester,
-        const InstagramGuideScreen(),
+        InstagramGuideScreen(onPickFiles: (_, _) async {}),
         services: fake.services,
       );
       expect(find.text('من إنستغرام'), findsOneWidget);
@@ -59,7 +61,7 @@ void main() {
       final fake = FakeServices()..openUrlAnswers.addAll([false, false]);
       await pumpInApp(
         tester,
-        const InstagramGuideScreen(),
+        InstagramGuideScreen(onPickFiles: (_, _) async {}),
         services: fake.services,
       );
       await tapKey(tester, 'ig-open-export');
@@ -75,21 +77,36 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('"the file arrived" only says «قريبًا» for now', (
+    testWidgets('"the file arrived" starts picking, once at a time', (
       tester,
     ) async {
-      final fake = FakeServices();
+      final hold = Completer<void>();
+      var picks = 0;
       await pumpInApp(
         tester,
-        const InstagramGuideScreen(),
-        services: fake.services,
+        InstagramGuideScreen(
+          onPickFiles: (_, _) {
+            picks++;
+            return hold.future;
+          },
+        ),
       );
       await tapKey(tester, 'ig-pick');
-      await tester.pump();
-      expect(find.text('قريبًا'), findsOneWidget);
-      expect(fake.picker.pickCalls, 0);
-      await tester.pump(const Duration(seconds: 5));
+      await tapKey(tester, 'ig-pick');
+      expect(picks, 1);
+      hold.complete();
       await tester.pumpAndSettle();
+      await tapKey(tester, 'ig-pick');
+      expect(picks, 2);
+    });
+
+    testWidgets('the date range is stressed', (tester) async {
+      await pumpInApp(
+        tester,
+        InstagramGuideScreen(onPickFiles: (_, _) async {}),
+      );
+      expect(find.text('النطاق الزمني: كل الوقت'), findsOneWidget);
+      expect(find.text('لا تتركه على سنة واحدة'), findsOneWidget);
     });
   });
 
@@ -400,7 +417,7 @@ void main() {
       ErrorKind.calendar: 'تقويم هاتفك مختلف',
       ErrorKind.missingPart: 'يبدو أن جزءًا ناقصًا',
       ErrorKind.unsupportedBrowser: 'افتح الموقع في Safari أو Chrome',
-      ErrorKind.emptyChat: 'لا رسائل في هذا الملف',
+      ErrorKind.emptyChat: 'لا رسائل في هذه المحادثة',
       ErrorKind.protectedZip: 'الملف مقفل بكلمة سر',
       ErrorKind.unexpected: 'حدث خطأ غير متوقع',
     };

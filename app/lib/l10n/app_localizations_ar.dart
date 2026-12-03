@@ -28,9 +28,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get close => 'إغلاق';
 
   @override
-  String get comingSoon => 'قريبًا';
-
-  @override
   String get homeTagline => 'حكاية محادثتكم… بالأرقام';
 
   @override
@@ -77,6 +74,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get igStep3 => 'النطاق الزمني: كل الوقت';
 
   @override
+  String get igStep3Note => 'لا تتركه على سنة واحدة';
+
+  @override
   String get igWait =>
       'سيصلك بريد عندما يجهز الملف، خلال ساعات وأحيانًا يومين.';
 
@@ -86,6 +86,49 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get igOpenFailed =>
       'لم نستطع فتح المتصفح. افتح مركز الحسابات من تطبيق إنستغرام.';
+
+  @override
+  String get pickChatTitle => 'اختر المحادثة';
+
+  @override
+  String pickChatSub(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'وجدنا $count محادثة في ملفك، مرتبة من الأكثر رسائل.',
+      few: 'وجدنا $count محادثات في ملفك، مرتبة من الأكثر رسائل.',
+      two: 'وجدنا محادثتين في ملفك، مرتبتين من الأكثر رسائل.',
+      one: 'وجدنا محادثة واحدة في ملفك.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pickChatSearch => 'ابحث بالاسم';
+
+  @override
+  String get pickChatNone => 'لا توجد محادثة بهذا الاسم.';
+
+  @override
+  String get pickChatVeryMany => 'كثيرة جدًا';
+
+  @override
+  String get pickChatMany => 'كثيرة';
+
+  @override
+  String get pickChatMedium => 'متوسطة';
+
+  @override
+  String get pickChatFew => 'قليلة';
+
+  @override
+  String get pickChatGroup => 'مجموعة · غير مدعومة';
+
+  @override
+  String get pickChatDeleted => 'حساب محذوف';
+
+  @override
+  String get pickChatIncomplete => 'جزء ناقص';
 
   @override
   String get waGuideTitle => 'من واتساب';
@@ -277,11 +320,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذا المتصفح لا يستطيع تحليل المحادثة على جهازك. انسخ الرابط وافتحه في Safari أو Chrome، ولن يُرفع شيء.';
 
   @override
-  String get errEmptyTitle => 'لا رسائل في هذا الملف';
+  String get errEmptyTitle => 'لا رسائل في هذه المحادثة';
 
   @override
   String get errEmptyBody =>
-      'الملف محادثة واتساب، لكننا لم نجد فيه رسائل يمكن عدّها. جرّب محادثة أخرى.';
+      'لم نجد في هذه المحادثة رسائل يمكن عدّها. جرّب محادثة أخرى.';
 
   @override
   String get errProtectedTitle => 'الملف مقفل بكلمة سر';
