@@ -18,8 +18,8 @@ The privacy checks live in [`tool/`](tool/) and run on every push.
 
 In development. Nothing is released yet. The plan is in [`docs/plan.md`](docs/plan.md).
 
-- Done: the WhatsApp parser and stats; the Android app's WhatsApp flow (guide, file picking or sharing from WhatsApp, setup, background analysis, result card with bottom sheets, share to story); the website's WhatsApp flow (analysis in a Web Worker, self-hosted fonts and renderer, strict Content-Security-Policy, share to story).
-- Next: Instagram, then the public release of the website.
+- Done: the WhatsApp parser and stats; the Android app's WhatsApp flow (guide, file picking or sharing from WhatsApp, setup, background analysis, result card with bottom sheets, share to story); the website's WhatsApp flow (analysis in a Web Worker, self-hosted fonts and renderer, strict Content-Security-Policy, share to story); Instagram on both (one or more `.zip` parts, list of conversations, reels).
+- Next: the owner's tests with a real Instagram export, then the public release of the website.
 
 ## Test data
 
@@ -39,6 +39,8 @@ docs/design/              approved screen designs (reference only)
 docs/phrases-preview.md   every generated Arabic and English sentence, for copy review
 docs/web-preview.md       run the built website on your PC and open it from your phone
 docs/deploy-cloudflare.md deploy the website to Cloudflare Pages (done by hand, by the owner)
+docs/instagram-formats.md verified format of Instagram exports (structure only)
+docs/instagram-real-test.md how the owner tests with a real Instagram export, privately
 ```
 
 ## Working on it
