@@ -20,7 +20,8 @@ class MessageTable {
   /// A media message that carries user-typed text (a caption).
   static const int flagHasText = 2;
 
-  /// The user-typed text (or caption) contains a question mark, "?" or "؟".
+  /// The user-typed text (or caption) contains a question mark, "?" or "؟",
+  /// outside links.
   static const int flagAsks = 4;
 
   static const int maxWordHits = 0xFFFF;

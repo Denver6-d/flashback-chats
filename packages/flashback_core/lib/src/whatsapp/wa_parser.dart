@@ -5,6 +5,7 @@ import '../model/errors.dart';
 import '../model/message_kind.dart';
 import '../model/message_table.dart';
 import '../text/laugh_detector.dart';
+import '../text/question_detector.dart';
 import '../text/word_counter.dart';
 import 'wa_header.dart';
 import 'wa_media_classifier.dart';
@@ -145,9 +146,7 @@ int _flagsFor(MessageKind kind, String text) {
   if (text.isEmpty) return 0;
   var flags = kind.isMedia ? MessageTable.flagHasText : 0;
   if (containsLaugh(text)) flags |= MessageTable.flagLaugh;
-  if (text.contains('?') || text.contains('؟')) {
-    flags |= MessageTable.flagAsks;
-  }
+  if (asksQuestion(text)) flags |= MessageTable.flagAsks;
   return flags;
 }
 

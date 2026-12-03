@@ -23,6 +23,7 @@ export 'src/stats/stats_engine.dart';
 export 'src/stats/turn_classifier.dart';
 export 'src/text/laugh_detector.dart';
 export 'src/text/normalize.dart';
+export 'src/text/question_detector.dart';
 export 'src/text/word_counter.dart';
 export 'src/whatsapp/wa_export.dart';
 export 'src/whatsapp/wa_header.dart';

@@ -1,4 +1,4 @@
-// The owner's nine cases for "who starts" and "fastest replier"
+// The owner's eleven cases for "who starts" and "fastest replier"
 // (docs/plan.md, section 8.2), each through the parser and the stats engine,
 // on invented WhatsApp text. A is Sara, B is Omar.
 import 'dart:convert';
@@ -205,6 +205,40 @@ void main() {
       expect(r.fastestReplier.perSender[_b].longestFrom, '2026-03-02');
       expect(_longest(r, _a), 42 * 60, reason: 'hers, from 22:18 to 23:00');
     });
+
+    test('10. a question keeps the wait running over a "good morning"',
+        () async {
+      final c = _Chat()
+        ..active('2026-03-02 22:00')
+        ..say('2026-03-02 23:00', _a, 'وينك؟')
+        ..say('2026-03-03 09:00', _a, 'صباح الخير')
+        ..say('2026-03-03 09:05', _b, 'hello');
+      final r = await c.run();
+      expect(_starts(r), [1, 0], reason: 'no start for A at 09:00');
+      // One reply each in the five rounds, then A at 23:00 and B at 09:05.
+      expect(_replies(r), [5, 6]);
+      expect(_longest(r, _b), 10 * _hour + 300, reason: 'from 23:00');
+      final b = r.fastestReplier.perSender[_b];
+      expect(b.longestFrom, '2026-03-02');
+      expect(b.withinHour, 5);
+    });
+
+    for (final link in [
+      'https://youtube.com/watch?v=x',
+      'youtube.com/watch?v=x',
+      'شوف https://www.instagram.com/reel/abc/?igsh=MTIz',
+    ]) {
+      test('11. a link is not a question: «$link»', () async {
+        final c = _Chat()
+          ..active('2026-03-02 22:00')
+          ..say('2026-03-02 23:00', _a, link)
+          ..say('2026-03-03 09:00', _b, 'good morning');
+        final r = await c.run();
+        expect(_starts(r), [1, 1]);
+        expect(_replies(r), [5, 5]);
+        expect(_longest(r, _b)!, lessThanOrEqualTo(_hour));
+      });
+    }
   });
 
   group('the rules one by one', () {
@@ -259,21 +293,37 @@ void main() {
       expect(same(0), Turn.continuation);
       expect(same(5.999), Turn.continuation);
       expect(same(6), Turn.start);
-      expect(same(6, asks: true), Turn.start);
+      for (final h in [6.0, 24.0, 336.0]) {
+        expect(same(h, asks: true), Turn.continuation);
+      }
       expect(same(6, awaiting: true), Turn.continuation);
       expect(same(336, awaiting: true), Turn.continuation);
     });
 
-    test('only the LAST message of the run is asked about', () {
+    test('a question anywhere in the run keeps it waiting', () {
       for (final (first, last, expected) in [
-        (true, false, Turn.start),
+        (false, false, Turn.start),
+        (true, false, Turn.reply),
         (false, true, Turn.reply),
+        (true, true, Turn.reply),
       ]) {
         final c = TurnClassifier()
           ..add(0, 1, asks: false)
           ..add(60000, 0, asks: first)
           ..add(120000, 0, asks: last);
         expect(c.add(120000 + 10 * 3600000, 1, asks: false), expected);
+        if (expected == Turn.reply) {
+          expect(c.answeredMs, 60000, reason: 'the first message of the run');
+        }
+      }
+    });
+
+    test('the reply ends the waiting; a question in it waits anew', () {
+      for (final (asks, expected) in [(false, Turn.start), (true, Turn.reply)]) {
+        final c = TurnClassifier()
+          ..add(0, 0, asks: true)
+          ..add(60000, 1, asks: asks);
+        expect(c.add(60000 + 8 * 3600000, 0, asks: false), expected);
       }
     });
 
@@ -296,7 +346,7 @@ void main() {
     });
   });
 
-  test('the parser marks "?" and "؟" in texts and captions only', () async {
+  test('the parser marks "?" and "؟" in texts and captions, outside links', () async {
     Future<List<bool>> asks(String text) async {
       final chat = await parseWhatsAppChat(
         MemoryByteSource(Uint8List.fromList(utf8.encode(text))),
@@ -316,8 +366,11 @@ void main() {
           '${b}first line\nsecond line?\n'
           '${a}<Media omitted>\n'
           '${b}IMG-20260302-WA0001.jpg (file attached)\nis this it?\n'
-          '${a}ok\n'),
-      [true, true, false, true, false, true, false],
+          '${a}https://youtube.com/watch?v=x\n'
+          '${b}IMG-20260302-WA0002.jpg (file attached)\nhttps://x.com/?s=1\n'
+          '${a}https://youtube.com/watch?v=x have you seen it?\n'
+          '${b}ok\n'),
+      [true, true, false, true, false, true, false, false, true, false],
     );
   });
 }

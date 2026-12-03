@@ -20,12 +20,12 @@ enum Turn {
 }
 
 /// Classifies messages one by one. Runs are consecutive messages of one
-/// person; a run has a reference time and is "awaiting" while the other
-/// person has been left to answer a conversation start.
+/// person; a run has a reference time (its first message) and is "awaiting"
+/// when it started a conversation or asked a question, until the other person
+/// replies.
 class TurnClassifier {
   int _sender = -1;
   double _previousMs = 0;
-  bool _previousAsks = false;
 
   // The current run.
   double _referenceMs = 0;
@@ -40,7 +40,7 @@ class TurnClassifier {
   double _waitMs = 0;
 
   /// The next message: its time, its sender, and whether its text [asks]
-  /// (contains "?" or "؟").
+  /// (contains "?" or "؟" outside links).
   Turn add(double tMs, int sender, {required bool asks}) {
     final first = _sender < 0;
     final gap = first ? 0.0 : tMs - _previousMs;
@@ -60,9 +60,10 @@ class TurnClassifier {
         // Follow-ups never reset the wait.
         break;
     }
+    // A question anywhere in the run keeps it waiting for an answer.
+    if (asks) _awaiting = true;
     _sender = sender;
     _previousMs = tMs;
-    _previousAsks = asks;
     return turn;
   }
 
@@ -71,7 +72,7 @@ class TurnClassifier {
     if (sender != _sender) {
       if (gap < conversationGapMs) return Turn.reply;
       // A late reply, or the conversation had ended naturally.
-      return _awaiting || _previousAsks ? Turn.reply : Turn.start;
+      return _awaiting ? Turn.reply : Turn.start;
     }
     // Re-opening after a natural end.
     if (gap >= conversationGapMs && !_awaiting) return Turn.start;

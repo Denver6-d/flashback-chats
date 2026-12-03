@@ -542,20 +542,20 @@ Normalisation for laugh detection: lower-case Latin; remove tatweel `ـ`, Arabic
 
 One classifier decides both who starts and who replies. It goes through the **whole history**, over countable messages only (system, call, deleted and blank lines, and Instagram reaction lines, which are read as `system`, are skipped). A result counts when its message is inside the period window. Code: `turn_classifier.dart`.
 
-A *run* is a series of messages by the same person. Each run has a **reference time** and an **awaiting** flag. For each message m from S, with gap = m's time − the previous message's time:
+A *run* is a series of messages by the same person. Each run has a **reference time** (its first message) and an **awaiting** flag. A run is awaiting if it started a conversation, or as soon as **any** of its messages asks a question; it stays awaiting until the other person replies. For each message m from S, with gap = m's time − the previous message's time:
 
 | | Case | Result |
 |---|---|---|
 | a | No previous message, or gap > 14 days | START by S. New run, awaiting, reference = m. |
 | b | The other person O wrote last, gap < 6 h | REPLY by S, wait = m − O's reference. New run, not awaiting. |
-| b | O wrote last, gap ≥ 6 h, and O's run is awaiting **or** O's last message contains "?" or "؟" | REPLY by S (late), wait = m − O's reference. New run, not awaiting. |
+| b | O wrote last, gap ≥ 6 h, and O's run is awaiting | REPLY by S (late), wait = m − O's reference. New run, not awaiting. |
 | b | O wrote last, gap ≥ 6 h otherwise | START by S: the conversation had ended naturally. New run, awaiting, reference = m. |
 | c | S wrote last, gap ≥ 6 h, the run is not awaiting | START by S: re-opening after a natural end. Awaiting, reference = m. |
 | c | S wrote last, otherwise | Continuation. The run keeps its reference: follow-ups never reset the wait. |
 
-A reply's own run has its first message as reference. "Contains" is meant literally: a web link with "?" in it counts. The "?" is stored as a flag per message (texts and captions); the text is not kept. The Instagram parser (M4) must set the same flag.
+The table gives the state right after m; if m itself asks a question, its run is awaiting in every row. A message asks when its text or caption contains "?" or "؟" **after links are removed** (`question_detector.dart`: addresses with a scheme, with `www.`, or a bare domain with a path or query; a question mark right after a link belongs to the sentence). The answer is stored as a flag per message; the text is not kept. The Instagram parser (M4) must set the same flag.
 
-The owner's nine cases, all in `turn_classifier_test.dart`:
+The owner's eleven cases, all in `turn_classifier_test.dart`:
 
 1. A "hi" Monday 10:00, no answer; B Wednesday 20:00 → REPLY by B, wait 58 h. Starts: A 1, B 0.
 2. A Monday 10:00, A Wednesday 20:00 "??", B Wednesday 20:02 → one REPLY by B, wait from Monday 10:00. Starts: A 1.
@@ -566,6 +566,8 @@ The owner's nine cases, all in `turn_classifier_test.dart`:
 7. A "bye" 23:00 (active chat), A "hi" 09:00, B 09:05 → START by A at 09:00, REPLY by B, wait 5 minutes.
 8. Window edge: a reply whose opening message is before the window counts with its whole wait; the first message inside is judged from the history.
 9. The longest-wait line names the person who replied late.
+10. Active chat; A «وينك؟» 23:00, A «صباح الخير» 09:00, B 09:05 → one REPLY by B, wait from 23:00; no START by A at 09:00.
+11. Active chat; A's last message at 23:00 is the link `https://youtube.com/watch?v=x`; B 09:00 → START by B.
 
 Why 6 hours (Q6): shorter than a night's sleep, so the next morning can be a new start; longer than the usual pauses of a day (a class, part of a work shift, a film, a nap), so those do not start a new conversation. Both limits are one constant each.
 
@@ -672,7 +674,7 @@ The code is published in a public GitHub repository (Q20), so anyone can check t
 | Core unit tests | WhatsApp header parsing, date-order resolution, continuation lines, body classification, system lines, group detection; Instagram mojibake, kinds, thread merge, split zips, HTML detection; zip index incl. zip64 records; text normalisation (each fold in 8.3), laughs (every row of the 8.1 table, positive and negative), custom word including one- and two-letter prefixes and phrases; every stat; rejection of groups, one-sided chats and non-Gregorian exports. | `dart test`, run on the VM **and** on Chrome (`-p chrome`) to catch JS number and RegExp differences. |
 | Fixture matrix | WhatsApp, verified: the five byte-exact fixtures (Android ar/en × with/without media, iPhone ar without media). Each has a golden expected output, and a cross-check asserts that all five parse to the same message sequence except where the format loses information: Android without media → mediaUnknown and lost captions; Android GIF → video; iPhone view-once → photo; Android calls/view-once → blank. Dedicated tests cover the sticker trap (`تم حذف الملصقات` is a sticker, never deleted), names with emoji and leading combining marks, empty continuation lines, and iPhone document file names not counted as captions. Unverified variants (iPhone English, 24-hour, with-media iPhone) use small invented fixtures with their own MANIFEST.md, marked as such. Instagram: tiny JSON threads; zips are built inside the test with `archive`. | Golden comparisons. |
 | Round-trip / fuzz | Generate random synthetic chats → serialise in a random supported format → parse → must equal the original. Random garbage lines must never throw. | Seeded generator in `test/generators/`. |
-| Stat edge cases | Midnight boundaries, exactly 6 hours, streak ties, window clamping, empty window, one-sided days, silent first days in rolling windows, most-active-day ties, card variant at 89 / 90 / 91 % typed media and with zero media. Turn classifier: the owner's nine cases (8.2), every row of its table at the exact limits (6 hours, 14 days), the "?" flag from the parser, minute-precision data. Fastest replier: 60 minutes vs one second more; ties below and exactly at 2 points, judged on exact shares; waits over and exactly at 24 hours; 9 vs 10 replies per person; a chat like the owner's. | Hand-built timelines with known answers. |
+| Stat edge cases | Midnight boundaries, exactly 6 hours, streak ties, window clamping, empty window, one-sided days, silent first days in rolling windows, most-active-day ties, card variant at 89 / 90 / 91 % typed media and with zero media. Turn classifier: the owner's eleven cases (8.2), every row of its table at the exact limits (6 hours, 14 days), questions with and without links, minute-precision data. Fastest replier: 60 minutes vs one second more; ties below and exactly at 2 points, judged on exact shares; waits over and exactly at 24 hours; 9 vs 10 replies per person; a chat like the owner's. | Hand-built timelines with known answers. |
 | Arabic phrases | 0, 1, 2, 3, 10, 11, 12, 20, 21, 99, 100, 101 × noun gender × he/she. | Table-driven tests reviewed by a native speaker (you). |
 | Widget + golden | Each screen in ar/RTL and en/LTR; the card in every variant (Instagram, WhatsApp typed, WhatsApp untyped if Q1 needs it), long names, zeros, large numbers; bottom sheets. | `flutter_test` goldens with the bundled font. |
 | Animation | Total duration about 2.5 s, final values exact, skipped on re-open and with reduced motion. | Widget test with a fake clock. |
