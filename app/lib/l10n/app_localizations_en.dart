@@ -43,7 +43,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeInstagramSub => 'The .zip from “Export your information”';
 
   @override
-  String get homeWhatsappSub => 'The .txt from “Export chat”';
+  String get homeWhatsappSub => 'The .zip or .txt from “Export chat”';
 
   @override
   String get homePrivacy =>

@@ -191,11 +191,25 @@ void main() {
       expect(senders(c), [0, 1, 0]);
     });
 
-    test('three people who write are a group', () async {
-      await expectLater(chat(['A', 'B'], ['A', 'B', 'C']),
-          throwsFlashback(FlashbackErrorCode.groupChat));
-      await expectLater(chat(['A', 'B', 'C'], ['A', 'B']),
-          throwsFlashback(FlashbackErrorCode.groupChat));
+    test('the list decides: three people in it are a group', () async {
+      for (final senders in [
+        ['A', 'B', 'C'],
+        ['A', 'B'],
+      ]) {
+        await expectLater(chat(['A', 'B', 'C'], senders),
+            throwsFlashback(FlashbackErrorCode.groupChat));
+      }
+      // A third name that is not in the list is left out (owner, 3 Dec 2026).
+      final c = await chat(['A', 'B'], ['A', 'C', 'B', 'C', 'A']);
+      expect(c.meta.participants, ['A', 'B']);
+      expect(rows(c), [(0, text, 'm0'), (1, text, 'm2'), (0, text, 'm4')]);
+    });
+
+    test('a name that is not in the list does not make two people', () async {
+      await expectLater(chat(['A', 'B'], ['A', 'C', 'A']),
+          throwsFlashback(FlashbackErrorCode.oneSidedChat));
+      await expectLater(chat(['A', 'B'], ['C', 'C']),
+          throwsFlashback(FlashbackErrorCode.emptyChat));
     });
 
     test('one-sided and empty threads', () async {

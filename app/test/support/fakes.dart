@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show Locale;
 
+import 'package:flashback/platform/language/language_store.dart';
 import 'package:flashback/platform/picker/source_picker.dart';
 import 'package:flashback/platform/runner/analysis_runner.dart';
 import 'package:flashback/platform/services.dart';
@@ -309,10 +311,27 @@ class FakeShares implements IncomingShares {
   Stream<IncomingShare> get incoming => _controller.stream;
 }
 
+/// A language store like the website's, in memory.
+class FakeLanguage implements LanguageStore {
+  FakeLanguage({this.initial = const Locale('ar')});
+
+  @override
+  final Locale initial;
+  final List<Locale> saved = [];
+
+  @override
+  void save(Locale chosen) => saved.add(chosen);
+}
+
 /// Fake platform services for one test.
 class FakeServices {
-  FakeServices({List<PickedFile?> files = const [], this.runnerFactory})
-    : picker = FakePicker(files);
+  FakeServices({
+    List<PickedFile?> files = const [],
+    this.runnerFactory,
+    this.language = const DeviceLanguage(),
+  }) : picker = FakePicker(files);
+
+  final LanguageStore language;
 
   final FakePicker picker;
   final FakeSharer sharer = FakeSharer();
@@ -339,5 +358,6 @@ class FakeServices {
       return openUrlAnswers.isEmpty ? true : openUrlAnswers.removeAt(0);
     },
     shares: shares,
+    language: language,
   );
 }

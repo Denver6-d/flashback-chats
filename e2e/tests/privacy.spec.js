@@ -32,14 +32,17 @@ function emojiChat() {
 
 /** Opens the card's bottom sheets one after another. */
 async function openSomeSheets(page) {
-  for (const name of [/messages/, /Laughs/, /Longest streak/, /Fastest reply/]) {
+  let opened = 0;
+  for (const name of [/رسالة/, /ضحكات/, /أطول سلسلة/, /الأسرع ردًا/]) {
     const tile = button(page, name);
     if (!(await tile.isVisible())) continue;
     await tile.click();
-    await expect(button(page, 'Close')).toBeVisible();
-    await tap(page, 'Close');
-    await expect(button(page, 'Close')).toBeHidden();
+    await expect(button(page, 'إغلاق')).toBeVisible();
+    await tap(page, 'إغلاق');
+    await expect(button(page, 'إغلاق')).toBeHidden();
+    opened++;
   }
+  expect(opened).toBe(4);
 }
 
 test('the whole session talks only to the site, and to nobody after the pick', async ({ page }) => {
@@ -55,7 +58,7 @@ test('the whole session talks only to the site, and to nobody after the pick', a
 
   await openApp(page, site.origin);
   const pickedAt = await pickChat(page, writeChat(emojiChat()));
-  await fillSetupAndGo(page, { period: 'Whole chat', word: 'ههههه 😂' });
+  await fillSetupAndGo(page, { period: 'كل المحادثة', word: 'ههههه 😂' });
   const share = await waitForCard(page);
   await openSomeSheets(page);
   await share.click();
@@ -99,14 +102,14 @@ test('the whole session talks only to the site, and to nobody after the pick', a
 test('with the network switched off after the page loaded, the flow still works', async ({ page, context }) => {
   const rec = await instrument(page);
   await openApp(page, site.origin);
-  await tap(page, /WhatsApp/);
+  await tap(page, /واتساب/);
   // The engine loads every font before it draws the first screen.
-  await expect(button(page, 'Pick the file')).not.toHaveAttribute('aria-disabled', 'true');
-  await tap(page, 'Back');
+  await expect(button(page, 'اختر الملف')).not.toHaveAttribute('aria-disabled', 'true');
+  await tap(page, 'رجوع');
   await context.setOffline(true);
 
   await pickChat(page, writeChat(emojiChat()));
-  await fillSetupAndGo(page, { period: 'Whole chat' });
+  await fillSetupAndGo(page, { period: 'كل المحادثة' });
   await waitForCard(page);
   await expect(button(page, /4,000/)).toBeVisible();
   expect(rec.failures).toEqual([]);
@@ -118,8 +121,8 @@ test('every response carries the strict security headers', async ({ page }) => {
   page.on('response', (r) => responses.push(r));
   await instrument(page);
   await openApp(page, site.origin);
-  await tap(page, /WhatsApp/);
-  await expect(button(page, 'Pick the file')).not.toHaveAttribute('aria-disabled', 'true');
+  await tap(page, /واتساب/);
+  await expect(button(page, 'اختر الملف')).not.toHaveAttribute('aria-disabled', 'true');
 
   expect(responses.length).toBeGreaterThan(10);
   for (const response of responses) {

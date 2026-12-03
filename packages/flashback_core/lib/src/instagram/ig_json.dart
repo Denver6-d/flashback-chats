@@ -7,7 +7,7 @@ import 'ig_text.dart';
 class IgThreadHead {
   const IgThreadHead({this.participants, this.title});
 
-  /// Repaired names; null when the key was not reached.
+  /// Repaired names of the people; null when the key was not reached.
   final List<String>? participants;
 
   /// Repaired title; null when the key was not reached. It stands after the
@@ -39,16 +39,22 @@ IgThreadHead scanThreadHead(Uint8List bytes) {
   return IgThreadHead(participants: participants, title: title);
 }
 
-/// The repaired names of a `participants` array.
+/// How Instagram names its assistant. Either person can call it inside a chat,
+/// and it then writes like a sender. It is never a person.
+const String metaAiName = 'Meta AI';
+
+/// The repaired names of a `participants` array, without [metaAiName].
 List<String>? _names(Object? value) => value is List
     ? [
         for (final p in value)
           if (p is Map && p['name'] is String)
-            fixMojibake(p['name'] as String),
+            if (fixMojibake(p['name'] as String) case final name
+                when name != metaAiName)
+              name,
       ]
     : null;
 
-/// Names of the `participants` key of a decoded thread file.
+/// The people in the `participants` key of a decoded thread file.
 List<String> participantNames(Object? participants) =>
     _names(participants) ?? const [];
 

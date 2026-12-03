@@ -50,8 +50,10 @@ On an iPhone, use the website in Safari and pick the file in the Files app.
 - [ ] Names are readable: Arabic, Kurdish and emoji, no "Ø³Ø§" characters.
 - [ ] The longest chats are at the top.
 - [ ] Each chat has the **other** person's name, never yours.
-- [ ] Groups are dimmed and marked as groups (you found 5). Tapping one shows
-      the group screen, and the list is still there afterwards.
+- [ ] Groups are dimmed and marked as groups (you found 5; fewer is right if
+      Meta AI was the third name in one of them). Tapping one shows the group
+      screen, and the list is still there afterwards.
+- [ ] Your longest chat, where Meta AI wrote, is **not** marked as a group.
 - [ ] Deleted accounts say "Deleted account".
 - [ ] No chat says "Part missing" when you picked every part.
 - [ ] Searching finds a chat by part of its name.

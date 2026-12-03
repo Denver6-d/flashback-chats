@@ -12,18 +12,23 @@ import 'l10n/app_localizations.dart';
 import 'platform/services.dart';
 import 'platform/share/incoming_shares.dart';
 import 'theme/app_theme.dart';
+import 'widgets/phone_column.dart';
 
 /// The chosen app language. Null follows the device: Arabic for Arabic
-/// devices, English for English ones, Arabic for everything else.
+/// devices, English for English ones, Arabic for everything else. (The
+/// website never follows the browser: see LanguageStore.)
 class LocaleController extends ValueNotifier<Locale?> {
-  LocaleController([super.value]);
+  LocaleController(super.value, {this.onChosen});
+
+  /// Told about every switch the user makes.
+  final ValueChanged<Locale>? onChosen;
 
   /// Switches to the other supported language. [current] is the language the
   /// app is showing now.
   void toggle(Locale current) {
-    value = current.languageCode == 'ar'
-        ? const Locale('en')
-        : const Locale('ar');
+    final chosen = Locale(current.languageCode == 'ar' ? 'en' : 'ar');
+    value = chosen;
+    onChosen?.call(chosen);
   }
 }
 
@@ -49,7 +54,7 @@ class FlashbackApp extends StatefulWidget {
   /// Platform services; null uses the real ones for this platform.
   final AppServices? services;
 
-  /// Forces a language (tests). Null follows the device.
+  /// Forces a language (tests). Null asks the platform's LanguageStore.
   final Locale? locale;
 
   /// Replaces the home screen (tests).
@@ -60,8 +65,11 @@ class FlashbackApp extends StatefulWidget {
 }
 
 class _FlashbackAppState extends State<FlashbackApp> {
-  late final LocaleController _locale = LocaleController(widget.locale);
   late final AppServices _services = widget.services ?? AppServices.platform();
+  late final LocaleController _locale = LocaleController(
+    widget.locale ?? _services.language.initial,
+    onChosen: _services.language.save,
+  );
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
   StreamSubscription<IncomingShare>? _shares;
 
@@ -138,7 +146,7 @@ class _FlashbackAppState extends State<FlashbackApp> {
                 maxScaleFactor: 1.2,
               ),
             ),
-            child: child!,
+            child: PhoneColumn(child: child!),
           );
         },
         home: widget.home ?? const _Home(),

@@ -1,14 +1,18 @@
-// Arabic browsers get the Arabic web manifest and page title
-// ("فلاش باك"); everyone else keeps "Flashback Chats".
-// No network call is made here: it only switches a link on this page.
+// The page is Arabic for everyone, whatever the browser's language. Only a
+// visitor who switched the site to English before gets the English web
+// manifest and names. The choice is stored by
+// app/lib/platform/language/language_store_web.dart.
+// No network call is made here: it only changes this page.
 (function () {
-  var langs = navigator.languages && navigator.languages.length
-      ? navigator.languages
-      : [navigator.language || ''];
-  if (String(langs[0] || '').toLowerCase().indexOf('ar') !== 0) return;
+  var language = null;
+  try {
+    language = window.localStorage.getItem('flashback.language');
+  } catch (e) { /* storage is switched off in this browser */ }
+  if (language !== 'en') return;
   var link = document.getElementById('manifest');
-  if (link) link.setAttribute('href', 'manifest-ar.json');
-  document.title = 'فلاش باك';
-  document.documentElement.setAttribute('lang', 'ar');
-  document.documentElement.setAttribute('dir', 'rtl');
+  if (link) link.setAttribute('href', 'manifest.json');
+  var app = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (app) app.setAttribute('content', 'Flashback Chats');
+  document.title = 'Flashback Chats';
+  document.documentElement.setAttribute('lang', 'en');
 })();

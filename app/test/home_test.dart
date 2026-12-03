@@ -8,6 +8,7 @@ import 'package:flashback/theme/typography.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/fakes.dart';
 import 'support/pump.dart';
 
 void main() {
@@ -26,6 +27,11 @@ void main() {
     // Meta renamed the page (owner, 2 Dec 2026).
     expect(find.text('ملف ‎.zip من «تصدير معلوماتك»'), findsOneWidget);
     expect(find.textContaining('تنزيل معلوماتك'), findsNothing);
+    // Both phones write a .zip; a .txt works too.
+    expect(
+      find.text('ملف \u200e.zip أو \u200e.txt من «تصدير الدردشة»'),
+      findsOneWidget,
+    );
     expect(
       find.text('كل التحليل يتم على جهازك. لا شيء يُرفع إلى أي مكان.'),
       findsOneWidget,
@@ -53,6 +59,7 @@ void main() {
       find.text('The .zip from “Export your information”'),
       findsOneWidget,
     );
+    expect(find.text('The .zip or .txt from “Export chat”'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byType(HomeScreen))),
       TextDirection.ltr,
@@ -84,6 +91,63 @@ void main() {
     await tester.pumpWidget(const FlashbackApp());
     await tester.pump();
     expect(find.text('Where is the chat from?'), findsOneWidget);
+  });
+
+  group('on the website', () {
+    Future<FakeLanguage> start(
+      WidgetTester tester, {
+      required Locale browser,
+      Locale initial = const Locale('ar'),
+    }) async {
+      usePhone(tester);
+      tester.platformDispatcher.localesTestValue = [browser];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final language = FakeLanguage(initial: initial);
+      await tester.pumpWidget(
+        FlashbackApp(services: FakeServices(language: language).services),
+      );
+      await tester.pump();
+      return language;
+    }
+
+    testWidgets('Arabic, whatever the browser asks for', (tester) async {
+      for (final browser in const [
+        Locale('en', 'US'),
+        Locale('fr'),
+        Locale('ar', 'IQ'),
+      ]) {
+        await start(tester, browser: browser);
+        expect(find.text('من أين جاءت المحادثة؟'), findsOneWidget);
+        expect(
+          Directionality.of(tester.element(find.byType(HomeScreen))),
+          TextDirection.rtl,
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a choice made before is kept', (tester) async {
+      final language = await start(
+        tester,
+        browser: const Locale('ar', 'IQ'),
+        initial: const Locale('en'),
+      );
+      expect(find.text('Where is the chat from?'), findsOneWidget);
+      expect(language.saved, isEmpty);
+    });
+
+    testWidgets('every switch is remembered, and nothing else', (tester) async {
+      final language = await start(tester, browser: const Locale('en', 'US'));
+      expect(language.saved, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('language-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.text('Where is the chat from?'), findsOneWidget);
+      expect(language.saved, const [Locale('en')]);
+      await tester.tap(find.byKey(const ValueKey('language-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.text('من أين جاءت المحادثة؟'), findsOneWidget);
+      expect(language.saved, const [Locale('en'), Locale('ar')]);
+    });
   });
 
   testWidgets('home fits a small phone without overflow', (tester) async {

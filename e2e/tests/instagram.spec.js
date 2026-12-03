@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { startServer } from '../server.mjs';
 import {
   inbox, longChat, omar, otherChats, otherFiles, sara, threadFiles, twoParts,
-  writeText, writeZip,
+  withMetaAi, writeText, writeZip,
 } from '../support/instagram.mjs';
 import {
   button, fillSetupAndGo, instrument, mainThreadStats, openApp, pageNow, tap, waitForCard,
@@ -18,10 +18,10 @@ test.afterAll(async () => { site.server.close(); });
 
 /** Opens the Instagram guide and picks [paths] together. */
 async function pickExport(page, paths) {
-  await tap(page, /Instagram/);
-  await expect(button(page, 'I have the file, pick it')).toBeVisible();
+  await tap(page, /إنستغرام/);
+  await expect(button(page, 'وصلني الملف، اختره')).toBeVisible();
   const chooser = page.waitForEvent('filechooser');
-  await tap(page, 'I have the file, pick it');
+  await tap(page, 'وصلني الملف، اختره');
   const fileChooser = await chooser;
   expect(fileChooser.isMultiple(), 'several parts at once').toBe(true);
   const pickedAt = Date.now();
@@ -29,7 +29,7 @@ async function pickExport(page, paths) {
   return pickedAt;
 }
 
-const listTitle = (page) => page.getByText('Pick the conversation');
+const listTitle = (page) => page.getByText('اختر المحادثة');
 
 test('two parts, from the pick to the shared card: nothing leaves the page', async ({ page }, info) => {
   await page.addInitScript(() => {
@@ -45,7 +45,7 @@ test('two parts, from the pick to the shared card: nothing leaves the page', asy
   const { paths, expected } = twoParts(CANARY);
   const pickedAt = await pickExport(page, paths);
   await expect(listTitle(page)).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText(/We found 4 conversations/)).toBeVisible();
+  await expect(page.getByText(/وجدنا 4 محادثات/)).toBeVisible();
   await info.attach('list.png', { body: await page.screenshot(), contentType: 'image/png' });
 
   // Search, then the long chat.
@@ -58,20 +58,20 @@ test('two parts, from the pick to the shared card: nothing leaves the page', asy
   for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace');
   await tap(page, new RegExp(sara));
 
-  await fillSetupAndGo(page, { period: 'Whole chat', word: 'حبيبي' });
+  await fillSetupAndGo(page, { period: 'كل المحادثة', word: 'حبيبي' });
   const share = await waitForCard(page);
   await expect(button(page, new RegExp(expected.total.toLocaleString('en')))).toBeVisible();
-  await expect(button(page, new RegExp(`Reels you shared.*${expected.reels}`))).toBeVisible();
+  await expect(button(page, new RegExp(`ريلز أرسلتموها لبعض.*${expected.reels}`))).toBeVisible();
   await info.attach('card.png', { body: await page.screenshot(), contentType: 'image/png' });
 
   let opened = 0;
-  for (const name of [/messages/, /Reels you shared/, /Laughs/, /Voice notes/, /Fastest reply/]) {
+  for (const name of [/رسالة/, /ريلز أرسلتموها لبعض/, /ضحكات/, /صوتيات/, /الأسرع ردًا/]) {
     const tile = button(page, name);
     if (!(await tile.isVisible())) continue;
     await tile.click();
-    await expect(button(page, 'Close')).toBeVisible();
-    await tap(page, 'Close');
-    await expect(button(page, 'Close')).toBeHidden();
+    await expect(button(page, 'إغلاق')).toBeVisible();
+    await tap(page, 'إغلاق');
+    await expect(button(page, 'إغلاق')).toBeHidden();
     opened++;
   }
   expect(opened).toBe(5);
@@ -131,7 +131,7 @@ test('a 600 MB part is read in slices only', async ({ page }) => {
   await expect(listTitle(page)).toBeVisible({ timeout: 60_000 });
   const listRead = await worker.evaluate(() => self.__read);
   await tap(page, new RegExp(sara));
-  await fillSetupAndGo(page, { period: 'Whole chat' });
+  await fillSetupAndGo(page, { period: 'كل المحادثة' });
   await waitForCard(page);
   await expect(button(page, new RegExp(expected.total.toLocaleString('en')))).toBeVisible();
 
@@ -162,12 +162,12 @@ test('80,000 messages over 8 files: parsed in the worker, the page keeps drawing
   await page.waitForTimeout(800); // the screen has finished sliding in
   const start = await pageNow(page);
   await row.click();
-  await expect(page.getByText('Before we start')).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText('قبل أن نبدأ')).toBeVisible({ timeout: 120_000 });
   const end = await pageNow(page);
   const parse = await mainThreadStats(page, start, end);
 
-  await fillSetupAndGo(page, { period: 'Whole chat', word: 'حبيبي' });
-  const analysing = page.getByText('Analysing your chat…');
+  await fillSetupAndGo(page, { period: 'كل المحادثة', word: 'حبيبي' });
+  const analysing = page.getByText('نحلل محادثتكم…');
   await expect(analysing).toBeVisible();
   const analyseStart = await pageNow(page);
   await expect(analysing).toBeHidden({ timeout: 120_000 });
@@ -176,7 +176,7 @@ test('80,000 messages over 8 files: parsed in the worker, the page keeps drawing
   const analyse = await mainThreadStats(page, analyseStart, analyseStart + 2500);
   await waitForCard(page);
   await expect(button(page, new RegExp(expected.total.toLocaleString('en')))).toBeVisible();
-  await expect(button(page, new RegExp(`Reels you shared.*${expected.reels.toLocaleString('en')}`))).toBeVisible();
+  await expect(button(page, new RegExp(`ريلز أرسلتموها لبعض.*${expected.reels.toLocaleString('en')}`))).toBeVisible();
 
   const report = {
     messages: 80_000,
@@ -206,11 +206,51 @@ test('a group opens its error; the list stays and another chat opens', async ({ 
   const group = button(page, /شلة الجامعة/);
   await expect(group).toHaveAttribute('aria-disabled', 'true');
   await group.click({ force: true });
-  await expect(page.getByText('This is a group chat')).toBeVisible();
-  await tap(page, 'Pick another chat');
+  await expect(page.getByText('هذه محادثة جماعية')).toBeVisible();
+  await tap(page, 'اختر محادثة أخرى');
   await expect(listTitle(page)).toBeVisible();
   await tap(page, /Instagram User/);
-  await expect(page.getByText('Before we start')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('قبل أن نبدأ')).toBeVisible({ timeout: 60_000 });
+  expect(rec.consoleErrors).toEqual([]);
+});
+
+test('Meta AI inside a chat is not a third person, and is not counted', async ({ page }) => {
+  const { messages, expected } = longChat(1500);
+  // Listed as a participant in one chat, not in the other.
+  const chat = (people) => threadFiles(people, withMetaAi(messages), 600);
+  const listed = 'Zainab Example';
+  const renamed = withMetaAi(messages).map((m) =>
+    (m.sender_name === messages[0].sender_name ? { ...m, sender_name: listed } : m));
+  const path = writeZip('instagram-meta-ai.zip', [
+    ...otherFiles(),
+    ...chat([sara, omar]).map((data, i) => ({ name: `${inbox}/sara_1/message_${i + 1}.json`, data })),
+    ...threadFiles([listed, omar, 'Meta AI'], renamed, 600)
+      .map((data, i) => ({ name: `${inbox}/zainab_5/message_${i + 1}.json`, data })),
+    ...otherChats(),
+  ]);
+  const rec = await instrument(page);
+  await openApp(page, site.origin);
+  await pickExport(page, [path]);
+  await expect(listTitle(page)).toBeVisible({ timeout: 60_000 });
+  // The real group is still one.
+  await expect(button(page, /شلة الجامعة/)).toHaveAttribute('aria-disabled', 'true');
+  for (const name of [sara, listed]) {
+    const row = button(page, new RegExp(name));
+    await expect(row).not.toHaveAttribute('aria-disabled', 'true');
+    await tap(page, new RegExp(name));
+    await fillSetupAndGo(page, { period: 'كل المحادثة' });
+    await waitForCard(page);
+    await expect(button(page, new RegExp(expected.total.toLocaleString('en')))).toBeVisible();
+    await expect(button(page, new RegExp(`ريلز أرسلتموها لبعض.*${expected.reels}`))).toBeVisible();
+    if (name === sara) {
+      await page.reload();
+      await page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60_000 });
+      await page.evaluate(() => document.querySelector('flt-semantics-placeholder').click());
+      await expect(button(page, /واتساب/)).toBeVisible();
+      await pickExport(page, [path]);
+      await expect(listTitle(page)).toBeVisible({ timeout: 60_000 });
+    }
+  }
   expect(rec.consoleErrors).toEqual([]);
 });
 
@@ -220,13 +260,13 @@ test('files it cannot use: HTML, a missing part, not a chat', async ({ page }) =
   await pickExport(page, [writeZip('html.zip', [
     { name: `${inbox}/sara_1/message_1.html`, data: Buffer.from('<html></html>') },
   ])]);
-  await expect(page.getByText('You picked an HTML file')).toBeVisible({ timeout: 60_000 });
-  await tap(page, 'Open the Instagram guide');
-  await expect(button(page, 'I have the file, pick it')).toBeVisible();
+  await expect(page.getByText('اخترت ملف HTML')).toBeVisible({ timeout: 60_000 });
+  await tap(page, 'افتح دليل إنستغرام');
+  await expect(button(page, 'وصلني الملف، اختره')).toBeVisible();
 
   const pick = async (paths) => {
     const chooser = page.waitForEvent('filechooser');
-    await tap(page, 'I have the file, pick it');
+    await tap(page, 'وصلني الملف، اختره');
     await (await chooser).setFiles(paths);
   };
   // Part 1 of 2: the long chat misses its middle file.
@@ -234,17 +274,17 @@ test('files it cannot use: HTML, a missing part, not a chat', async ({ page }) =
   await pick([paths[0]]);
   await expect(listTitle(page)).toBeVisible({ timeout: 60_000 });
   await button(page, new RegExp(sara)).click({ force: true });
-  await expect(page.getByText('A part seems to be missing')).toBeVisible();
+  await expect(page.getByText('يبدو أن جزءًا ناقصًا')).toBeVisible();
   // "Pick all the parts" opens the picker again, for both.
   const chooser = page.waitForEvent('filechooser');
-  await tap(page, 'Pick all the parts');
+  await tap(page, 'اختر كل الأجزاء');
   await (await chooser).setFiles(paths);
-  await expect(page.getByText(/We found 4 conversations/)).toBeVisible({ timeout: 60_000 });
-  await tap(page, 'Back');
-  await expect(button(page, 'I have the file, pick it')).toBeVisible();
+  await expect(page.getByText(/وجدنا 4 محادثات/)).toBeVisible({ timeout: 60_000 });
+  await tap(page, 'رجوع');
+  await expect(button(page, 'وصلني الملف، اختره')).toBeVisible();
 
   await pick([writeText('notes.zip', 'this is not a zip')]);
-  await expect(page.getByText('This file is not a chat')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('هذا الملف ليس محادثة')).toBeVisible({ timeout: 60_000 });
 });
 
 test('the export page opens in a new tab', async ({ page, context }) => {
@@ -256,13 +296,13 @@ test('the export page opens in a new tab', async ({ page, context }) => {
     asked.push(route.request().url());
     return route.fulfill({ contentType: 'text/html', body: '<title>x</title>' });
   });
-  await tap(page, /Instagram/);
-  await expect(button(page, 'Open the export page')).toBeVisible();
+  await tap(page, /إنستغرام/);
+  await expect(button(page, 'افتح صفحة التصدير')).toBeVisible();
   const popup = context.waitForEvent('page');
-  await tap(page, 'Open the export page');
+  await tap(page, 'افتح صفحة التصدير');
   const tab = await popup;
   await expect.poll(() => asked).toEqual(['https://accountscenter.instagram.com/info_and_permissions/dyi/']);
   expect(await tab.evaluate(() => window.opener)).toBe(null);
   // Our own page is still there, untouched.
-  await expect(button(page, 'I have the file, pick it')).toBeVisible();
+  await expect(button(page, 'وصلني الملف، اختره')).toBeVisible();
 });

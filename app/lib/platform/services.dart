@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'language/language_store.dart';
 import 'picker/source_picker.dart';
 import 'platform_web.dart' if (dart.library.io) 'platform_io.dart' as platform;
 import 'runner/analysis_runner.dart';
@@ -17,6 +18,7 @@ class AppServices {
     required this.openUrl,
     this.shares = const NoIncomingShares(),
     this.analysisReady = _alwaysReady,
+    this.language = const DeviceLanguage(),
   });
 
   /// Android: system picker, background isolate, system share sheet.
@@ -40,6 +42,10 @@ class AppServices {
   /// Completes with false when this browser cannot run the analysis off the
   /// page's thread (no Web Worker within 5 seconds). Always true on Android.
   final Future<bool> Function() analysisReady;
+
+  /// The language to start in. Web: Arabic, or what the visitor switched to
+  /// before. Android: the device's.
+  final LanguageStore language;
 }
 
 /// Opens [url] outside the app. The app itself never talks to the network.

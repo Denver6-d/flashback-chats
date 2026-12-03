@@ -87,6 +87,11 @@ class _Rows {
 /// Parses a conversation: merges its message files, which are newest first,
 /// and sorts by time. Reactions are dropped and counted as system lines.
 ///
+/// The newest file's list of participants, without Meta AI, says who the two
+/// people are; how many different names write does not matter. Whatever
+/// anybody else writes is dropped as if it were not in the file, so no stat
+/// can see it.
+///
 /// Throws `groupChat`, `oneSidedChat`, `emptyChat` or `notInstagram` (a file
 /// that is not a thread file).
 Future<IgChat> parseInstagramThread(
@@ -100,6 +105,7 @@ Future<IgChat> parseInstagramThread(
   }
 
   List<String>? participants;
+  var namesBoth = false;
   final names = <String>[];
   final idOf = <String, int>{};
   int id(String name) => idOf.putIfAbsent(name, () {
@@ -127,11 +133,18 @@ Future<IgChat> parseInstagramThread(
         throw const FlashbackException(FlashbackErrorCode.groupChat);
       }
       participants.forEach(id);
+      namesBoth = names.length == 2;
     }
     final size = files.bytesOf(f);
     for (var i = 0; i < messages.length; i++) {
       final m = IgMessage.from(messages[i]);
-      if (m == null) continue;
+      if (m == null || m.sender == metaAiName) continue;
+      // A deleted account may stand for one of the two: _people decides.
+      if (namesBoth &&
+          m.sender != deletedAccountName &&
+          !idOf.containsKey(m.sender)) {
+        continue;
+      }
       if (m.kind == MessageKind.system) {
         systemLines++;
         continue;
@@ -149,17 +162,18 @@ Future<IgChat> parseInstagramThread(
     onProgress?.call(doneBytes, totalBytes);
   }
 
-  final people = _people(rows, participants ?? const [], names);
+  final people = _people(rows, names, namesBoth: namesBoth);
   return _build(
       rows, people, files, localTime ?? DeviceClock().call, systemLines);
 }
 
-/// Who wrote what: the two names, and for each sender id which of them it is.
+/// Who wrote what: the two names, and for each sender id which of them it is,
+/// or -1 for neither.
 ({List<String> names, List<int> side}) _people(
   _Rows rows,
-  List<String> participants,
-  List<String> names,
-) {
+  List<String> names, {
+  required bool namesBoth,
+}) {
   final countable = List<int>.filled(names.length, 0);
   for (var i = 0; i < rows.sender.length; i++) {
     if (rows.kind[i].isCountable) countable[rows.sender[i]]++;
@@ -167,28 +181,36 @@ Future<IgChat> parseInstagramThread(
   if (countable.every((c) => c == 0)) {
     throw const FlashbackException(FlashbackErrorCode.emptyChat);
   }
-  final known = participants.toSet().length;
   final writers = [
     for (var i = 0; i < names.length; i++)
       if (countable[i] > 0) i,
   ];
-  if (writers.length > 2) {
-    throw const FlashbackException(FlashbackErrorCode.groupChat);
-  }
-  if (writers.length < 2) {
-    throw const FlashbackException(FlashbackErrorCode.oneSidedChat);
-  }
-  final side = List<int>.filled(names.length, 1);
-  if (known < 2) {
+  final side = List<int>.filled(names.length, namesBoth ? -1 : 1);
+  if (!namesBoth) {
     // The list does not name both people: take them from the messages.
+    if (writers.length > 2) {
+      throw const FlashbackException(FlashbackErrorCode.groupChat);
+    }
+    if (writers.length < 2) {
+      throw const FlashbackException(FlashbackErrorCode.oneSidedChat);
+    }
     side[writers[0]] = 0;
     return (names: [names[writers[0]], names[writers[1]]], side: side);
   }
   side[0] = 0;
-  // Somebody can write under a name that is not in the list (an account
-  // renamed or deleted since). They are the person who never writes.
-  for (final w in writers) {
-    if (w >= 2) side[w] = countable[0] == 0 && w == writers.last ? 0 : 1;
+  side[1] = 1;
+  // A third name can only be a deleted account that is not in the list. It is
+  // the person in the list who never writes, if there is one.
+  if (names.length > 2) {
+    if (countable[0] == 0 && countable[1] > 0) side[2] = 0;
+    if (countable[1] == 0 && countable[0] > 0) side[2] = 1;
+  }
+  final wrote = {
+    for (final w in writers)
+      if (side[w] >= 0) side[w],
+  };
+  if (wrote.length < 2) {
+    throw const FlashbackException(FlashbackErrorCode.oneSidedChat);
   }
   return (names: [names[0], names[1]], side: side);
 }
@@ -223,6 +245,8 @@ IgChat _build(
   var seenMs = double.nan;
   var row = 0;
   for (final i in order) {
+    final side = people.side[rows.sender[i]];
+    if (side < 0) continue; // neither of the two
     if (files.mixed) {
       // Two exports hold the same message: keep one.
       if (rows.utcMs[i] != seenMs) {
@@ -237,7 +261,7 @@ IgChat _build(
     final text = rows.text[i];
     table.add(
       localTime(rows.utcMs[i]),
-      people.side[rows.sender[i]],
+      side,
       rows.kind[i],
       messageFlags(rows.kind[i], text),
     );

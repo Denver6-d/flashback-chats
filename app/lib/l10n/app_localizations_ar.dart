@@ -43,7 +43,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeInstagramSub => 'ملف ‎.zip من «تصدير معلوماتك»';
 
   @override
-  String get homeWhatsappSub => 'ملف ‎.txt من «تصدير الدردشة»';
+  String get homeWhatsappSub => 'ملف ‎.zip أو ‎.txt من «تصدير الدردشة»';
 
   @override
   String get homePrivacy =>

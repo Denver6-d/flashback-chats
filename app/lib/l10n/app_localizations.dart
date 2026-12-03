@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeWhatsappSub.
   ///
   /// In ar, this message translates to:
-  /// **'ملف ‎.txt من «تصدير الدردشة»'**
+  /// **'ملف ‎.zip أو ‎.txt من «تصدير الدردشة»'**
   String get homeWhatsappSub;
 
   /// No description provided for @homePrivacy.

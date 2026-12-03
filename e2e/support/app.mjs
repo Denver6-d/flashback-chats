@@ -1,6 +1,7 @@
 // Drives the built Flutter website through its accessibility tree: the app
 // draws on a canvas, and Flutter mirrors every button and text as DOM nodes
-// once semantics are switched on.
+// once semantics are switched on. The site is Arabic for everyone, so the
+// helpers look for the Arabic words (the browser here asks for English).
 import { expect } from '@playwright/test';
 
 /**
@@ -46,11 +47,11 @@ export async function openApp(page, origin) {
   // accessibility tree on.
   await page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60_000 });
   await page.evaluate(() => document.querySelector('flt-semantics-placeholder').click());
-  await expect(button(page, /WhatsApp/)).toBeVisible();
+  await expect(button(page, /واتساب/)).toBeVisible();
 }
 
 /** A button by its accessible name: a plain string matches exactly (so
- * "He" is not "She" or "the file"), a RegExp matches as written. */
+ * «هو» is not a part of another word), a RegExp matches as written. */
 export function button(page, name, nth = 0) {
   const exact = typeof name === 'string';
   return page.getByRole('button', { name, exact }).nth(nth);
@@ -73,10 +74,10 @@ export async function tap(page, name, nth = 0) {
 
 /** Opens the WhatsApp guide and picks [path] in the browser's file chooser. */
 export async function pickChat(page, path) {
-  await tap(page, /WhatsApp/);
-  await expect(button(page, 'Pick the file')).toBeVisible();
+  await tap(page, /واتساب/);
+  await expect(button(page, 'اختر الملف')).toBeVisible();
   const chooser = page.waitForEvent('filechooser');
-  await tap(page, 'Pick the file');
+  await tap(page, 'اختر الملف');
   const fileChooser = await chooser;
   expect(fileChooser.isMultiple()).toBe(false);
   const pickedAt = Date.now();
@@ -87,9 +88,9 @@ export async function pickChat(page, path) {
 /** Setup: he for the first person, she for the second, optionally a
  * period and a word, then go. */
 export async function fillSetupAndGo(page, { word, period } = {}) {
-  await expect(page.getByText('Before we start')).toBeVisible({ timeout: 120_000 });
-  await tap(page, 'He', 0);
-  await tap(page, 'She', 1);
+  await expect(page.getByText('قبل أن نبدأ')).toBeVisible({ timeout: 120_000 });
+  await tap(page, 'هو', 0);
+  await tap(page, 'هي', 1);
   if (period) await tap(page, period);
   if (word) {
     // Typed like a person: fill() sets the text in the same instant as the
@@ -100,12 +101,12 @@ export async function fillSetupAndGo(page, { word, period } = {}) {
     await page.keyboard.type(word);
     await expect(field).toHaveValue(word);
   }
-  await tap(page, 'Make my Flashback');
+  await tap(page, 'اصنع فلاش باك');
 }
 
 /** Waits for the result card and for the share button to be enabled. */
 export async function waitForCard(page) {
-  const share = button(page, 'Share to story');
+  const share = button(page, 'شارك في الستوري');
   await expect(share).toBeVisible({ timeout: 120_000 });
   await expect(share).not.toHaveAttribute('aria-disabled', 'true', { timeout: 30_000 });
   return share;

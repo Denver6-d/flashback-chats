@@ -155,14 +155,14 @@ test(`«${sample}» is drawn with no missing glyph and no extra request`, async 
     .replaceAll('Sara Test', 'گچپ ژڤ')
     .replaceAll('Omar Test', 'ڕڵێۆ ھە');
   const pickedAt = await pickChat(page, writeChat(chat));
-  await fillSetupAndGo(page, { period: 'Whole chat', word: sample });
+  await fillSetupAndGo(page, { period: 'كل المحادثة', word: sample });
   await waitForCard(page);
   // Both names and the word are on the card.
   await expect(button(page, /2,000/)).toBeVisible();
   await tap(page, new RegExp(sample));
-  await expect(button(page, 'Close')).toBeVisible();
+  await expect(button(page, 'إغلاق')).toBeVisible();
   await info.attach('sheet.png', { body: await page.screenshot(), contentType: 'image/png' });
-  await tap(page, 'Close');
+  await tap(page, 'إغلاق');
   await info.attach('card.png', { body: await page.screenshot(), contentType: 'image/png' });
 
   expect(await page.evaluate(() => window.__paragraphs), 'the recorder is in place')
@@ -184,7 +184,7 @@ test('the missing-glyph check is real: an uncovered character is reported', asyn
   await instrument(page);
   await openApp(page, site.origin);
   await pickChat(page, writeChat(syntheticChat({ messages: 2000 })));
-  await fillSetupAndGo(page, { period: 'Whole chat', word: uncovered });
+  await fillSetupAndGo(page, { period: 'كل المحادثة', word: uncovered });
   await waitForCard(page);
   expect(await missingGlyphs(page)).toEqual([uncovered]);
 });
@@ -200,11 +200,11 @@ test('a Kurdish name is drawn in one font, so its letters join', async ({ page }
     .replaceAll('Sara Test', name)
     .replaceAll('Omar Test', other);
   const pickedAt = await pickChat(page, writeChat(chat));
-  await fillSetupAndGo(page, { period: 'Whole chat', word });
+  await fillSetupAndGo(page, { period: 'كل المحادثة', word });
   await waitForCard(page);
-  await tap(page, /Fastest reply/);
-  await expect(button(page, 'Close')).toBeVisible();
-  await tap(page, 'Close');
+  await tap(page, /الأسرع ردًا/);
+  await expect(button(page, 'إغلاق')).toBeVisible();
+  await tap(page, 'إغلاق');
 
   const family = arabicFont(builtFonts()).family;
   const pieces = await page.evaluate(() => window.__pieces);

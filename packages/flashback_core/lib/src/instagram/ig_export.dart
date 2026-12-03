@@ -30,7 +30,8 @@ class IgConversation {
   final int id;
   final String name;
 
-  /// More than two participants: not supported.
+  /// More than two people in the newest file's list of participants: not
+  /// supported.
   final bool isGroup;
 
   /// The other person's account is gone ("Instagram User").
@@ -53,7 +54,8 @@ class IgConversation {
       };
 }
 
-/// How Instagram names an account that no longer exists.
+/// How Instagram names an account that no longer exists. It is a person like
+/// any other.
 const String deletedAccountName = 'Instagram User';
 
 /// One message file inside one of the picked parts.
@@ -68,6 +70,8 @@ class _MessageFile {
       entry.uncompressedSize == o.entry.uncompressedSize;
 }
 
+/// One conversation. It is known by its folder, never by its title: two
+/// conversations can have the same title.
 class _ThreadFolder {
   _ThreadFolder(this.folder);
 
@@ -90,6 +94,14 @@ class _ThreadFolder {
   /// Numbers must run from 1 without a gap.
   bool get isComplete =>
       numbers.isNotEmpty && numbers.last == numbers.length && numbers.first == 1;
+
+  /// The newest messages, as far as they are in the picked parts.
+  _MessageFile get newest => files[numbers.first]!.first;
+
+  _MessageFile get smallest => [
+        for (final list in files.values) list.first,
+      ].reduce((a, b) =>
+          b.entry.uncompressedSize < a.entry.uncompressedSize ? b : a);
 
   void add(int number, _MessageFile file) {
     final list = files.putIfAbsent(number, () => []);
@@ -188,7 +200,8 @@ class IgExport {
       if (people.length == 2 && owner != null && others.length == 1) {
         name = others.single;
       } else if (thread.files.isNotEmpty) {
-        name = heads[i].title ?? (await _wholeHead(thread)).title;
+        name = heads[i].title ??
+            scanThreadHead(await _read(thread.smallest)).title;
       }
       if (name == null || name.trim().isEmpty) {
         name = others.isEmpty
@@ -224,24 +237,15 @@ class IgExport {
     ], mixed: thread.files.values.any((l) => l.length > 1));
   }
 
+  /// The newest file's list of participants says who is in a conversation.
   static Future<IgThreadHead> _head(_ThreadFolder thread) async {
     if (thread.files.isEmpty) return const IgThreadHead();
-    final file = thread.files[thread.numbers.first]!.first;
+    final file = thread.newest;
     final head =
         scanThreadHead(await file.index.readHead(file.entry, _headBytes));
-    return head.participants == null ? _wholeHead(thread) : head;
-  }
-
-  /// Reads the smallest message file of [thread] whole.
-  static Future<IgThreadHead> _wholeHead(_ThreadFolder thread) async {
-    _MessageFile? smallest;
-    for (final list in thread.files.values) {
-      final size = list.first.entry.uncompressedSize;
-      if (smallest == null || size < smallest.entry.uncompressedSize) {
-        smallest = list.first;
-      }
-    }
-    return scanThreadHead(await _read(smallest!));
+    return head.participants == null
+        ? scanThreadHead(await _read(file))
+        : head;
   }
 
   /// The person whose export this is: the one name that is in more

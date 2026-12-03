@@ -33,7 +33,7 @@ test('100k messages: parsed in the worker, the page keeps drawing', async ({ pag
   await openApp(page, site.origin);
 
   await pickChat(page, path);
-  const preparing = page.getByText(/Preparing the file…/).first();
+  const preparing = page.getByText(/نجهّز الملف…/).first();
   const parseStart = await when(page, preparing);
   const parseEnd = await when(page, preparing, { hidden: true });
   const parse = await mainThreadStats(page, parseStart, parseEnd);
@@ -42,13 +42,13 @@ test('100k messages: parsed in the worker, the page keeps drawing', async ({ pag
   // progress in the button.
   const parsing = await mainThreadStats(page, parseStart, parseEnd - 400);
 
-  await fillSetupAndGo(page, { word: 'morning', period: 'Whole chat' });
-  const analysing = page.getByText('Analysing your chat…');
+  await fillSetupAndGo(page, { word: 'morning', period: 'كل المحادثة' });
+  const analysing = page.getByText('نحلل محادثتكم…');
   const analyseStart = await when(page, analysing);
   const analyseEnd = await when(page, analysing, { hidden: true });
   const analyse = await mainThreadStats(page, analyseStart, analyseEnd);
 
-  const share = button(page, 'Share to story');
+  const share = button(page, 'شارك في الستوري');
   await expect(share).toBeVisible({ timeout: 60_000 });
   await expect(share).not.toHaveAttribute('aria-disabled', 'true', { timeout: 60_000 });
   const shareReady = await pageNow(page);

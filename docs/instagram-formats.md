@@ -25,7 +25,9 @@ Fixtures for M4 must be INVENTED to match the shapes below.
 - 62 threads, 69 JSON files: one long chat was split into 8 files. **Each file holds at most 10,000
   messages**, and inside each file messages are **newest first**. Merge all `message_*.json` of a
   thread, then sort by `timestamp_ms` ascending.
-- 5 of 62 threads had more than 2 participants → groups (reject politely).
+- 5 of 62 threads had more than 2 participants → groups (reject politely). See §7: Meta AI is not a
+  participant.
+- A thread is known by its folder, never by its `title`: two threads can have the same title.
 
 ## 3. JSON shape
 
@@ -98,3 +100,25 @@ these chats (thousands of times).
 **Owner decision (2 Dec 2026): every 😭 counts as a laugh, even a single one — for BOTH WhatsApp and
 Instagram.** Add 😭 to the laugh emoji list (😂🤣😆😹💀😭). The usual rule still applies: a message
 counts as one laugh however many laugh signs it contains.
+
+## 7. Meta AI inside a 1:1 chat — VERIFIED (3 Dec 2026)
+
+Source: a diagnostic run on the owner's real export. It printed only hashed names and counts, plus the
+fixed name "Meta AI"; nothing else left the machine.
+
+- Either person can call Meta AI inside a chat. It then writes like any sender, with
+  `sender_name` = `Meta AI`.
+- In the owner's long chat (8 files), every `message_N.json` lists exactly **2** `participants`, but there
+  are **3** distinct `sender_name` values: the two people (about 40,000 messages each) and `Meta AI`
+  (45 messages). Counting senders made the app refuse this chat as a group.
+
+Owner decisions (3 Dec 2026):
+
+- 1:1 or group is decided by the `participants` of the **newest** file (`message_1.json`) without
+  `Meta AI`: exactly 2 → 1:1, more → group. The number of distinct senders does not matter.
+- Messages by `Meta AI`, or by any sender who is not in that list, are left out of **all** stats, as if
+  they were not in the file. They do not start, answer or interrupt anything.
+- `Instagram User` (a deleted account) is a normal participant.
+
+Not seen yet [TO VERIFY]: `Meta AI` listed in `participants` (handled the same way), and whether its name
+is translated in other languages.

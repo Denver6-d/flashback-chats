@@ -52,7 +52,7 @@ async function openCard(page) {
   await instrument(page);
   await openApp(page, site.origin);
   await pickChat(page, writeChat(syntheticChat({ messages: 2000 })));
-  await fillSetupAndGo(page, { period: 'Whole chat' });
+  await fillSetupAndGo(page, { period: 'كل المحادثة' });
   return waitForCard(page);
 }
 

@@ -30,7 +30,7 @@ test('a WhatsApp .zip export with a media file goes all the way to the card', as
   const rec = await instrument(page);
   await openApp(page, site.origin);
   await pickChat(page, writeBytes('WhatsApp Chat with Omar Test.zip', zip));
-  await fillSetupAndGo(page, { period: 'Whole chat' });
+  await fillSetupAndGo(page, { period: 'كل المحادثة' });
   await waitForCard(page);
   await expect(button(page, /3,000/)).toBeVisible();
   expect(rec.consoleErrors).toEqual([]);
@@ -41,27 +41,27 @@ test('a group chat is rejected with its own screen, the error comes from the wor
   await instrument(page);
   await openApp(page, site.origin);
   await pickChat(page, writeChat(groupChat()));
-  await expect(page.getByText('This is a group chat')).toBeVisible({ timeout: 60_000 });
-  await tap(page, 'Pick another chat');
-  await expect(button(page, 'Pick the file')).toBeVisible();
+  await expect(page.getByText('هذه محادثة جماعية')).toBeVisible({ timeout: 60_000 });
+  await tap(page, 'اختر محادثة أخرى');
+  await expect(button(page, 'اختر الملف')).toBeVisible();
 });
 
 test('a file that is not a chat', async ({ page }) => {
   await instrument(page);
   await openApp(page, site.origin);
   await pickChat(page, writeBytes('notes.txt', Buffer.from('shopping list\nmilk\nbread\n')));
-  await expect(page.getByText('This file is not a chat')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('هذا الملف ليس محادثة')).toBeVisible({ timeout: 60_000 });
 });
 
 test('closing the file chooser without a file stays on the guide', async ({ page }) => {
   await instrument(page);
   await openApp(page, site.origin);
-  await tap(page, /WhatsApp/);
+  await tap(page, /واتساب/);
   const chooser = page.waitForEvent('filechooser');
-  await tap(page, 'Pick the file');
+  await tap(page, 'اختر الملف');
   await (await chooser).setFiles([]);
   await page.waitForTimeout(500);
-  await expect(button(page, 'Pick the file')).toBeVisible();
+  await expect(button(page, 'اختر الملف')).toBeVisible();
 });
 
 test.describe('a browser that cannot run the analysis worker', () => {
@@ -71,8 +71,8 @@ test.describe('a browser that cannot run the analysis worker', () => {
     await page.goto(site.origin + '/');
     await page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60_000 });
     await page.evaluate(() => document.querySelector('flt-semantics-placeholder').click());
-    await expect(page.getByText('Open the site in Safari or Chrome')).toBeVisible({ timeout: 15_000 });
-    await expect(button(page, 'Copy the link')).toBeVisible();
+    await expect(page.getByText('افتح الموقع في Safari أو Chrome')).toBeVisible({ timeout: 15_000 });
+    await expect(button(page, 'انسخ الرابط')).toBeVisible();
   });
 
   test('the worker never says it is ready: the screen appears after 5 seconds', async ({ page }) => {
@@ -86,9 +86,9 @@ test.describe('a browser that cannot run the analysis worker', () => {
     await page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60_000 });
     await page.evaluate(() => document.querySelector('flt-semantics-placeholder').click());
     // The home screen first, while the app waits for the worker.
-    await expect(button(page, /WhatsApp/)).toBeVisible();
+    await expect(button(page, /واتساب/)).toBeVisible();
     const home = Date.now();
-    await expect(page.getByText('Open the site in Safari or Chrome')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('افتح الموقع في Safari أو Chrome')).toBeVisible({ timeout: 30_000 });
     expect(Date.now() - home).toBeGreaterThan(2_000);
     // The app waits the full 5 seconds for the worker before giving up.
     expect(Date.now() - start).toBeGreaterThan(5_000);

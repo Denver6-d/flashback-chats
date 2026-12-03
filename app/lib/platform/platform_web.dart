@@ -1,3 +1,4 @@
+import 'language/language_store_web.dart';
 import 'picker/picker_web.dart';
 import 'runner/runner_web.dart';
 import 'services.dart';
@@ -15,5 +16,6 @@ AppServices createPlatformServices() {
     sharer: const WebCardSharer(),
     openUrl: openInBrowser,
     analysisReady: pool.check,
+    language: const WebLanguageStore(),
   );
 }

@@ -178,6 +178,24 @@ export function longChat(count, mark = '') {
   return { messages, expected };
 }
 
+/**
+ * [messages] with Meta AI called into the chat every 25 messages: it answers
+ * a second later, and once on a day of its own.
+ */
+export function withMetaAi(messages) {
+  const out = [];
+  messages.forEach((m, i) => {
+    out.push(m);
+    if (i % 25 === 12) {
+      out.push(message('Meta AI', m.timestamp_ms + 1000, 'حبيبي، كيف أساعدك؟ 😂'));
+      out.push(message('Meta AI', m.timestamp_ms + 2000, undefined, reel(`META${i}`)));
+    }
+  });
+  const last = messages.at(-1).timestamp_ms;
+  out.push(message('Meta AI', last + 3 * 86_400_000, 'bye'));
+  return out;
+}
+
 /** The other conversations of an export: a person, a group, a deleted account. */
 export const otherChats = () => [
   {
