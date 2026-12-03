@@ -21,37 +21,51 @@ class Timeline {
     int sender, {
     MessageKind kind = MessageKind.text,
     bool laugh = false,
+    bool asks = false,
     int hits = 0,
   }) =>
-      addAt(ms(when), sender, kind: kind, laugh: laugh, hits: hits);
+      addAt(ms(when), sender,
+          kind: kind, laugh: laugh, asks: asks, hits: hits);
 
   void addAt(
     double tMs,
     int sender, {
     MessageKind kind = MessageKind.text,
     bool laugh = false,
+    bool asks = false,
     int hits = 0,
   }) {
-    table.add(tMs, sender, kind, laugh ? MessageTable.flagLaugh : 0);
+    table.add(
+      tMs,
+      sender,
+      kind,
+      (laugh ? MessageTable.flagLaugh : 0) | (asks ? MessageTable.flagAsks : 0),
+    );
     if (hits > 0) table.setWordHits(table.length - 1, hits);
   }
 
   /// A ping-pong exchange starting with A at [start]. B answers after
   /// `bDelays[i]` seconds, then A answers after `aDelays[i]` seconds, so each
-  /// person gets one reply per list element. Returns the time after the last
-  /// message.
-  double pingPong(String start, List<int> bDelays, List<int> aDelays) {
+  /// person gets one reply per list element. With [asks] every message has a
+  /// question mark, so a late answer is a reply too. Returns the time after
+  /// the last message.
+  double pingPong(
+    String start,
+    List<int> bDelays,
+    List<int> aDelays, {
+    bool asks = false,
+  }) {
     var t = ms(start);
-    addAt(t, 0);
+    addAt(t, 0, asks: asks);
     final n = bDelays.length > aDelays.length ? bDelays.length : aDelays.length;
     for (var i = 0; i < n; i++) {
       if (i < bDelays.length) {
         t += bDelays[i] * 1000;
-        addAt(t, 1);
+        addAt(t, 1, asks: asks);
       }
       if (i < aDelays.length) {
         t += aDelays[i] * 1000;
-        addAt(t, 0);
+        addAt(t, 0, asks: asks);
       }
     }
     return t;

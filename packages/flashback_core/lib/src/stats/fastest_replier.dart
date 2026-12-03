@@ -1,22 +1,15 @@
 // "Fastest replier": the share of replies within an hour (docs/plan.md,
-// section 8; owner decision of 3 Dec 2026).
-//
-// A handover is the first message from one person after a run of messages
-// from the other. Its wait runs from the LAST message of that run. Every wait
-// up to 14 days is a reply, overnight and multi-day ones included: leaving
-// them out hid long delays. A longer wait is not a reply.
-//
-// Each person's score is the share of their replies that came within an hour.
+// section 8; owner decisions of 3 Dec 2026). What is a reply, and how long the
+// wait was, is decided by the TurnClassifier.
 
 /// Minimum replies per person for the stat to be shown.
 const int minRepliesForFastest = 10;
 
-/// A wait longer than this is not a reply; the message then starts a new
-/// conversation.
-const double maxReplyWaitMs = 14 * 24 * 60 * 60 * 1000.0;
-
 /// A reply after at most this long counts as "within an hour".
 const double replyWithinMs = 60 * 60 * 1000.0;
+
+/// A wait over this long counts against a person when the shares are close.
+const double longWaitMs = 24 * 60 * 60 * 1000.0;
 
 /// Median of [seconds] (the list is sorted in place). The mean of the two
 /// middle values for an even count. NaN for an empty list.
@@ -40,8 +33,8 @@ int sharePercent(int part, int total) {
 }
 
 /// True when the two shares differ by less than 2 percentage points. Computed
-/// on whole numbers, so exactly 2 points is never a tie by rounding error.
-bool isReplyTie({
+/// on whole numbers, so exactly 2 points is never close by rounding error.
+bool areSharesClose({
   required int withinA,
   required int repliesA,
   required int withinB,

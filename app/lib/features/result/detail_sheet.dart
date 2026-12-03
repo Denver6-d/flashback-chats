@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
+import '../../theme/user_text.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import 'result_model.dart';
@@ -58,13 +59,13 @@ class DetailSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        userSentence(
                           content.title,
                           key: const ValueKey('sheet-title'),
                           style: rubik(13, color: FbColors.muted),
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        userSentence(
                           content.headline,
                           key: const ValueKey('sheet-headline'),
                           style: rubik(26, weight: FbWeight.black),
@@ -112,7 +113,7 @@ class DetailSheet extends StatelessWidget {
                       horizontal: 14,
                       vertical: 12,
                     ),
-                    child: Text(
+                    child: userSentence(
                       content.notes[i],
                       key: ValueKey('sheet-note-$i'),
                       style: rubik(15, color: FbColors.textSoft, height: 1.7),
@@ -147,7 +148,7 @@ class _RowBar extends StatelessWidget {
                 row.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: style,
+                style: userTextStyle(row.name, style),
               ),
             ),
             const SizedBox(width: 12),
@@ -178,7 +179,7 @@ class _RowBar extends StatelessWidget {
         ),
         for (var i = 0; i < row.details.length; i++) ...[
           SizedBox(height: i == 0 ? 8 : 2),
-          Text(
+          userSentence(
             row.details[i],
             key: ValueKey('sheet-detail-$index-$i'),
             style: rubik(13, color: FbColors.textSoft, height: 1.5),

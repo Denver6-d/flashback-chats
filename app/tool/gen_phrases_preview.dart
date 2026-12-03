@@ -111,8 +111,9 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
 6. New on 3 Dec 2026, the share of replies within an hour:
    - the card strip is «97% خلال ساعة» / "97% within an hour" (your wording);
    - the two lines under each person's bar («وقت رده / ردها المعتاد أثناء
-     المحادثة», «أطول انتظار قبل رده / ردها»), the note and the tie sentence
-     are new wording;
+     المحادثة», «أطول انتظار قبل رد علي», which names the person who replied
+     late), the note, the tie sentence and the sentence for close shares («…
+     فحُسمت بعدد الردود بعد أكثر من 24 ساعة») are new wording;
    - 100% is shown only when every reply came within the hour, and 0% only
      when none did; anything between reads 1% to 99%;
    - the "no starts" sentence lost «لم يتوقف الكلام 6 ساعات كاملة»: it is no
@@ -400,6 +401,19 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
             ar.longestWait(ali, v, u, ar.date('2026-03-12')),
             ar.longestWait(sara, v, u, ar.date('2026-03-12', year: true)),
             en.longestWait(saraEn, v, u, en.date('2026-03-12')),
+          ],
+      ],
+    ),
+  );
+  b.writeln('### Replies: close shares, decided by waits over 24 hours\n');
+  b.writeln(
+    _table(
+      ['العربية', 'English'],
+      [
+        for (final (few, many) in const [(0, 1), (0, 14), (3, 101)])
+          [
+            ar.replyByLongWaits(sara, few, ali, many),
+            en.replyByLongWaits(saraEn, few, aliEn, many),
           ],
       ],
     ),

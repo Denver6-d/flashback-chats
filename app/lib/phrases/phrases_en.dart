@@ -289,13 +289,20 @@ class EnglishPhrases extends Phrases {
       'Usual reply while chatting: ${replyDuration(value, unit)}';
 
   @override
-  String longestWait(Person person, int value, String unit, String from) =>
-      'Longest wait for a reply: ${replyDuration(value, unit)}, from $from';
+  String longestWait(Person late, int value, String unit, String from) =>
+      'Longest wait before ${_n(late)} replied: '
+      '${replyDuration(value, unit)}, from $from';
+
+  @override
+  String replyByLongWaits(Person winner, int few, Person other, int many) =>
+      'Your shares are very close. Replies after more than 24 hours decide '
+      'it: ${_n(winner)} ${digits(few)}, ${_n(other)} ${digits(many)}.';
 
   @override
   String get replyNote =>
-      "We count the share of replies sent within an hour of the other "
-      "person's last message. A wait of more than 14 days is not a reply.";
+      'We count the share of replies that came within an hour of the first '
+      'message left without an answer. Starting a new conversation is not a '
+      'reply.';
 
   @override
   String get untypedMediaNote =>

@@ -44,6 +44,8 @@ AnalysisResult sampleResult({
 
   /// Replies within an hour, of 400 per person.
   List<int> withinHour = const [364, 388],
+  List<int> overDay = const [2, 0],
+  bool byLongWaits = false,
   List<WithinTime> usual = const [
     WithinTime(8, 'minute'),
     WithinTime(3, 'minute'),
@@ -103,6 +105,7 @@ AnalysisResult sampleResult({
           ReplierSide(
             replies: fastest ? 400 : 3,
             withinHour: fastest ? withinHour[i] : 3,
+            overDay: fastest ? overDay[i] : 0,
             percent: fastest ? sharePercent(withinHour[i], 400) : 100,
             usualSeconds: 60,
             usual: usual[i],
@@ -113,6 +116,7 @@ AnalysisResult sampleResult({
       ],
       winner: fastest ? winner : null,
       tie: fastest && winner == null,
+      byLongWaits: byLongWaits,
       sharedPercent: fastest
           ? sharePercent(withinHour[0] + withinHour[1], 800)
           : null,

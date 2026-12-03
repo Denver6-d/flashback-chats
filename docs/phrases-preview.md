@@ -47,8 +47,9 @@ Fixed screen texts (buttons, guides, errors) are not listed here: they are in
 6. New on 3 Dec 2026, the share of replies within an hour:
    - the card strip is «97% خلال ساعة» / "97% within an hour" (your wording);
    - the two lines under each person's bar («وقت رده / ردها المعتاد أثناء
-     المحادثة», «أطول انتظار قبل رده / ردها»), the note and the tie sentence
-     are new wording;
+     المحادثة», «أطول انتظار قبل رد علي», which names the person who replied
+     late), the note, the tie sentence and the sentence for close shares («…
+     فحُسمت بعدد الردود بعد أكثر من 24 ساعة») are new wording;
    - 100% is shown only when every reply came within the hour, and 0% only
      when none did; anything between reads 1% to 99%;
    - the "no starts" sentence lost «لم يتوقف الكلام 6 ساعات كاملة»: it is no
@@ -369,14 +370,22 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 | usual: 11 minute | وقت رده المعتاد أثناء المحادثة: 11 دقيقة | وقت ردها المعتاد أثناء المحادثة: 11 دقيقة | Usual reply while chatting: 11 minutes |
 | usual: 1 hour | وقت رده المعتاد أثناء المحادثة: ساعة واحدة | وقت ردها المعتاد أثناء المحادثة: ساعة واحدة | Usual reply while chatting: 1 hour |
 | usual: 3 hour | وقت رده المعتاد أثناء المحادثة: 3 ساعات | وقت ردها المعتاد أثناء المحادثة: 3 ساعات | Usual reply while chatting: 3 hours |
-| longest: 0 underMinute | أطول انتظار قبل رده: أقل من دقيقة، بدأ في 12 مارس | أطول انتظار قبل ردها: أقل من دقيقة، بدأ في 12 مارس 2026 | Longest wait for a reply: under a minute, from 12 March |
-| longest: 2 minute | أطول انتظار قبل رده: دقيقتان، بدأ في 12 مارس | أطول انتظار قبل ردها: دقيقتان، بدأ في 12 مارس 2026 | Longest wait for a reply: 2 minutes, from 12 March |
-| longest: 1 hour | أطول انتظار قبل رده: ساعة واحدة، بدأ في 12 مارس | أطول انتظار قبل ردها: ساعة واحدة، بدأ في 12 مارس 2026 | Longest wait for a reply: 1 hour, from 12 March |
-| longest: 25 hour | أطول انتظار قبل رده: 25 ساعة، بدأ في 12 مارس | أطول انتظار قبل ردها: 25 ساعة، بدأ في 12 مارس 2026 | Longest wait for a reply: 25 hours, from 12 March |
-| longest: 2 day | أطول انتظار قبل رده: يومان، بدأ في 12 مارس | أطول انتظار قبل ردها: يومان، بدأ في 12 مارس 2026 | Longest wait for a reply: 2 days, from 12 March |
-| longest: 3 day | أطول انتظار قبل رده: 3 أيام، بدأ في 12 مارس | أطول انتظار قبل ردها: 3 أيام، بدأ في 12 مارس 2026 | Longest wait for a reply: 3 days, from 12 March |
-| longest: 11 day | أطول انتظار قبل رده: 11 يومًا، بدأ في 12 مارس | أطول انتظار قبل ردها: 11 يومًا، بدأ في 12 مارس 2026 | Longest wait for a reply: 11 days, from 12 March |
-| longest: 14 day | أطول انتظار قبل رده: 14 يومًا، بدأ في 12 مارس | أطول انتظار قبل ردها: 14 يومًا، بدأ في 12 مارس 2026 | Longest wait for a reply: 14 days, from 12 March |
+| longest: 0 underMinute | أطول انتظار قبل رد علي: أقل من دقيقة، بدأ في 12 مارس | أطول انتظار قبل رد سارة: أقل من دقيقة، بدأ في 12 مارس 2026 | Longest wait before Sara replied: under a minute, from 12 March |
+| longest: 2 minute | أطول انتظار قبل رد علي: دقيقتان، بدأ في 12 مارس | أطول انتظار قبل رد سارة: دقيقتان، بدأ في 12 مارس 2026 | Longest wait before Sara replied: 2 minutes, from 12 March |
+| longest: 1 hour | أطول انتظار قبل رد علي: ساعة واحدة، بدأ في 12 مارس | أطول انتظار قبل رد سارة: ساعة واحدة، بدأ في 12 مارس 2026 | Longest wait before Sara replied: 1 hour, from 12 March |
+| longest: 25 hour | أطول انتظار قبل رد علي: 25 ساعة، بدأ في 12 مارس | أطول انتظار قبل رد سارة: 25 ساعة، بدأ في 12 مارس 2026 | Longest wait before Sara replied: 25 hours, from 12 March |
+| longest: 2 day | أطول انتظار قبل رد علي: يومان، بدأ في 12 مارس | أطول انتظار قبل رد سارة: يومان، بدأ في 12 مارس 2026 | Longest wait before Sara replied: 2 days, from 12 March |
+| longest: 3 day | أطول انتظار قبل رد علي: 3 أيام، بدأ في 12 مارس | أطول انتظار قبل رد سارة: 3 أيام، بدأ في 12 مارس 2026 | Longest wait before Sara replied: 3 days, from 12 March |
+| longest: 11 day | أطول انتظار قبل رد علي: 11 يومًا، بدأ في 12 مارس | أطول انتظار قبل رد سارة: 11 يومًا، بدأ في 12 مارس 2026 | Longest wait before Sara replied: 11 days, from 12 March |
+| longest: 14 day | أطول انتظار قبل رد علي: 14 يومًا، بدأ في 12 مارس | أطول انتظار قبل رد سارة: 14 يومًا، بدأ في 12 مارس 2026 | Longest wait before Sara replied: 14 days, from 12 March |
+
+### Replies: close shares, decided by waits over 24 hours
+
+| العربية | English |
+|---|---|
+| النسبتان متقاربتان جدًا، فحُسمت بعدد الردود بعد أكثر من 24 ساعة: سارة 0، علي 1. | Your shares are very close. Replies after more than 24 hours decide it: Sara 0, Ali 1. |
+| النسبتان متقاربتان جدًا، فحُسمت بعدد الردود بعد أكثر من 24 ساعة: سارة 0، علي 14. | Your shares are very close. Replies after more than 24 hours decide it: Sara 0, Ali 14. |
+| النسبتان متقاربتان جدًا، فحُسمت بعدد الردود بعد أكثر من 24 ساعة: سارة 3، علي 101. | Your shares are very close. Replies after more than 24 hours decide it: Sara 3, Ali 101. |
 
 ### Most active day
 
@@ -405,7 +414,7 @@ For a difference of 0 the sheet shows the "nothing" sentence when both have none
 | تعادل تام: العدد نفسه لكل منكما. | A perfect tie: the same number for each of you. |
 | تعادل: نسبة الردود خلال ساعة متقاربة جدًا بينكما. | A tie: your shares of replies within an hour are very close. |
 | لم يمرّ يوم واحد بلا رسائل. | Not a single day went by without messages. |
-| نحسب نسبة الردود التي وصلت خلال ساعة من آخر رسالة للطرف الآخر. الانتظار الأطول من 14 يومًا لا يُعدّ ردًا. | We count the share of replies sent within an hour of the other person's last message. A wait of more than 14 days is not a reply. |
+| نحسب نسبة الردود التي وصلت خلال ساعة من أول رسالة بقيت بلا رد. بداية محادثة جديدة لا تُعدّ ردًا. | We count the share of replies that came within an hour of the first message left without an answer. Starting a new conversation is not a reply. |
 | ملف أندرويد بدون وسائط لا يفرّق بين الصور والستيكرز والفيديو والصوت، فجمعناها كلها هنا. | An Android export without media does not tell photos, stickers, videos and voice notes apart, so we counted them all together here. |
 | و12 أخرى | and 12 more |
 

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, startServer } from '../server.mjs';
 import { syntheticChat, writeChat } from '../support/chats.mjs';
-import { coverage } from '../support/fonts.mjs';
+import { arabicOnlyIn, arabicRangesDart, coverage } from '../support/fonts.mjs';
 import {
   button, fillSetupAndGo, instrument, openApp, pickChat, tap, waitForCard,
 } from '../support/app.mjs';
@@ -46,6 +46,75 @@ test('the cmaps of Rubik and the fallback fonts cover every letter and digit', (
   expect([...'ابتABC٣'].every((c) => rubik.has(c.codePointAt(0)))).toBe(true);
   expect([...letters].filter((c) => !rubik.has(c.codePointAt(0)))).toEqual([...'ەڕڵێۆھ']);
 });
+
+test('the app knows exactly which Arabic-script letters only the fallback has', () => {
+  const fonts = builtFonts();
+  const rubik = coverage(fonts.find((f) => f.family === 'Rubik').files[0]);
+  const noto = coverage(arabicFont(fonts).files[0]);
+  const ranges = arabicOnlyIn(noto, rubik);
+  const inRanges = (c) => ranges.some(([a, b]) => c >= a && c <= b);
+  expect([...letters].filter((c) => inRanges(c.codePointAt(0)))).toEqual([...'ەڕڵێۆھ']);
+  const file = join(root, '..', '..', 'lib', 'platform', 'arabic_fallback_ranges.dart');
+  expect(readFileSync(file, 'utf8').replaceAll('\r\n', '\n'), 'run: node gen_arabic_ranges.mjs')
+    .toBe(arabicRangesDart(ranges));
+  // A whole name can be drawn in that font: it has the plain letters too.
+  const plain = [...'ابتثجحخدذرزسشصضطظعغفقكلمنهويةىءآأؤإئپچژگڤکی ABCabc0123456789٠١٢٣'];
+  expect(plain.filter((c) => !noto.has(c.codePointAt(0)))).toEqual([]);
+});
+
+/** Noto Sans Arabic among the built fonts. */
+function arabicFont(fonts) {
+  return fonts.find((f) => f.files[0].includes('notosansarabic'));
+}
+
+/**
+ * Records every piece of text the app's text engine lays out, with the font
+ * family it asks for first and the width of its paragraph.
+ */
+async function recordText(page) {
+  await page.addInitScript(() => {
+    window.__pieces = [];
+    let kit;
+    Object.defineProperty(window, 'flutterCanvasKit', {
+      configurable: true,
+      get: () => kit,
+      set: (value) => {
+        kit = value;
+        const builder = value?.ParagraphBuilder?.prototype;
+        if (!builder || builder.__recorded) return;
+        builder.__recorded = true;
+        const wrap = (proto, name, after) => {
+          const original = proto[name];
+          proto[name] = function (...args) {
+            const result = original.apply(this, args);
+            after.call(this, args, result);
+            return result;
+          };
+        };
+        for (const push of ['pushStyle', 'pushPaintStyle']) {
+          wrap(builder, push, function ([style]) {
+            (this.__styles ??= []).push({ family: style.fontFamilies?.[0], size: style.fontSize });
+          });
+        }
+        wrap(builder, 'pop', function () { this.__styles?.pop(); });
+        wrap(builder, 'addText', function ([text]) {
+          (this.__texts ??= []).push({ text, ...(this.__styles?.at(-1) ?? {}) });
+        });
+        wrap(builder, 'build', function (args, paragraph) {
+          paragraph.__texts = this.__texts ?? [];
+        });
+        wrap(value.Paragraph.prototype, 'layout', function () {
+          const texts = this.__texts ?? [];
+          for (const piece of texts) {
+            window.__pieces.push({
+              ...piece, alone: texts.length === 1, width: this.getMaxIntrinsicWidth(),
+            });
+          }
+        });
+      },
+    });
+  });
+}
 
 /**
  * Records the characters the app's own text engine could not draw: Flutter
@@ -118,4 +187,58 @@ test('the missing-glyph check is real: an uncovered character is reported', asyn
   await fillSetupAndGo(page, { period: 'Whole chat', word: uncovered });
   await waitForCard(page);
   expect(await missingGlyphs(page)).toEqual([uncovered]);
+});
+
+test('a Kurdish name is drawn in one font, so its letters join', async ({ page }) => {
+  const name = 'ڕێبوار';
+  const other = 'سارة';
+  const word = 'گچپ ڕڵێۆ';
+  await recordText(page);
+  const rec = await instrument(page);
+  await openApp(page, site.origin);
+  const chat = syntheticChat({ messages: 2000 })
+    .replaceAll('Sara Test', name)
+    .replaceAll('Omar Test', other);
+  const pickedAt = await pickChat(page, writeChat(chat));
+  await fillSetupAndGo(page, { period: 'Whole chat', word });
+  await waitForCard(page);
+  await tap(page, /Fastest reply/);
+  await expect(button(page, 'Close')).toBeVisible();
+  await tap(page, 'Close');
+
+  const family = arabicFont(builtFonts()).family;
+  const pieces = await page.evaluate(() => window.__pieces);
+  const familiesOf = (part) => new Set(pieces.filter((p) => p.text.includes(part)).map((p) => p.family));
+  // Setup field, card and sheet: never in Rubik, which would split the word.
+  expect(pieces.filter((p) => p.text.includes(name)).length).toBeGreaterThan(3);
+  expect([...familiesOf(name)]).toEqual([family]);
+  expect([...familiesOf(word)]).toEqual([family]);
+  expect([...familiesOf(other)], 'other names keep the app font').toEqual(['Rubik']);
+
+  expect(rec.requests.filter((r) => r.at >= pickedAt).map((r) => r.url)).toEqual([]);
+  expect(rec.failures).toEqual([]);
+
+  // Joined: where the name stands alone, the engine's width is the one the
+  // browser gets when it shapes the name itself in that same font. (The
+  // joined width differs clearly from the letters set apart.)
+  const alone = pieces.filter((p) => p.text === name && p.alone);
+  expect(alone.length).toBeGreaterThan(0);
+  const url = rec.requests.find((r) => r.url.includes('/notosansarabic/')).url;
+  const widths = await page.evaluate(async ([fontUrl, text, sizes]) => {
+    const face = new FontFace('ShapingCheck', `url(${fontUrl})`);
+    document.fonts.add(await face.load());
+    const ctx = new OffscreenCanvas(10, 10).getContext('2d');
+    return sizes.map((size) => {
+      ctx.font = `${size}px ShapingCheck`;
+      return {
+        joined: ctx.measureText(text).width,
+        apart: [...text].reduce((sum, c) => sum + ctx.measureText(c).width, 0),
+      };
+    });
+  }, [url, name, alone.map((p) => p.size)]);
+  alone.forEach((piece, i) => {
+    expect(Math.abs(widths[i].apart - widths[i].joined) / widths[i].joined).toBeGreaterThan(0.1);
+    expect(Math.abs(piece.width - widths[i].joined) / widths[i].joined,
+      `${piece.width} vs ${JSON.stringify(widths[i])}`).toBeLessThan(0.04);
+  });
 });

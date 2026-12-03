@@ -539,13 +539,23 @@ SheetContent buildSheet(
               details: _replyDetails(s.perSender[i], people[i], r, p),
             ),
         ],
-        notes: [if (winner == null) p.replyTieSentence, p.replyNote],
+        notes: [
+          if (winner == null) p.replyTieSentence,
+          if (winner != null && s.byLongWaits)
+            p.replyByLongWaits(
+              people[winner],
+              s.perSender[winner].overDay,
+              people[1 - winner],
+              s.perSender[1 - winner].overDay,
+            ),
+          p.replyNote,
+        ],
       );
   }
 }
 
 /// Under one person's bar: their usual reply time while chatting and the
-/// longest they left the other waiting.
+/// longest wait before they replied.
 List<String> _replyDetails(
   ReplierSide side,
   Person person,

@@ -20,6 +20,7 @@ export 'src/stats/day_stats.dart';
 export 'src/stats/fastest_replier.dart';
 export 'src/stats/period_window.dart';
 export 'src/stats/stats_engine.dart';
+export 'src/stats/turn_classifier.dart';
 export 'src/text/laugh_detector.dart';
 export 'src/text/normalize.dart';
 export 'src/text/word_counter.dart';

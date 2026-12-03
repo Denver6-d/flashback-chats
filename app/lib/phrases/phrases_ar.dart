@@ -402,14 +402,19 @@ class ArabicPhrases extends Phrases {
       '${replyDuration(value, unit)}';
 
   @override
-  String longestWait(Person person, int value, String unit, String from) =>
-      'أطول انتظار قبل ${_v(person, 'رده', 'ردها')}: '
+  String longestWait(Person late, int value, String unit, String from) =>
+      'أطول انتظار قبل رد ${_n(late)}: '
       '${replyDuration(value, unit)}، بدأ في $from';
 
   @override
+  String replyByLongWaits(Person winner, int few, Person other, int many) =>
+      'النسبتان متقاربتان جدًا، فحُسمت بعدد الردود بعد أكثر من 24 ساعة: '
+      '${_n(winner)} ${digits(few)}، ${_n(other)} ${digits(many)}.';
+
+  @override
   String get replyNote =>
-      'نحسب نسبة الردود التي وصلت خلال ساعة من آخر رسالة للطرف الآخر. '
-      'الانتظار الأطول من 14 يومًا لا يُعدّ ردًا.';
+      'نحسب نسبة الردود التي وصلت خلال ساعة من أول رسالة بقيت بلا رد. '
+      'بداية محادثة جديدة لا تُعدّ ردًا.';
 
   @override
   String get untypedMediaNote =>

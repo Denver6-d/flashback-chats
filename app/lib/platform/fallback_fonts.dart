@@ -13,3 +13,9 @@ final List<String> fallbackFontFamilies = [
 /// Fallback families for the app's text style: the self-hosted fonts on the
 /// website; none on Android, where the system draws emoji.
 List<String>? get textFallbackFamilies => kIsWeb ? fallbackFontFamilies : null;
+
+/// The family of Noto Sans Arabic among [fallbackFontFamilies].
+final String arabicFallbackFamily =
+    fallbackFontFamilies[fallbackFontFiles.indexWhere(
+      (path) => path.startsWith('notosansarabic/'),
+    )];

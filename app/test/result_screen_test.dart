@@ -273,7 +273,9 @@ void main() {
           expect(textOf(tester, 'sheet-value-$i'), expected.rows[i].value);
           for (var d = 0; d < expected.rows[i].details.length; d++) {
             expect(
-              textOf(tester, 'sheet-detail-$i-$d'),
+              tester
+                  .widget<Text>(find.byKey(ValueKey('sheet-detail-$i-$d')))
+                  .data,
               expected.rows[i].details[d],
             );
           }

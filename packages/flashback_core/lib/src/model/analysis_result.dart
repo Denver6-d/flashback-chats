@@ -204,6 +204,7 @@ class ReplierSide {
   const ReplierSide({
     required this.replies,
     required this.withinHour,
+    required this.overDay,
     required this.percent,
     required this.usualSeconds,
     required this.usual,
@@ -215,6 +216,7 @@ class ReplierSide {
   const ReplierSide.none()
       : replies = 0,
         withinHour = 0,
+        overDay = 0,
         percent = null,
         usualSeconds = null,
         usual = null,
@@ -225,6 +227,7 @@ class ReplierSide {
   factory ReplierSide.fromJson(Map<String, Object?> json) => ReplierSide(
         replies: (json['replies']! as num).toInt(),
         withinHour: (json['withinHour']! as num).toInt(),
+        overDay: (json['overDay']! as num).toInt(),
         percent: (json['percent'] as num?)?.toInt(),
         usualSeconds: (json['usualSeconds'] as num?)?.toDouble(),
         usual: _time(json['usual']),
@@ -233,11 +236,14 @@ class ReplierSide {
         longestFrom: json['longestFrom'] as String?,
       );
 
-  /// Replies after a wait of at most 14 days.
+  /// Replies, as the turn classifier decides.
   final int replies;
 
   /// How many of [replies] came within an hour.
   final int withinHour;
+
+  /// How many of [replies] came after more than 24 hours.
+  final int overDay;
 
   /// [withinHour] of [replies] as a whole percentage (see [sharePercent]).
   final int? percent;
@@ -251,13 +257,14 @@ class ReplierSide {
   final double? longestSeconds;
   final WithinTime? longest;
 
-  /// The day that wait began: the date of the message being answered. It can
-  /// lie before the window.
+  /// The day that wait began: the first message left without an answer. It
+  /// can lie before the window.
   final String? longestFrom;
 
   Map<String, Object?> toJson() => {
         'replies': replies,
         'withinHour': withinHour,
+        'overDay': overDay,
         'percent': percent,
         'usualSeconds': usualSeconds,
         'usual': _timeJson(usual),
@@ -275,6 +282,7 @@ class FastestReplierStat {
     required this.perSender,
     required this.winner,
     required this.tie,
+    required this.byLongWaits,
     required this.sharedPercent,
   });
 
@@ -287,6 +295,7 @@ class FastestReplierStat {
         ],
         winner: (json['winner'] as num?)?.toInt(),
         tie: json['tie']! as bool,
+        byLongWaits: json['byLongWaits']! as bool,
         sharedPercent: (json['sharedPercent'] as num?)?.toInt(),
       );
 
@@ -298,6 +307,10 @@ class FastestReplierStat {
   final int? winner;
   final bool tie;
 
+  /// The shares were too close; fewer waits over 24 hours named the winner,
+  /// whose share can then be the slightly lower one.
+  final bool byLongWaits;
+
   /// The share within an hour over both people's replies together; a tie
   /// shows it. It always lies between the two people's own shares. Null when
   /// unavailable.
@@ -308,6 +321,7 @@ class FastestReplierStat {
         'perSender': [for (final s in perSender) s.toJson()],
         'winner': winner,
         'tie': tie,
+        'byLongWaits': byLongWaits,
         'sharedPercent': sharedPercent,
       };
 }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../phrases/arabic_numbers.dart' show westernDigits;
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
+import '../../theme/user_text.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import 'result_model.dart';
@@ -265,7 +266,7 @@ class FitText extends StatelessWidget {
   final TextStyle style;
   final double minScale;
 
-  /// Rich text to show instead of [text]; [text] is still used to measure.
+  /// Rich text to show instead of [text], made with a size that fits.
   final InlineSpan Function(TextStyle style)? span;
 
   @override
@@ -276,7 +277,7 @@ class FitText extends StatelessWidget {
         var fitted = style;
         if (box.maxWidth.isFinite) {
           final painter = TextPainter(
-            text: TextSpan(text: text, style: style),
+            text: span?.call(style) ?? TextSpan(text: text, style: style),
             textDirection: direction,
             maxLines: 1,
           )..layout();
@@ -374,6 +375,12 @@ class _Names extends StatelessWidget {
 
   static const double _oneLineMinScale = 0.7;
 
+  /// A name in its own style when it needs one, else in the parent's.
+  static TextSpan _name(String text, TextStyle style) {
+    final own = userTextStyle(text, style);
+    return TextSpan(text: text, style: identical(own, style) ? null : own);
+  }
+
   @override
   Widget build(BuildContext context) {
     final style = rubik(24, weight: FbWeight.black, height: 1.15);
@@ -383,19 +390,19 @@ class _Names extends StatelessWidget {
     InlineSpan both(TextStyle s) => TextSpan(
       style: s,
       children: [
-        TextSpan(text: '\u{2068}${data.nameA}\u{2069} '),
+        _name('\u{2068}${data.nameA}\u{2069} ', s),
         TextSpan(
           text: data.and,
           style: const TextStyle(color: FbColors.pink),
         ),
-        TextSpan(text: ' \u{2068}${data.nameB}\u{2069}'),
+        _name(' \u{2068}${data.nameB}\u{2069}', s),
       ],
     );
 
     return LayoutBuilder(
       builder: (context, box) {
         final painter = TextPainter(
-          text: TextSpan(text: plain, style: style),
+          text: both(style),
           textDirection: direction,
           maxLines: 1,
         )..layout();
@@ -421,7 +428,7 @@ class _Names extends StatelessWidget {
               span: (s) => TextSpan(
                 style: s,
                 children: [
-                  TextSpan(text: '\u{2068}${data.nameA}\u{2069} '),
+                  _name('\u{2068}${data.nameA}\u{2069} ', s),
                   TextSpan(
                     text: data.and,
                     style: const TextStyle(color: FbColors.pink),
@@ -429,7 +436,7 @@ class _Names extends StatelessWidget {
                 ],
               ),
             ),
-            FitText(data.nameB, style: small),
+            FitText(data.nameB, style: userTextStyle(data.nameB, small)),
           ],
         );
       },
@@ -650,9 +657,16 @@ class _SmallTileView extends StatelessWidget {
           FitText(
             tile.label,
             minScale: 0.8,
-            style: lime
-                ? rubik(11, weight: FbWeight.medium, color: FbColors.background)
-                : rubik(11, color: FbColors.muted),
+            style: userTextStyle(
+              tile.label,
+              lime
+                  ? rubik(
+                      11,
+                      weight: FbWeight.medium,
+                      color: FbColors.background,
+                    )
+                  : rubik(11, color: FbColors.muted),
+            ),
           ),
           if (tile.value.countsUp)
             FittedBox(
@@ -669,7 +683,7 @@ class _SmallTileView extends StatelessWidget {
             FitText(
               tile.value.text,
               key: ValueKey('value-${tile.id.name}'),
-              style: valueStyle,
+              style: userTextStyle(tile.value.text, valueStyle),
             ),
         ],
       ),
@@ -724,10 +738,9 @@ class _FastestStripView extends StatelessWidget {
                 child: FitText(
                   strip.name,
                   key: const ValueKey('card-fastest-name'),
-                  style: rubik(
-                    18,
-                    weight: FbWeight.black,
-                    color: strip.nameColor,
+                  style: userTextStyle(
+                    strip.name,
+                    rubik(18, weight: FbWeight.black, color: strip.nameColor),
                   ),
                 ),
               ),

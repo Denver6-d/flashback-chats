@@ -185,9 +185,12 @@ abstract class Phrases {
   /// One person's usual reply time while chatting.
   String usualReply(Person person, int value, String unit);
 
-  /// The longest [person] left the other waiting; [from] is the formatted
-  /// date the wait began.
-  String longestWait(Person person, int value, String unit, String from);
+  /// The longest wait before [late], who is named, replied; [from] is the
+  /// formatted date the wait began.
+  String longestWait(Person late, int value, String unit, String from);
+
+  /// The shares were too close; fewer waits over 24 hours named the winner.
+  String replyByLongWaits(Person winner, int few, Person other, int many);
 
   String get replyNote;
   String get untypedMediaNote;

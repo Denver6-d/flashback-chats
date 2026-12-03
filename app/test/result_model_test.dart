@@ -392,13 +392,13 @@ void main() {
       expect([for (final r in s.rows) r.value], ['91%', '97%']);
       expect(s.rows[0].fraction, closeTo(0.91, 1e-9));
       expect(s.rows[1].fraction, closeTo(0.97, 1e-9));
-      expect(s.rows[0].details, [
+      expect(s.rows[0].details.map(plain), [
         'وقت رده المعتاد أثناء المحادثة: 8 دقائق',
-        'أطول انتظار قبل رده: 3 أيام، بدأ في 12 مارس',
+        'أطول انتظار قبل رد علي: 3 أيام، بدأ في 12 مارس',
       ]);
-      expect(s.rows[1].details, [
+      expect(s.rows[1].details.map(plain), [
         'وقت ردها المعتاد أثناء المحادثة: 3 دقائق',
-        'أطول انتظار قبل ردها: 9 ساعات، بدأ في 1 يوليو',
+        'أطول انتظار قبل رد سارة: 9 ساعات، بدأ في 1 يوليو',
       ]);
       expect(s.notes, [ar.replyNote]);
     });
@@ -431,25 +431,51 @@ void main() {
       expect(ec.fastest!.share, '97% within an hour');
     });
 
+    test('fastest replier: close shares decided by waits over 24 hours', () {
+      final r = sampleResult(
+        withinHour: const [388, 384],
+        overDay: const [14, 0],
+        winner: 1,
+        byLongWaits: true,
+      );
+      final c = buildCardData(r, arabicPeople, ar);
+      expect(c.fastest!.name, 'سارة');
+      expect(c.fastest!.share, '96% خلال ساعة', reason: "the winner's own");
+      final s = sheet(TileId.fastest, r);
+      expect([for (final row in s.rows) row.value], ['97%', '96%']);
+      expect(plain(s.headline), 'سارة ترد أسرع');
+      expect(s.notes.map(plain), [
+        'النسبتان متقاربتان جدًا، فحُسمت بعدد الردود بعد أكثر من 24 ساعة: '
+            'سارة 0، علي 14.',
+        ar.replyNote,
+      ]);
+      final e = buildSheet(TileId.fastest, r, englishPeople, en);
+      expect(
+        plain(e.notes.first),
+        'Your shares are very close. Replies after more than 24 hours decide '
+        'it: Sara 0, Ali 14.',
+      );
+    });
+
     test('fastest replier: under a minute is never "1 minute"', () {
       final r = sampleResult(
         usual: const [WithinTime(0, underMinuteUnit), WithinTime(1, 'minute')],
         longest: const [WithinTime(0, underMinuteUnit), WithinTime(47, 'hour')],
       );
       final s = sheet(TileId.fastest, r);
-      expect(s.rows[0].details, [
+      expect(s.rows[0].details.map(plain), [
         'وقت رده المعتاد أثناء المحادثة: أقل من دقيقة',
-        'أطول انتظار قبل رده: أقل من دقيقة، بدأ في 12 مارس',
+        'أطول انتظار قبل رد علي: أقل من دقيقة، بدأ في 12 مارس',
       ]);
       expect(s.rows[1].details[0], endsWith('دقيقة واحدة'));
       final e = buildSheet(TileId.fastest, r, englishPeople, en);
-      expect(e.rows[0].details, [
+      expect(e.rows[0].details.map(plain), [
         'Usual reply while chatting: under a minute',
-        'Longest wait for a reply: under a minute, from 12 March',
+        'Longest wait before Ali replied: under a minute, from 12 March',
       ]);
-      expect(e.rows[1].details, [
+      expect(e.rows[1].details.map(plain), [
         'Usual reply while chatting: 1 minute',
-        'Longest wait for a reply: 47 hours, from 1 July',
+        'Longest wait before Sara replied: 47 hours, from 1 July',
       ]);
     });
 
@@ -481,7 +507,7 @@ void main() {
       for (var d = 1; d <= 23; d += 2) {
         b
           ..writeln('3/$d/26, 9:00 am - Sara Test: good morning')
-          ..writeln('3/$d/26, 9:01 am - Omar Test: morning');
+          ..writeln('3/$d/26, 9:01 am - Omar Test: morning, coffee?');
       }
       final session = AnalysisSession();
       await session.inspect(
@@ -492,30 +518,30 @@ void main() {
       expect(r.fastestReplier.winner, 1);
       final s = buildSheet(TileId.fastest, r, people, en);
       expect([for (final row in s.rows) row.value], ['0%', '100%']);
-      expect(s.rows[0].details, [
-        'Longest wait for a reply: 2 days, from 21 March',
+      expect(s.rows[0].details.map(plain), [
+        'Longest wait before Sara replied: 2 days, from 21 March',
       ]);
-      expect(s.rows[1].details, [
+      expect(s.rows[1].details.map(plain), [
         'Usual reply while chatting: 1 minute',
-        'Longest wait for a reply: 1 minute, from 23 March',
+        'Longest wait before Omar replied: 1 minute, from 23 March',
       ]);
     });
 
     // The owner's chat (3 Dec 2026): both reply within minutes while chatting,
-    // but one person sometimes leaves a message for days. The old rule called
+    // but one person sometimes leaves a question for days. The old rule called
     // them equally fast.
     test(
       'owner case end to end: an Android chat with minute timestamps',
       () async {
         final b = StringBuffer();
         var now = DateTime.utc(2026, 1, 5, 10);
-        void say(String who, Duration after) {
+        void say(String who, Duration after, [String text = 'hello there']) {
           now = now.add(after);
           final h = now.hour % 12 == 0 ? 12 : now.hour % 12;
           final m = '${now.minute}'.padLeft(2, '0');
           final half = now.hour < 12 ? 'am' : 'pm';
           b.writeln(
-            '${now.month}/${now.day}/26, $h:$m $half - $who Test: hello there',
+            '${now.month}/${now.day}/26, $h:$m $half - $who Test: $text',
           );
         }
 
@@ -523,7 +549,11 @@ void main() {
         for (var episode = 0; episode < 14; episode++) {
           for (var i = 0; i < 6; i++) {
             say('Omar', const Duration(minutes: 2));
-            say('Sara', const Duration(minutes: 2));
+            say(
+              'Sara',
+              const Duration(minutes: 2),
+              i == 5 ? 'وينك؟' : 'hello there',
+            );
           }
           say('Omar', Duration(days: 1 + episode % 3));
           say('Sara', const Duration(minutes: 2));
@@ -540,10 +570,15 @@ void main() {
         final s = buildSheet(TileId.fastest, r, people, ar);
         expect(plain(s.headline), 'سارة ترد أسرع');
         expect([for (final row in s.rows) row.value], ['100%', '86%']);
-        expect(s.rows[1].details, [
+        expect(s.rows[1].details.map(plain), [
           'وقت رده المعتاد أثناء المحادثة: دقيقتان',
-          'أطول انتظار قبل رده: 3 أيام، بدأ في 26 يناير',
+          'أطول انتظار قبل رد عمر: 3 أيام، بدأ في 26 يناير',
         ]);
+        // The wait names him, who replied late, and not her.
+        expect(
+          plain(s.rows[0].details[1]),
+          startsWith('أطول انتظار قبل رد سارة: دقيقتان'),
+        );
         // His late replies are not conversation starts.
         expect(r.conversationStarts.perSender, [1, 0]);
       },
@@ -649,9 +684,9 @@ void main() {
       );
       expect(e(TileId.silent).notes, ['12 June, 2 August, 19 October']);
       expect([for (final r in e(TileId.fastest).rows) r.value], ['91%', '97%']);
-      expect(e(TileId.fastest).rows[0].details, [
+      expect(e(TileId.fastest).rows[0].details.map(plain), [
         'Usual reply while chatting: 8 minutes',
-        'Longest wait for a reply: 3 days, from 12 March',
+        'Longest wait before Ali replied: 3 days, from 12 March',
       ]);
       expect(e(TileId.fastest).notes, [en.replyNote]);
       expect(e(TileId.word).title, 'Your word “good morning”');

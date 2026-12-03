@@ -146,12 +146,17 @@ void main() {
         'وقت ردها المعتاد أثناء المحادثة: ساعتان',
       );
       expect(
-        ar.longestWait(ali, 2, 'day', '12 مارس'),
-        'أطول انتظار قبل رده: يومان، بدأ في 12 مارس',
+        plain(ar.longestWait(ali, 2, 'day', '12 مارس')),
+        'أطول انتظار قبل رد علي: يومان، بدأ في 12 مارس',
       );
       expect(
-        ar.longestWait(sara, 11, 'day', '12 مارس 2026'),
-        'أطول انتظار قبل ردها: 11 يومًا، بدأ في 12 مارس 2026',
+        plain(ar.longestWait(sara, 11, 'day', '12 مارس 2026')),
+        'أطول انتظار قبل رد سارة: 11 يومًا، بدأ في 12 مارس 2026',
+      );
+      expect(
+        plain(ar.replyByLongWaits(sara, 0, ali, 14)),
+        'النسبتان متقاربتان جدًا، فحُسمت بعدد الردود بعد أكثر من 24 ساعة: '
+        'سارة 0، علي 14.',
       );
       expect(
         ar.replyTieSentence,
@@ -159,8 +164,8 @@ void main() {
       );
       expect(
         ar.replyNote,
-        'نحسب نسبة الردود التي وصلت خلال ساعة من آخر رسالة للطرف الآخر. '
-        'الانتظار الأطول من 14 يومًا لا يُعدّ ردًا.',
+        'نحسب نسبة الردود التي وصلت خلال ساعة من أول رسالة بقيت بلا رد. '
+        'بداية محادثة جديدة لا تُعدّ ردًا.',
       );
     });
   });
@@ -375,8 +380,13 @@ void main() {
         'Usual reply while chatting: 3 minutes',
       );
       expect(
-        en.longestWait(tom, 1, 'hour', '12 March'),
-        'Longest wait for a reply: 1 hour, from 12 March',
+        plain(en.longestWait(tom, 1, 'hour', '12 March')),
+        'Longest wait before Tom replied: 1 hour, from 12 March',
+      );
+      expect(
+        plain(en.replyByLongWaits(tom, 0, const Person('Amy', Gender.she), 14)),
+        'Your shares are very close. Replies after more than 24 hours decide '
+        'it: Tom 0, Amy 14.',
       );
       expect(
         en.replyTieSentence,
@@ -384,8 +394,9 @@ void main() {
       );
       expect(
         en.replyNote,
-        "We count the share of replies sent within an hour of the other "
-        "person's last message. A wait of more than 14 days is not a reply.",
+        'We count the share of replies that came within an hour of the first '
+        'message left without an answer. Starting a new conversation is not '
+        'a reply.',
       );
       expect(en.silentValue(0, 365), 'None');
       expect(en.silentValue(3, 365), '3 only');
@@ -418,6 +429,7 @@ void main() {
         p.replyTieSentence,
         p.usualReply(ali, 3, 'minute'),
         p.longestWait(ali, 3, 'day', ''),
+        p.replyByLongWaits(ali, 0, sara, 3),
         p.untypedMediaNote,
         p.noStarts,
         p.tieSentence,

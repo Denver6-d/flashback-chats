@@ -10,21 +10,15 @@ import 'card_variant.dart';
 import 'day_stats.dart';
 import 'fastest_replier.dart';
 import 'period_window.dart';
-
-/// A pause at least this long can start a new conversation (plan 8.2, Q6),
-/// unless the message answers the other person: see [analyze]. A reply faster
-/// than this counts as given "while chatting".
-const double conversationGapMs = 6 * 60 * 60 * 1000.0;
+import 'turn_classifier.dart';
 
 /// Computes every stat of [period] from a parsed chat (docs/plan.md, section 8).
 ///
 /// [customWord] is the word as the user typed it; pass it only after the word
 /// pass has filled the table's word hits.
 ///
-/// Who starts: the first message of the window; a message after a gap of six
-/// hours or more when the same person also wrote the previous one; and any
-/// message after a gap of more than 14 days. After a shorter gap, a message
-/// that follows the OTHER person's is a late reply, not a start.
+/// Who starts and who replies faster are decided by one [TurnClassifier] over
+/// the whole history; a result counts when its message is in the window.
 ///
 /// Throws `emptyChat` when the table has no countable message.
 AnalysisResult analyze(
@@ -73,16 +67,14 @@ AnalysisResult analyze(
   final words = [0, 0];
   final replies = [0, 0];
   final withinHour = [0, 0];
+  final overDay = [0, 0];
   final chattingWaits = [<double>[], <double>[]];
   final longestWait = [-1.0, -1.0];
   final longestFrom = [0.0, 0.0];
   var untypedMedia = 0;
 
   const photo = MessageKind.photo, sticker = MessageKind.sticker;
-  var hasPrev = false;
-  var prevT = 0.0;
-  var prevSender = -1;
-  var windowHasMessage = false;
+  final turns = TurnClassifier();
 
   for (var i = 0; i < n; i++) {
     if (countable[i] == 0) continue;
@@ -91,24 +83,19 @@ AnalysisResult analyze(
     final day = dayIndexOf(t);
     final inWindow = window.contains(day);
 
-    // Conversation starts and replies look at the previous countable message,
-    // even when it lies before the window.
-    final gap = hasPrev ? t - prevT : double.infinity;
-    final isReply = hasPrev && prevSender != s && gap <= maxReplyWaitMs;
+    final turn = turns.add(t, s, asks: table.asks(i));
     if (inWindow) {
-      if (!windowHasMessage || (gap >= conversationGapMs && !isReply)) {
+      if (turn == Turn.start) {
         starts[s]++;
-      }
-      windowHasMessage = true;
-      if (isReply) {
-        // A reply stamped before the message it answers is an instant one.
-        final wait = gap < 0 ? 0.0 : gap;
+      } else if (turn == Turn.reply) {
+        final wait = turns.waitMs;
         replies[s]++;
         if (wait <= replyWithinMs) withinHour[s]++;
+        if (wait > longWaitMs) overDay[s]++;
         if (wait < conversationGapMs) chattingWaits[s].add(wait / 1000);
         if (wait >= longestWait[s]) {
           longestWait[s] = wait;
-          longestFrom[s] = prevT;
+          longestFrom[s] = turns.answeredMs;
         }
       }
 
@@ -132,9 +119,6 @@ AnalysisResult analyze(
       if (table.hasLaugh(i)) laughs[s]++;
       words[s] += table.wordHitsAt(i);
     }
-    hasPrev = true;
-    prevT = t;
-    prevSender = s;
   }
 
   final isWhatsApp = meta.source == ChatSource.whatsapp;
@@ -160,19 +144,27 @@ AnalysisResult analyze(
   final busiest = mostActiveDay(perDay);
   String date(int offset) => isoDate(window.startDay + offset);
 
-  // Fastest replier: the share of replies within an hour.
+  // Fastest replier: the share of replies within an hour; when the shares are
+  // close, the number of waits over a day.
   final enough = replies[0] >= minRepliesForFastest &&
       replies[1] >= minRepliesForFastest;
-  final tie = enough &&
-      isReplyTie(
+  final close = enough &&
+      areSharesClose(
         withinA: withinHour[0],
         repliesA: replies[0],
         withinB: withinHour[1],
         repliesB: replies[1],
       );
-  // Not a tie: the shares differ, so comparing them is exact.
-  final firstLeads =
-      withinHour[0] * replies[1] > withinHour[1] * replies[0];
+  final int? winner;
+  if (!enough || (close && overDay[0] == overDay[1])) {
+    winner = null;
+  } else if (close) {
+    winner = overDay[0] < overDay[1] ? 0 : 1;
+  } else {
+    // Not close, so the shares differ and comparing them is exact.
+    winner =
+        withinHour[0] * replies[1] > withinHour[1] * replies[0] ? 0 : 1;
+  }
 
   ReplierSide side(int s) {
     if (replies[s] == 0) return const ReplierSide.none();
@@ -181,6 +173,7 @@ AnalysisResult analyze(
     return ReplierSide(
       replies: replies[s],
       withinHour: withinHour[s],
+      overDay: overDay[s],
       percent: sharePercent(withinHour[s], replies[s]),
       usualSeconds: usual,
       usual: usual == null ? null : WithinTime.ofSeconds(usual),
@@ -235,8 +228,9 @@ AnalysisResult analyze(
     fastestReplier: FastestReplierStat(
       available: enough,
       perSender: [side(0), side(1)],
-      winner: enough && !tie ? (firstLeads ? 0 : 1) : null,
-      tie: tie,
+      winner: winner,
+      tie: enough && winner == null,
+      byLongWaits: close && winner != null,
       sharedPercent: enough
           ? sharePercent(
               withinHour[0] + withinHour[1], replies[0] + replies[1])

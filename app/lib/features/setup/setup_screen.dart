@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../phrases/phrases.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
+import '../../theme/user_text.dart';
 import '../../widgets/common.dart';
 import '../../widgets/guide_widgets.dart';
 import '../flow/chat_session.dart';
@@ -35,10 +36,10 @@ class SetupScreen extends StatefulWidget {
 class _SetupScreenState extends State<SetupScreen> {
   late final List<TextEditingController> _fileNames;
   final List<TextEditingController> _nicknames = [
-    TextEditingController(),
-    TextEditingController(),
+    UserTextController(),
+    UserTextController(),
   ];
-  final TextEditingController _word = TextEditingController();
+  final TextEditingController _word = UserTextController();
   final List<Gender?> _genders = [null, null];
   bool _fromFile = true;
   Period _period = Period.lastYear;
@@ -50,7 +51,7 @@ class _SetupScreenState extends State<SetupScreen> {
     super.initState();
     _fileNames = [
       for (final name in widget.session.inspection.participants)
-        TextEditingController(text: _fit(name)),
+        UserTextController(text: _fit(name)),
     ];
   }
 

@@ -20,6 +20,9 @@ class MessageTable {
   /// A media message that carries user-typed text (a caption).
   static const int flagHasText = 2;
 
+  /// The user-typed text (or caption) contains a question mark, "?" or "؟".
+  static const int flagAsks = 4;
+
   static const int maxWordHits = 0xFFFF;
 
   Float64List _tMs;
@@ -56,6 +59,7 @@ class MessageTable {
   int flagsAt(int i) => _flags[i];
   bool hasLaugh(int i) => _flags[i] & flagLaugh != 0;
   bool hasText(int i) => _flags[i] & flagHasText != 0;
+  bool asks(int i) => _flags[i] & flagAsks != 0;
   int wordHitsAt(int i) => _wordHits[i];
 
   void setTime(int i, double tMs) => _tMs[i] = tMs;

@@ -145,12 +145,16 @@ int _flagsFor(MessageKind kind, String text) {
   if (text.isEmpty) return 0;
   var flags = kind.isMedia ? MessageTable.flagHasText : 0;
   if (containsLaugh(text)) flags |= MessageTable.flagLaugh;
+  if (text.contains('?') || text.contains('؟')) {
+    flags |= MessageTable.flagAsks;
+  }
   return flags;
 }
 
 /// Parses a WhatsApp chat text (the `.txt` inside an export) into a
-/// [MessageTable]. Laughs are detected here, in text messages and captions,
-/// and stored as a flag on the row; message text is not kept.
+/// [MessageTable]. Laughs and question marks are detected here, in text
+/// messages and captions, and stored as flags on the row; message text is not
+/// kept.
 ///
 /// The file is read once. Only when some header-looking lines turn out to be
 /// message text (a pasted chat log) is it read a second time.
