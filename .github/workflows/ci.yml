@@ -48,6 +48,9 @@ jobs:
       - name: Fixture check (synthetic only, < 20 KB)
         run: dart run tool/check_fixtures.dart
 
+      - name: Docs check (local links and images exist, media size)
+        run: dart run tool/check_docs.dart
+
       - name: Core tests (VM + Chrome)
         working-directory: packages/flashback_core
         run: dart test -p vm,chrome
