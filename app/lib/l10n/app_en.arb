@@ -16,7 +16,7 @@
   "homeWhatsappSub": "The .zip or .txt from “Export chat”",
   "homeExplain": "Your chat on one card: who writes more, and who replies faster.",
   "homeHowTitle": "How it works",
-  "homeHow1": "Export the chat from WhatsApp or Instagram",
+  "homeHow1": "Export the chat from Instagram or WhatsApp",
   "homeHow2": "Pick the file here",
   "homeHow3": "See your story in numbers",
   "homePrivacy": "All the analysis happens on your device. Nothing is uploaded anywhere.",
@@ -127,6 +127,7 @@
 
   "resultHint": "Tap any tile to see its details",
   "paneHint": "Click any tile on the card to see its details here",
+  "share": "Share",
   "saveImage": "Save the image",
   "shareToStory": "Share to story",
   "shareFailed": "We could not open sharing. Try again.",

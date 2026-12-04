@@ -154,7 +154,10 @@ Future<Uint8List> exported(WidgetTester tester) async {
 void main() {
   group('the layout switches with the width of the window', () {
     for (final (width, layout) in const [
-      (599.0, AppLayout.phone),
+      (480.0, AppLayout.phone),
+      (481.0, AppLayout.column),
+      (540.0, AppLayout.column),
+      (599.0, AppLayout.column),
       (600.0, AppLayout.column),
       (1023.0, AppLayout.column),
       (1024.0, AppLayout.desktop),
@@ -340,7 +343,7 @@ void main() {
                     'حكاية محادثتكم… بالأرقام',
                     'محادثتكم في بطاقة واحدة: من يكتب أكثر، ومن يرد أسرع.',
                     'كيف يعمل؟',
-                    'صدّر المحادثة من واتساب أو إنستغرام',
+                    'صدّر المحادثة من إنستغرام أو واتساب',
                     'اختر الملف هنا',
                     'شاهد حكايتكم بالأرقام',
                     'كل التحليل يتم على جهازك. لا شيء يُرفع إلى أي مكان.',
@@ -350,7 +353,7 @@ void main() {
                     'Your chat on one card: who writes more, and who replies '
                         'faster.',
                     'How it works',
-                    'Export the chat from WhatsApp or Instagram',
+                    'Export the chat from Instagram or WhatsApp',
                     'Pick the file here',
                     'See your story in numbers',
                     'All the analysis happens on your device. Nothing is '
@@ -559,7 +562,73 @@ void main() {
       expect(fake.sharer.shared.single, png);
       expect(fake.sharer.saved.single, png);
       expect(find.text('احفظ الصورة'), findsOneWidget);
-      expect(find.text('شارك في الستوري'), findsOneWidget);
+      expect(find.text('شارك'), findsOneWidget);
+      expect(find.text('شارك في الستوري'), findsNothing);
+    });
+
+    for (final language in languages) {
+      for (final canShare in [true, false]) {
+        testWidgets('browser can share files: $canShare, $language', (
+          tester,
+        ) async {
+          final fake = FakeServices(website: true);
+          fake.sharer.canShare = canShare;
+          await pumpSite(
+            tester,
+            result(),
+            size: desktops.first,
+            language: language,
+            fake: fake,
+          );
+          final png = await exported(tester);
+          FbButton button(String key) =>
+              tester.widget<FbButton>(find.byKey(ValueKey(key)));
+          expect(
+            [button('result-save').label, button('result-start-over').label],
+            language == 'ar'
+                ? ['احفظ الصورة', 'محادثة أخرى']
+                : ['Save the image', 'Another chat'],
+          );
+          // Saving is the one filled button, above the others.
+          final save = keyRect(tester, 'result-save');
+          expect(button('result-save').outlineColor, isNull);
+          expect(button('result-save').color, FbColors.lime);
+          expect(button('result-start-over').outlineColor, isNotNull);
+          final again = keyRect(tester, 'result-start-over');
+          expect(save.bottom, lessThan(again.top));
+          final share = find.byKey(const ValueKey('result-share'));
+          if (canShare) {
+            expect(
+              button('result-share').label,
+              language == 'ar' ? 'شارك' : 'Share',
+            );
+            expect(button('result-share').outlineColor, isNotNull);
+            await tester.tap(share);
+            await tester.pump();
+            expect(fake.sharer.shared.single, png);
+          } else {
+            expect(share, findsNothing);
+            expect([again.left, again.right], [save.left, save.right]);
+          }
+          await tester.tap(find.byKey(const ValueKey('result-save')));
+          await tester.pump();
+          expect(fake.sharer.saved.single, png);
+        });
+      }
+    }
+
+    testWidgets('narrower layouts keep sharing to a story, whatever the '
+        'browser can', (tester) async {
+      for (final size in const [designSize, Size(540, 900), Size(1023, 900)]) {
+        for (final canShare in [true, false]) {
+          final fake = FakeServices(website: true);
+          fake.sharer.canShare = canShare;
+          await pumpSite(tester, result(), size: size, fake: fake);
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.text('شارك في الستوري'), findsOneWidget);
+          expect(find.byKey(const ValueKey('result-save')), findsNothing);
+        }
+      }
     });
 
     testWidgets('another chat goes back to the start', (tester) async {
@@ -767,7 +836,7 @@ void main() {
         seen.add(marks(tester).focused.value!);
       }
       expect(seen, hasLength(9));
-      for (final key in ['result-share', 'result-save', 'result-start-over']) {
+      for (final key in ['result-save', 'result-share', 'result-start-over']) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
         expect(marks(tester).focused.value, isNull);

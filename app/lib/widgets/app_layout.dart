@@ -4,16 +4,13 @@ import 'package:flutter/widgets.dart';
 
 import 'phone_column.dart';
 
-/// From this width on, the website is no longer laid out as a phone.
-const double columnBreakpoint = 600;
-
 /// From this width on, the website has its desktop layout.
 const double desktopBreakpoint = 1024;
 
 /// How the app is laid out. Only the website has more than one layout, chosen
 /// by the width of the window; the Android app is always [phone].
 enum AppLayout {
-  /// Narrower than [columnBreakpoint], and Android at every width.
+  /// Up to the width of the column, and Android at every width.
   phone,
 
   /// The phone layout in the middle of a wider page.
@@ -25,7 +22,7 @@ enum AppLayout {
   /// The layout of the website in a window [width] logical pixels wide.
   static AppLayout ofWebsite(double width) => width >= desktopBreakpoint
       ? desktop
-      : width >= columnBreakpoint
+      : width > maxAppWidth
       ? column
       : phone;
 

@@ -148,12 +148,12 @@ Only small JSON crosses the boundary: names, counts, and date lists. Chat text n
 
   | Width | Layout |
   |---|---|
-  | below 600 | The phone. From 480 on it is a centred column of 480 on the dark backdrop (`widgets/phone_column.dart`). Android is always this, at every width. |
-  | 600 to 1023 | The same single column of 480, but every screen fills the window with the app's base colour, so no column edge shows. Bottom sheets are 480 wide; what dims the page behind them covers all of it. |
+  | up to 480 | The phone. Android is always this, at every width: wider screens show a centred column of 480 on the dark backdrop (`widgets/phone_column.dart`). |
+  | 481 to 1023 | The same single column of 480, but every screen fills the window with the app's base colour, so no column edge shows. Bottom sheets are 480 wide; what dims the page behind them covers all of it. |
   | 1024 and up | Desktop. Home: two columns, at most 1120 wide, in the middle (what the app is, how it works and the privacy note; the two sources), the language switch in the top corner. Conversation list: at most 760 wide, taller rows. Setup: 760, people and periods side by side. Guides and errors: 560; analysing: 340; all in the middle. Result: the card as tall as the window allows (460 to 820), and a details pane of 440 beside it. |
 
-- Desktop result: a tile shows in the pane what its bottom sheet shows on a phone (`DetailContent` is the same widget). The pane starts with a hint; its header has share, save and "another chat" (back to the start). A sheet that is open when the window becomes a desktop gives way to the pane.
-- From 600 on, everything that can be tapped has a hand pointer, changes under the pointer, and has a ring when the keyboard is on it. On the card these marks and the selection are drawn **over** the card, outside the exported `RepaintBoundary` (`card_marks.dart`), so they can never be in the shared image; the tiles themselves draw nothing there. The exported image is byte-for-byte the same in every layout (tested).
+- Desktop result: a tile shows in the pane what its bottom sheet shows on a phone (`DetailContent` is the same widget). The pane starts with a hint; its header has save (filled), share (only where the browser can share files: `CardSharer.canShare`) and "another chat" (back to the start). A sheet that is open when the window becomes a desktop gives way to the pane.
+- From 481 on, everything that can be tapped has a hand pointer, changes under the pointer, and has a ring when the keyboard is on it. On the card these marks and the selection are drawn **over** the card, outside the exported `RepaintBoundary` (`card_marks.dart`), so they can never be in the shared image; the tiles themselves draw nothing there. The exported image is byte-for-byte the same in every layout (tested).
 - Card: a fixed 360×640 logical design canvas inside a `FittedBox`, wrapped in its own `RepaintBoundary`. Export captures that boundary at pixel ratio 3 → 1080×1920.
 
 ---

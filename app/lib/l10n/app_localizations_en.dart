@@ -53,7 +53,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeHowTitle => 'How it works';
 
   @override
-  String get homeHow1 => 'Export the chat from WhatsApp or Instagram';
+  String get homeHow1 => 'Export the chat from Instagram or WhatsApp';
 
   @override
   String get homeHow2 => 'Pick the file here';
@@ -389,6 +389,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paneHint => 'Click any tile on the card to see its details here';
+
+  @override
+  String get share => 'Share';
 
   @override
   String get saveImage => 'Save the image';

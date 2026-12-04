@@ -15,6 +15,7 @@ class DetailsPane extends StatelessWidget {
     super.key,
     required this.selected,
     required this.content,
+    required this.canShare,
     required this.onShare,
     required this.onSave,
     required this.onStartOver,
@@ -27,6 +28,9 @@ class DetailsPane extends StatelessWidget {
 
   /// Null while the image is not ready.
   final VoidCallback? onShare;
+
+  /// Whether the browser can share files; otherwise there is no share button.
+  final bool canShare;
   final VoidCallback? onSave;
   final VoidCallback onStartOver;
 
@@ -61,18 +65,20 @@ class DetailsPane extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FbButton(
-                  key: const ValueKey('result-share'),
-                  label: l.shareToStory,
+                  key: const ValueKey('result-save'),
+                  label: l.saveImage,
                   height: 52,
                   radius: 16,
                   fontSize: 17,
-                  onPressed: onShare,
+                  onPressed: onSave,
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    small('result-save', l.saveImage, onSave),
-                    const SizedBox(width: 10),
+                    if (canShare) ...[
+                      small('result-share', l.share, onShare),
+                      const SizedBox(width: 10),
+                    ],
                     small('result-start-over', l.startOver, onStartOver),
                   ],
                 ),

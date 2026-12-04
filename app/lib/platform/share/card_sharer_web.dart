@@ -16,16 +16,23 @@ import 'card_sharer.dart';
 /// The share call happens while the tap is still being handled (browsers
 /// require a user gesture); the PNG was rendered before the tap.
 class WebCardSharer implements CardSharer {
-  const WebCardSharer();
+  /// Asked once, with a file like the real one.
+  @override
+  late final bool canShare = _canShare(_shareData(_file(Uint8List(1))));
+
+  web.ShareData _shareData(web.File file) => web.ShareData(files: [file].toJS);
+
+  bool _canShare(web.ShareData data) {
+    final navigator = web.window.navigator;
+    return (navigator as JSObject).has('canShare') && navigator.canShare(data);
+  }
 
   @override
   Future<bool> sharePng(Uint8List png) async {
     final file = _file(png);
     final navigator = web.window.navigator;
-    final data = web.ShareData(files: [file].toJS);
-    final canShareFiles =
-        (navigator as JSObject).has('canShare') && navigator.canShare(data);
-    if (canShareFiles) {
+    final data = _shareData(file);
+    if (_canShare(data)) {
       try {
         await navigator.share(data).toDart;
         return true;

@@ -8,6 +8,10 @@ const String cardFileName = 'flashback.png';
 /// Hands the exported card image to the system share sheet (docs/plan.md,
 /// section 12, Q15). No app-specific story intent and no Meta app ID.
 abstract class CardSharer {
+  /// Whether an image can be shared at all. Asked by the website's desktop
+  /// layout, which shows its share button only then.
+  bool get canShare;
+
   /// Shares [png] (the 1080x1920 card). Returns false when sharing could not
   /// be opened.
   Future<bool> sharePng(Uint8List png);
@@ -20,6 +24,9 @@ abstract class CardSharer {
 /// `navigator.share` with a download fallback on the web.
 class SystemCardSharer implements CardSharer {
   const SystemCardSharer();
+
+  @override
+  bool get canShare => true;
 
   @override
   Future<bool> sharePng(Uint8List png) async {

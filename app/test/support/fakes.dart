@@ -284,6 +284,9 @@ class FakeSharer implements CardSharer {
   bool succeed = true;
 
   @override
+  bool canShare = true;
+
+  @override
   Future<bool> sharePng(Uint8List png) async {
     shared.add(png);
     return succeed;

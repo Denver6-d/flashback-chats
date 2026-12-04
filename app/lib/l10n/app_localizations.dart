@@ -185,7 +185,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeHow1.
   ///
   /// In ar, this message translates to:
-  /// **'صدّر المحادثة من واتساب أو إنستغرام'**
+  /// **'صدّر المحادثة من إنستغرام أو واتساب'**
   String get homeHow1;
 
   /// No description provided for @homeHow2.
@@ -799,6 +799,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اضغط على أي خانة في البطاقة لترى تفاصيلها هنا'**
   String get paneHint;
+
+  /// Desktop: secondary button, only where the browser can share files.
+  ///
+  /// In ar, this message translates to:
+  /// **'شارك'**
+  String get share;
 
   /// No description provided for @saveImage.
   ///

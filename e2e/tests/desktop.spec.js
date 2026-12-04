@@ -1,5 +1,5 @@
 // The website by the width of the window: a phone, the phone layout in the
-// middle of a wider page (600 to 1023), and the desktop layout (1024 and up)
+// middle of a wider page (481 to 1023), and the desktop layout (1024 and up)
 // with nothing cut off.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,6 @@ import {
 } from '../support/app.mjs';
 
 const COLUMN = 480;
-const BACKDROP = '#05040c';
 const PAGE = '#0d0b1a';
 const DESKTOPS = [[1366, 768], [1920, 1080]];
 
@@ -23,12 +22,25 @@ let site;
 test.beforeAll(async () => { site = await startServer(); });
 test.afterAll(async () => { site.server.close(); });
 
-async function newPage(browser, width, height) {
+async function newPage(browser, width, height, { canShare } = {}) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: 1, serviceWorkers: 'block',
     acceptDownloads: true,
   });
   const page = await context.newPage();
+  // Whether headless browsers can share files depends on the system.
+  if (canShare !== undefined) {
+    await page.addInitScript((can) => {
+      window.__shared = [];
+      Navigator.prototype.canShare = (data) => can && data?.files?.length === 1 && data.files[0] instanceof File;
+      Navigator.prototype.share = async (data) => {
+        const bytes = new Uint8Array(await data.files[0].arrayBuffer());
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        window.__shared.push({ name: data.files[0].name, base64: btoa(binary) });
+      };
+    }, canShare);
+  }
   return { context, page, rec: await instrument(page) };
 }
 
@@ -117,11 +129,18 @@ async function openCard(page, { check } = {}) {
   await expect(page.getByText('قبل أن نبدأ')).toBeVisible({ timeout: 60_000 });
   if (check) await check('setup');
   await fillSetupAndGo(page, { period: 'كل المحادثة', word: 'morning' });
-  return { pickedAt, share: await waitForCard(page) };
+  if (page.viewportSize().width < 1024) {
+    await waitForCard(page);
+  } else {
+    const save = button(page, 'احفظ الصورة');
+    await expect(save).toBeVisible({ timeout: 120_000 });
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true', { timeout: 30_000 });
+  }
+  return { pickedAt };
 }
 
 /** The pixels of a PNG, as a hash, with its size and corners. */
-async function pixels(page, path) {
+async function pixels(page, base64) {
   return page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -136,7 +155,7 @@ async function pixels(page, path) {
       width, height, hash,
       corners: [corner(0, 0), corner(width - 1, 0), corner(0, height - 1), corner(width - 1, height - 1)],
     };
-  }, readFileSync(path).toString('base64'));
+  }, base64);
 }
 
 async function download(page, name) {
@@ -144,12 +163,12 @@ async function download(page, name) {
   await tap(page, name);
   const file = await waiting;
   expect(file.suggestedFilename()).toBe('flashback.png');
-  return pixels(page, await file.path());
+  return pixels(page, readFileSync(await file.path()).toString('base64'));
 }
 
 for (const [width, height] of DESKTOPS) {
   test(`${width}x${height}: the desktop layout, nothing cut off`, async ({ browser }, info) => {
-    const { context, page, rec } = await newPage(browser, width, height);
+    const { context, page, rec } = await newPage(browser, width, height, { canShare: true });
     const whole = { left: 0, right: width };
     const shot = async (name) => info.attach(`${name}.png`, {
       body: await page.screenshot(), contentType: 'image/png',
@@ -167,7 +186,7 @@ for (const [width, height] of DESKTOPS) {
     const whatsapp = await expectWhole(page, button(page, /واتساب/), 'whatsapp');
     const english = await expectWhole(page, button(page, 'English'), 'language');
     for (const text of ['حكاية محادثتكم… بالأرقام', /من يكتب أكثر، ومن يرد أسرع/, 'كيف يعمل؟',
-      'صدّر المحادثة من واتساب أو إنستغرام', 'اختر الملف هنا', 'شاهد حكايتكم بالأرقام',
+      'صدّر المحادثة من إنستغرام أو واتساب', 'اختر الملف هنا', 'شاهد حكايتكم بالأرقام',
       /لا شيء يُرفع إلى أي مكان/]) {
       const box = await expectWhole(page, page.getByText(text).first(), `${text}`);
       expect(box.x, `${text}: beside the sources`).toBeGreaterThan(instagram.x + instagram.width);
@@ -213,12 +232,12 @@ for (const [width, height] of DESKTOPS) {
     await tap(page, 'رجوع');
 
     // The result: the whole card, and the pane beside it.
-    const { pickedAt, share } = await openCard(page, { check });
+    const { pickedAt } = await openCard(page, { check });
     await check('card');
     for (const name of TILES) await expectWhole(page, button(page, name), `${name}`);
     const actions = [
-      await expectWhole(page, share, 'share'),
       await expectWhole(page, button(page, 'احفظ الصورة'), 'save'),
+      await expectWhole(page, button(page, 'شارك'), 'share'),
       await expectWhole(page, button(page, 'محادثة أخرى'), 'another chat'),
     ];
     const hint = await expectWhole(
@@ -289,7 +308,7 @@ for (const [width, height] of DESKTOPS) {
     const instagram = await expectWhole(page, button(page, /Instagram/), 'instagram');
     const arabic = await expectWhole(page, button(page, 'العربية'), 'language');
     for (const text of ['The story of your chat… in numbers', /who writes more, and who replies faster/,
-      'Export the chat from WhatsApp or Instagram', 'Pick the file here', 'See your story in numbers',
+      'Export the chat from Instagram or WhatsApp', 'Pick the file here', 'See your story in numbers',
       /Nothing is uploaded anywhere/]) {
       const box = await expectWhole(page, page.getByText(text).first(), `${text}`);
       expect(box.x + box.width, `${text}`).toBeLessThan(instagram.x);
@@ -305,19 +324,22 @@ test('the saved and the shared image are the same on a desktop as on a phone', a
   for (const [name, width, height] of [
     ['phone', 390, 844], ['column', 800, 900], ['desktop', 1366, 768], ['large', 1920, 1080],
   ]) {
-    const { context, page } = await newPage(browser, width, height);
-    await page.addInitScript(() => {
-      delete Navigator.prototype.canShare;
-      delete Navigator.prototype.share;
-    });
+    const desktop = width >= 1024;
+    const { context, page } = await newPage(browser, width, height, { canShare: desktop });
     await openApp(page, site.origin);
     await openCard(page);
-    if (width >= 1024) {
+    if (desktop) {
       // With a tile selected, and the pointer still on it.
       await tap(page, /ضحكات/);
       images[`${name} saved`] = await download(page, 'احفظ الصورة');
+      await tap(page, 'شارك');
+      await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1);
+      const [file] = await page.evaluate(() => window.__shared);
+      expect(file.name).toBe('flashback.png');
+      images[`${name} shared`] = await pixels(page, file.base64);
+    } else {
+      images[`${name} shared`] = await download(page, 'شارك في الستوري');
     }
-    images[`${name} shared`] = await download(page, 'شارك في الستوري');
     await context.close();
   }
   const first = images['phone shared'];
@@ -325,6 +347,24 @@ test('the saved and the shared image are the same on a desktop as on a phone', a
   expect(first.corners).toEqual(Array(4).fill('13,11,26,255'));
   for (const [name, image] of Object.entries(images)) expect(image, name).toEqual(first);
 });
+
+for (const canShare of [true, false]) {
+  test(`1366x768: the pane's buttons when the browser ${canShare ? 'can' : 'cannot'} share files`, async ({ browser }) => {
+    const { context, page, rec } = await newPage(browser, 1366, 768, { canShare });
+    await openApp(page, site.origin);
+    await openCard(page);
+    const save = await expectWhole(page, button(page, 'احفظ الصورة'), 'save');
+    const again = await expectWhole(page, button(page, 'محادثة أخرى'), 'another chat');
+    expect(save.y + save.height).toBeLessThanOrEqual(again.y);
+    await expect(button(page, 'شارك في الستوري')).toHaveCount(0);
+    await expect(button(page, 'شارك')).toHaveCount(canShare ? 1 : 0);
+    // Saving downloads, also where sharing is possible.
+    await download(page, 'احفظ الصورة');
+    expect(await page.evaluate(() => window.__shared.length)).toBe(0);
+    expect(rec.consoleErrors).toEqual([]);
+    await context.close();
+  });
+}
 
 test('pointer and keyboard: a hand, a change under the pointer, a ring on Tab', async ({ browser }) => {
   const { context, page } = await newPage(browser, 1366, 768);
@@ -377,9 +417,9 @@ test('pointer and keyboard: a hand, a change under the pointer, a ring on Tab', 
   await context.close();
 });
 
-for (const width of [600, 1023]) {
+for (const [width, height] of [[482, 844], [540, 900], [599, 844], [600, 844], [1023, 844]]) {
   test(`${width} px wide: the phone layout on one colour, no column edges`, async ({ browser }) => {
-    const { context, page, rec } = await newPage(browser, width, 844);
+    const { context, page, rec } = await newPage(browser, width, height);
     const column = { left: (width - COLUMN) / 2, right: (width + COLUMN) / 2 };
     const l = Math.floor(column.left);
     const r = Math.ceil(column.right);
@@ -425,9 +465,8 @@ for (const width of [600, 1023]) {
 test('the window grows from a phone to a desktop and back: the result stays', async ({ browser }) => {
   const { context, page, rec } = await newPage(browser, 599, 844);
   await openApp(page, site.origin);
-  // Below 600 the page beside the column is as it was.
   const seen = await look(page, { left: 59, right: 540 });
-  expect(seen.outside).toEqual([BACKDROP]);
+  expect(seen.outside).toEqual([PAGE]);
   await openCard(page);
   await tap(page, /2,000/);
   await expect(button(page, 'إغلاق')).toBeVisible();

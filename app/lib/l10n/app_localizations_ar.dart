@@ -53,7 +53,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeHowTitle => 'كيف يعمل؟';
 
   @override
-  String get homeHow1 => 'صدّر المحادثة من واتساب أو إنستغرام';
+  String get homeHow1 => 'صدّر المحادثة من إنستغرام أو واتساب';
 
   @override
   String get homeHow2 => 'اختر الملف هنا';
@@ -385,6 +385,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get paneHint => 'اضغط على أي خانة في البطاقة لترى تفاصيلها هنا';
+
+  @override
+  String get share => 'شارك';
 
   @override
   String get saveImage => 'احفظ الصورة';

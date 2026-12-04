@@ -13,7 +13,7 @@ AppServices createPlatformServices() {
   return AppServices(
     picker: const WebFilePicker(),
     newRunner: () => WebWorkerRunner(pool),
-    sharer: const WebCardSharer(),
+    sharer: WebCardSharer(),
     openUrl: openInBrowser,
     analysisReady: pool.check,
     language: const WebLanguageStore(),

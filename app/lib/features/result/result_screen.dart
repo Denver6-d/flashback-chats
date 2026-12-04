@@ -341,6 +341,7 @@ class ResultScreenState extends State<ResultScreen>
                             content: selected == null
                                 ? null
                                 : _content(selected, phrases),
+                            canShare: Services.of(context).sharer.canShare,
                             onShare: _onShare,
                             onSave: _png == null ? null : _save,
                             onStartOver: () =>
