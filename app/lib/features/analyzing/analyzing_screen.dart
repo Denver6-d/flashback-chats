@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../phrases/arabic_numbers.dart' show westernDigits;
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
+import '../../widgets/app_layout.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 
@@ -108,6 +109,7 @@ class _AnalyzingScreenState extends State<AnalyzingScreen>
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final desktop = AppLayout.of(context).isDesktop;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -125,12 +127,15 @@ class _AnalyzingScreenState extends State<AnalyzingScreen>
           return FbPage(
             top: 56,
             bottom: 32,
+            desktopWidth: 340,
             children: [
-              const Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FbWordmark(size: 20),
+              Align(
+                alignment: desktop
+                    ? AlignmentDirectional.center
+                    : AlignmentDirectional.centerStart,
+                child: const FbWordmark(size: 20),
               ),
-              const SizedBox(height: 64),
+              SizedBox(height: desktop ? 40 : 64),
               Center(
                 child: _Ring(
                   shown: shown,

@@ -19,6 +19,7 @@ class AppServices {
     this.shares = const NoIncomingShares(),
     this.analysisReady = _alwaysReady,
     this.language = const DeviceLanguage(),
+    this.wideLayouts = false,
   });
 
   /// Android: system picker, background isolate, system share sheet.
@@ -46,6 +47,9 @@ class AppServices {
   /// The language to start in. Web: Arabic, or what the visitor switched to
   /// before. Android: the device's.
   final LanguageStore language;
+
+  /// Whether wide windows get their own layouts (AppLayout). Only the website.
+  final bool wideLayouts;
 }
 
 /// Opens [url] outside the app. The app itself never talks to the network.

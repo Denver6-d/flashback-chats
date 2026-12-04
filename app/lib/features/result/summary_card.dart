@@ -9,6 +9,7 @@ import '../../theme/typography.dart';
 import '../../theme/user_text.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
+import 'card_marks.dart';
 import 'result_model.dart';
 import 'reveal.dart';
 
@@ -18,6 +19,11 @@ const Size cardDesignSize = Size(333, 592);
 /// The fixed logical size of the card: 9:16. Captured at pixel ratio 3 it
 /// gives the 1080x1920 story image.
 const Size cardCanvasSize = Size(360, 640);
+
+/// The card's rounded corners on the screen (the image has none): the
+/// design's 24 on a 333-wide card.
+final double cardCornerRadius =
+    24 * cardCanvasSize.width / cardDesignSize.width;
 
 /// The summary card: a fixed 360x640 canvas, laid out in the designs' own
 /// units and scaled up evenly.
@@ -188,12 +194,15 @@ class _Revealed extends StatelessWidget {
   }
 }
 
+/// The corner radius of a tile, in the card's design units.
+double tileRadius(TileId id) =>
+    id == TileId.messages || id == TileId.media ? 18 : 16;
+
 /// A coloured, rounded tile that opens its bottom sheet when tapped.
 class _TileBox extends StatelessWidget {
   const _TileBox({
     required this.id,
     required this.color,
-    required this.radius,
     required this.padding,
     required this.child,
     required this.onTap,
@@ -201,19 +210,24 @@ class _TileBox extends StatelessWidget {
 
   final TileId id;
   final Color color;
-  final double radius;
   final EdgeInsetsGeometry padding;
   final Widget child;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final marks = CardMarks.maybeOf(context);
     return Semantics(
+      key: marks?.tiles[id],
       button: onTap != null,
+      selected: marks != null && marks.selectable ? marks.selected == id : null,
       child: FbPressable(
         key: ValueKey('tile-${id.name}'),
         color: color,
-        radius: radius,
+        radius: tileRadius(id),
+        drawsStates: marks == null,
+        onHover: marks == null ? null : (on) => marks.onHover(id, on),
+        onFocus: marks == null ? null : (on) => marks.onFocus(id, on),
         onTap: onTap,
         child: Padding(padding: padding, child: child),
       ),
@@ -461,7 +475,6 @@ class _MessagesTile extends StatelessWidget {
     return _TileBox(
       id: TileId.messages,
       color: FbColors.violet,
-      radius: 18,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       onTap: onTap,
       child: Column(
@@ -567,7 +580,6 @@ class _MediaTile extends StatelessWidget {
     return _TileBox(
       id: TileId.media,
       color: FbColors.pink,
-      radius: 18,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       onTap: onTap,
       child: Row(
@@ -647,7 +659,6 @@ class _SmallTileView extends StatelessWidget {
         TileLook.lime => FbColors.lime,
         TileLook.surface => FbColors.surface,
       },
-      radius: 16,
       padding: const EdgeInsets.all(10),
       onTap: onTap,
       child: Column(
@@ -707,7 +718,6 @@ class _FastestStripView extends StatelessWidget {
     return _TileBox(
       id: TileId.fastest,
       color: FbColors.surface,
-      radius: 16,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       onTap: onTap,
       child: LayoutBuilder(

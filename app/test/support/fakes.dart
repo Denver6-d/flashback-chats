@@ -288,6 +288,11 @@ class FakeSharer implements CardSharer {
     shared.add(png);
     return succeed;
   }
+
+  final List<Uint8List> saved = [];
+
+  @override
+  Future<void> savePng(Uint8List png) async => saved.add(png);
 }
 
 /// Shares "from another app", sent by the test.
@@ -329,9 +334,13 @@ class FakeServices {
     List<PickedFile?> files = const [],
     this.runnerFactory,
     this.language = const DeviceLanguage(),
+    this.website = false,
   }) : picker = FakePicker(files);
 
   final LanguageStore language;
+
+  /// The website has layouts of its own on wide windows.
+  final bool website;
 
   final FakePicker picker;
   final FakeSharer sharer = FakeSharer();
@@ -359,5 +368,6 @@ class FakeServices {
     },
     shares: shares,
     language: language,
+    wideLayouts: website,
   );
 }

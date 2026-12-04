@@ -4,8 +4,10 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../theme/user_text.dart';
+import '../../widgets/app_layout.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
+import '../../widgets/phone_column.dart';
 import 'result_model.dart';
 
 /// Opens the bottom sheet of one tile.
@@ -13,6 +15,10 @@ Future<void> showDetailSheet(BuildContext context, SheetContent content) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    // In the middle of a wider page, the sheet is as wide as the column.
+    constraints: AppLayout.of(context).isWide
+        ? const BoxConstraints(maxWidth: maxAppWidth)
+        : null,
     backgroundColor: const Color(0x00000000),
     barrierColor: const Color(0xB805040C),
     builder: (context) => DetailSheet(content: content),
@@ -53,78 +59,99 @@ class DetailSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        userSentence(
-                          content.title,
-                          key: const ValueKey('sheet-title'),
-                          style: rubik(13, color: FbColors.muted),
-                        ),
-                        const SizedBox(height: 2),
-                        userSentence(
-                          content.headline,
-                          key: const ValueKey('sheet-headline'),
-                          style: rubik(26, weight: FbWeight.black),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Semantics(
-                    button: true,
-                    label: l.close,
-                    child: FbPressable(
-                      key: const ValueKey('sheet-close'),
-                      color: FbColors.background,
-                      radius: 14,
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Center(
-                          child: FbIcon(
-                            FbIcons.close,
-                            size: 18,
-                            color: FbColors.text,
-                          ),
+              DetailContent(
+                content: content,
+                trailing: Semantics(
+                  button: true,
+                  label: l.close,
+                  child: FbPressable(
+                    key: const ValueKey('sheet-close'),
+                    color: FbColors.background,
+                    radius: 14,
+                    onTap: () => Navigator.of(context).pop(),
+                    child: const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: FbIcon(
+                          FbIcons.close,
+                          size: 18,
+                          color: FbColors.text,
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-              for (var i = 0; i < content.rows.length; i++) ...[
-                const SizedBox(height: 14),
-                _RowBar(row: content.rows[i], index: i),
-              ],
-              for (var i = 0; i < content.notes.length; i++) ...[
-                SizedBox(height: i == 0 ? 14 : 8),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: FbColors.background,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    child: userSentence(
-                      content.notes[i],
-                      key: ValueKey('sheet-note-$i'),
-                      style: rubik(15, color: FbColors.textSoft, height: 1.7),
-                    ),
-                  ),
                 ),
-              ],
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What a tile's details are: the same in the bottom sheet of a phone and in
+/// the pane of a desktop page.
+class DetailContent extends StatelessWidget {
+  const DetailContent({super.key, required this.content, this.trailing});
+
+  final SheetContent content;
+
+  /// Beside the title.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  userSentence(
+                    content.title,
+                    key: const ValueKey('sheet-title'),
+                    style: rubik(13, color: FbColors.muted),
+                  ),
+                  const SizedBox(height: 2),
+                  userSentence(
+                    content.headline,
+                    key: const ValueKey('sheet-headline'),
+                    style: rubik(26, weight: FbWeight.black),
+                  ),
+                ],
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+          ],
+        ),
+        for (var i = 0; i < content.rows.length; i++) ...[
+          const SizedBox(height: 14),
+          _RowBar(row: content.rows[i], index: i),
+        ],
+        for (var i = 0; i < content.notes.length; i++) ...[
+          SizedBox(height: i == 0 ? 14 : 8),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: FbColors.background,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: userSentence(
+                content.notes[i],
+                key: ValueKey('sheet-note-$i'),
+                style: rubik(15, color: FbColors.textSoft, height: 1.7),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

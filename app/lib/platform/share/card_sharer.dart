@@ -11,6 +11,9 @@ abstract class CardSharer {
   /// Shares [png] (the 1080x1920 card). Returns false when sharing could not
   /// be opened.
   Future<bool> sharePng(Uint8List png);
+
+  /// Saves [png] as a file. Only the website's desktop layout offers it.
+  Future<void> savePng(Uint8List png);
 }
 
 /// The system share sheet through `share_plus`: Android share sheet, and
@@ -34,4 +37,8 @@ class SystemCardSharer implements CardSharer {
       return false;
     }
   }
+
+  /// Android has no button for it: the share sheet can save the image.
+  @override
+  Future<void> savePng(Uint8List png) => sharePng(png);
 }

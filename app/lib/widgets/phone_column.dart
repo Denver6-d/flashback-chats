@@ -8,20 +8,26 @@ import '../theme/colors.dart';
 const double maxAppWidth = 480;
 
 /// Keeps the whole app in a column of phone width, centred on wider windows.
-/// On a window up to [maxAppWidth] wide it changes nothing.
+/// On a window up to [maxWidth] wide it changes nothing. The website's wider
+/// layouts (see AppLayout) use the whole window: their [maxWidth] is infinite.
 ///
 /// It stands above the navigator, so screens, sheets and dialogs are all
 /// inside the column, and what they learn about the screen's size is the
 /// size of the column.
 class PhoneColumn extends StatelessWidget {
-  const PhoneColumn({super.key, required this.child});
+  const PhoneColumn({
+    super.key,
+    required this.child,
+    this.maxWidth = maxAppWidth,
+  });
 
+  final double maxWidth;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final width = math.min(media.size.width, maxAppWidth);
+    final width = math.min(media.size.width, maxWidth);
     // What is left beside the column; a notch there is out of the way.
     final beside = (media.size.width - width) / 2;
     EdgeInsets inside(EdgeInsets e) => e.copyWith(

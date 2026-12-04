@@ -24,6 +24,10 @@ Result screen rules (also in docs/plan.md §12): the hint line above the card an
 "Share to story" button below it are NOT part of the exported image; the fastest-replier strip
 is hidden when unavailable; each tile opens a bottom sheet; first-open reveal animation.
 
+These designs are for a phone. On the website, windows of 600 px and wider have other layouts
+(docs/plan.md §3.6); on a desktop page the bottom sheet's content is in a pane beside the card,
+and the hint line is in that pane.
+
 ## Copy rule (decided by the owner)
 
 Never say the app "reads" or "looks at" a user's chat (no «نقرأ», «نطّلع», "we read").

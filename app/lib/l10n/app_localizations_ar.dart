@@ -46,6 +46,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeWhatsappSub => 'ملف ‎.zip أو ‎.txt من «تصدير الدردشة»';
 
   @override
+  String get homeExplain =>
+      'محادثتكم في بطاقة واحدة: من يكتب أكثر، ومن يرد أسرع.';
+
+  @override
+  String get homeHowTitle => 'كيف يعمل؟';
+
+  @override
+  String get homeHow1 => 'صدّر المحادثة من واتساب أو إنستغرام';
+
+  @override
+  String get homeHow2 => 'اختر الملف هنا';
+
+  @override
+  String get homeHow3 => 'شاهد حكايتكم بالأرقام';
+
+  @override
   String get homePrivacy =>
       'كل التحليل يتم على جهازك. لا شيء يُرفع إلى أي مكان.';
 
@@ -366,6 +382,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get resultHint => 'اضغط على أي خانة لترى تفاصيلها';
+
+  @override
+  String get paneHint => 'اضغط على أي خانة في البطاقة لترى تفاصيلها هنا';
+
+  @override
+  String get saveImage => 'احفظ الصورة';
 
   @override
   String get shareToStory => 'شارك في الستوري';

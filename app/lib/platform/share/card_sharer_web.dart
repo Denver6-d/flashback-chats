@@ -20,11 +20,7 @@ class WebCardSharer implements CardSharer {
 
   @override
   Future<bool> sharePng(Uint8List png) async {
-    final file = web.File(
-      [png.toJS].toJS,
-      cardFileName,
-      web.FilePropertyBag(type: 'image/png'),
-    );
+    final file = _file(png);
     final navigator = web.window.navigator;
     final data = web.ShareData(files: [file].toJS);
     final canShareFiles =
@@ -42,6 +38,15 @@ class WebCardSharer implements CardSharer {
     _download(file);
     return true;
   }
+
+  @override
+  Future<void> savePng(Uint8List png) async => _download(_file(png));
+
+  web.File _file(Uint8List png) => web.File(
+    [png.toJS].toJS,
+    cardFileName,
+    web.FilePropertyBag(type: 'image/png'),
+  );
 
   void _download(web.Blob blob) {
     final url = web.URL.createObjectURL(blob);

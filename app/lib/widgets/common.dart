@@ -5,11 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
 import '../theme/typography.dart';
+import 'app_layout.dart';
 import 'fb_icon.dart';
 
 /// A full-screen page: dark background, the designs' padding, and a column
 /// that scrolls only when the screen is too short. A [Spacer] among
 /// [children] pushes what follows to the bottom, like `margin-top: auto`.
+///
+/// On a desktop page the column is at most [desktopWidth] wide and stands in
+/// the middle of the page, with a small gap in place of a [Spacer].
 class FbPage extends StatelessWidget {
   const FbPage({
     super.key,
@@ -19,9 +23,11 @@ class FbPage extends StatelessWidget {
     this.gap = 0,
     this.background = FbColors.background,
     this.crossAxisAlignment = CrossAxisAlignment.stretch,
+    this.desktopWidth = 560,
   });
 
   final List<Widget> children;
+  final double desktopWidth;
 
   /// Distance from the top edge of the screen, as drawn in the designs.
   final double top;
@@ -35,6 +41,7 @@ class FbPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safe = MediaQuery.paddingOf(context);
+    final layout = AppLayout.of(context);
     final items = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       final child = children[i];
@@ -42,7 +49,11 @@ class FbPage extends StatelessWidget {
       if (i > 0 && gap > 0 && children[i - 1] is! Spacer) {
         items.add(SizedBox(height: gap));
       }
-      items.add(child);
+      items.add(
+        layout.isDesktop && child is Spacer
+            ? const SizedBox(height: 12)
+            : child,
+      );
     }
     return Scaffold(
       backgroundColor: background,
@@ -52,13 +63,16 @@ class FbPage extends StatelessWidget {
             constraints: BoxConstraints(minHeight: box.maxHeight),
             child: IntrinsicHeight(
               child: Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  24,
-                  math.max(top, safe.top + 12),
-                  24,
-                  math.max(bottom, safe.bottom + 12),
+                padding: EdgeInsets.fromLTRB(
+                  layout.sideMargin(box.maxWidth, desktopWidth: desktopWidth),
+                  math.max(layout.isDesktop ? 32 : top, safe.top + 12),
+                  layout.sideMargin(box.maxWidth, desktopWidth: desktopWidth),
+                  math.max(layout.isDesktop ? 32 : bottom, safe.bottom + 12),
                 ),
                 child: Column(
+                  mainAxisAlignment: layout.isDesktop
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
                   crossAxisAlignment: crossAxisAlignment,
                   children: items,
                 ),
@@ -142,7 +156,10 @@ class FbBackButton extends StatelessWidget {
 }
 
 /// A coloured, rounded, tappable surface with an ink ripple.
-class FbPressable extends StatelessWidget {
+///
+/// On the website's wide layouts it also shows clearly when the pointer is
+/// over it, and has a ring when the keyboard is on it.
+class FbPressable extends StatefulWidget {
   const FbPressable({
     super.key,
     required this.child,
@@ -150,6 +167,9 @@ class FbPressable extends StatelessWidget {
     this.color = const Color(0x00000000),
     this.radius = 20,
     this.border,
+    this.drawsStates = true,
+    this.onHover,
+    this.onFocus,
   });
 
   final Widget child;
@@ -158,19 +178,89 @@ class FbPressable extends StatelessWidget {
   final double radius;
   final BorderSide? border;
 
+  /// False when somebody else draws the pointer's and the keyboard's marks,
+  /// told by [onHover] and [onFocus]: then nothing here ever changes.
+  final bool drawsStates;
+  final ValueChanged<bool>? onHover;
+  final ValueChanged<bool>? onFocus;
+
+  @override
+  State<FbPressable> createState() => _FbPressableState();
+}
+
+class _FbPressableState extends State<FbPressable> {
+  bool _focused = false;
+
+  WidgetStateProperty<Color?>? _overlay({required bool wide}) {
+    if (!widget.drawsStates) {
+      return const WidgetStatePropertyAll(Color(0x00000000));
+    }
+    if (!wide) return null; // Material's own, as on a phone
+    final light = widget.color.a > 0.5 && widget.color.computeLuminance() > 0.4;
+    final tint = light ? FbColors.background : FbColors.white;
+    return WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.pressed)) return tint.withAlpha(0x38);
+      if (states.contains(WidgetState.hovered)) return tint.withAlpha(0x24);
+      return const Color(0x00000000);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final wide = AppLayout.of(context).isWide;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
-      side: border ?? BorderSide.none,
+      borderRadius: BorderRadius.circular(widget.radius),
+      side: widget.border ?? BorderSide.none,
     );
-    return Material(
-      color: color,
-      shape: shape,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, customBorder: shape, child: child),
+    return CustomPaint(
+      foregroundPainter: wide && widget.drawsStates && _focused
+          ? FocusRingPainter(widget.radius)
+          : null,
+      child: Material(
+        color: widget.color,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          customBorder: shape,
+          mouseCursor: wide ? WidgetStateMouseCursor.clickable : null,
+          overlayColor: _overlay(wide: wide),
+          splashFactory: widget.drawsStates ? null : NoSplash.splashFactory,
+          onHover: widget.onHover,
+          onFocusChange: (focused) {
+            if (focused != _focused) setState(() => _focused = focused);
+            widget.onFocus?.call(focused);
+          },
+          child: widget.child,
+        ),
+      ),
     );
   }
+}
+
+/// The ring around what the keyboard is on.
+class FocusRingPainter extends CustomPainter {
+  const FocusRingPainter(this.radius);
+
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).inflate(4),
+        Radius.circular(radius + 4),
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..color = FbColors.violetPale,
+    );
+  }
+
+  @override
+  bool shouldRepaint(FocusRingPainter oldDelegate) =>
+      radius != oldDelegate.radius;
 }
 
 /// A full-width button. Filled by default; with [outlineColor] it is

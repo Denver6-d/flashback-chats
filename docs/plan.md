@@ -27,7 +27,7 @@ Because of rule 1, real-world format details are confirmed by hand on a throwawa
 
 | Area | Decision |
 |---|---|
-| Platforms | Flutter Android app, and the same Flutter code built as a website for iPhone users. No server. |
+| Platforms | Flutter Android app, and the same Flutter code built as a website, for iPhone users and, with a layout of its own, for laptops. No server. |
 | Names | "Flashback Chats" (English) / "فلاش باك" (Arabic). |
 | Sources | WhatsApp exported chat: the `.zip` that both Android and iPhone produce, or a bare `.txt` (only the chat text entry is read); on Android the export can also arrive directly from WhatsApp's share sheet. Instagram "Download your information" export (JSON). |
 | Scope | One chat, two people. |
@@ -144,7 +144,16 @@ Only small JSON crosses the boundary: names, counts, and date lists. Chat text n
 
 - State: plain `ChangeNotifier` controllers and the stock `Navigator`. The app is a linear flow of about eight screens, so no state-management or routing package.
 - Strings: `flutter_localizations` + ARB files for UI labels. Generated sentences (gender and number agreement) live in hand-written Dart phrase builders, one per language (section 8).
-- Width: the whole app stands in a centred column of at most 480 logical pixels (`widgets/phone_column.dart`), with the dark backdrop beside it on wider windows. Up to 480 it changes nothing.
+- Layouts (decided 4 Dec 2026; `widgets/app_layout.dart`). Only the website has more than one, by the width of the window in logical pixels; they are switched on by `AppServices.wideLayouts`.
+
+  | Width | Layout |
+  |---|---|
+  | below 600 | The phone. From 480 on it is a centred column of 480 on the dark backdrop (`widgets/phone_column.dart`). Android is always this, at every width. |
+  | 600 to 1023 | The same single column of 480, but every screen fills the window with the app's base colour, so no column edge shows. Bottom sheets are 480 wide; what dims the page behind them covers all of it. |
+  | 1024 and up | Desktop. Home: two columns, at most 1120 wide, in the middle (what the app is, how it works and the privacy note; the two sources), the language switch in the top corner. Conversation list: at most 760 wide, taller rows. Setup: 760, people and periods side by side. Guides and errors: 560; analysing: 340; all in the middle. Result: the card as tall as the window allows (460 to 820), and a details pane of 440 beside it. |
+
+- Desktop result: a tile shows in the pane what its bottom sheet shows on a phone (`DetailContent` is the same widget). The pane starts with a hint; its header has share, save and "another chat" (back to the start). A sheet that is open when the window becomes a desktop gives way to the pane.
+- From 600 on, everything that can be tapped has a hand pointer, changes under the pointer, and has a ring when the keyboard is on it. On the card these marks and the selection are drawn **over** the card, outside the exported `RepaintBoundary` (`card_marks.dart`), so they can never be in the shared image; the tiles themselves draw nothing there. The exported image is byte-for-byte the same in every layout (tested).
 - Card: a fixed 360×640 logical design canvas inside a `FittedBox`, wrapped in its own `RepaintBoundary`. Export captures that boundary at pixel ratio 3 → 1080×1920.
 
 ---
@@ -696,7 +705,7 @@ No test ever uses a real export. Format facts enter the suite only through the h
   - 3×2 grid of small tiles: streak, laughs, voice (most active day on the untyped WhatsApp card), who starts, no-message days, custom word;
   - full-width "fastest replier" strip, shown whenever the stat is available and **hidden entirely** when it is not (no placeholder text). The layout is a vertical stack with flexible spacing: without the strip, the tiles and gaps grow evenly to fill the 9:16 canvas, so the card stays balanced. Golden tests cover both versions. The strip shows: label «الأسرع ردًا», the winner's name (or «تعادل») and their share of replies within an hour in digits. Its sheet shows, per person, a bar of that share, the usual reply time while chatting and the longest wait with its date, plus a one-line note (definition in section 8);
   - footer «اصنع فلاش باك لمحادثتك» (English: "Make a Flashback for your chat").
-- Every tile is a button opening a bottom sheet with per-person numbers, or dates for streak and no-message days. Sheets use the sentence builders from 8.4.
+- Every tile is a button opening a bottom sheet (on a desktop page it fills the pane beside the card, 3.6) with per-person numbers, or dates for streak and no-message days. Sheets use the sentence builders from 8.4.
 - First open: one 2.5 s controller; tiles fade/slide in one after another and numbers count up from 0 with an ease-out. Later opens and reduced-motion users see the final state immediately.
 - Share is enabled when the animation ends. The PNG is rendered then, so the tap can call the share API immediately (required by Safari).
 - Sharing uses the system share sheet only (Q15): no Meta app ID, no direct story intent. Android: share sheet with the PNG. Web: `navigator.share` with the file; fallback is a download / long-press-to-save view.

@@ -46,6 +46,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeWhatsappSub => 'The .zip or .txt from “Export chat”';
 
   @override
+  String get homeExplain =>
+      'Your chat on one card: who writes more, and who replies faster.';
+
+  @override
+  String get homeHowTitle => 'How it works';
+
+  @override
+  String get homeHow1 => 'Export the chat from WhatsApp or Instagram';
+
+  @override
+  String get homeHow2 => 'Pick the file here';
+
+  @override
+  String get homeHow3 => 'See your story in numbers';
+
+  @override
   String get homePrivacy =>
       'All the analysis happens on your device. Nothing is uploaded anywhere.';
 
@@ -370,6 +386,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resultHint => 'Tap any tile to see its details';
+
+  @override
+  String get paneHint => 'Click any tile on the card to see its details here';
+
+  @override
+  String get saveImage => 'Save the image';
 
   @override
   String get shareToStory => 'Share to story';

@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../theme/user_text.dart';
+import '../../widgets/app_layout.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 
@@ -33,6 +34,9 @@ const List<Color> _colors = [
   FbColors.lime,
   FbColors.violetLight,
 ];
+
+/// The widest the list gets on a desktop page.
+const double desktopListWidth = 760;
 
 /// Pick one Instagram conversation (docs/design/06): search, largest first.
 /// Groups, and conversations of which a part is missing, are shown dimmed and
@@ -97,6 +101,13 @@ class _PickConversationScreenState extends State<PickConversationScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final safe = MediaQuery.paddingOf(context);
+    final layout = AppLayout.of(context);
+    final side = layout.isWide
+        ? layout.sideMargin(
+            MediaQuery.sizeOf(context).width,
+            desktopWidth: desktopListWidth,
+          )
+        : 24.0;
     final query = _fold(_search.text);
     final all = widget.conversations;
     final shown = query.isEmpty
@@ -123,10 +134,10 @@ class _PickConversationScreenState extends State<PickConversationScreen> {
         slivers: [
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              24,
+              side,
               safe.top + 12 > 48 ? safe.top + 12 : 48,
-              24,
-              16,
+              side,
+              layout.isDesktop ? 24 : 16,
             ),
             sliver: SliverToBoxAdapter(
               child: Column(
@@ -156,9 +167,9 @@ class _PickConversationScreenState extends State<PickConversationScreen> {
           ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              24,
+              side,
               0,
-              24,
+              side,
               safe.bottom + 12 > 24 ? safe.bottom + 12 : 24,
             ),
             sliver: shown.isEmpty
@@ -171,7 +182,8 @@ class _PickConversationScreenState extends State<PickConversationScreen> {
                   )
                 : SliverList.separated(
                     itemCount: shown.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) =>
+                        SizedBox(height: layout.isDesktop ? 12 : 8),
                     itemBuilder: (context, i) => _Row(
                       key: ValueKey('chat-${shown[i].id}'),
                       conversation: shown[i],
@@ -281,7 +293,9 @@ class _Row extends StatelessWidget {
     final name = c.name.trim();
     final initial = name.isEmpty ? '' : name.characters.first.toUpperCase();
     final running = progress;
-    final metaStyle = rubik(12, color: FbColors.muted);
+    // Comfortable rows on a desktop page.
+    final desktop = AppLayout.of(context).isDesktop;
+    final metaStyle = rubik(desktop ? 14 : 12, color: FbColors.muted);
 
     return Semantics(
       button: true,
@@ -293,14 +307,16 @@ class _Row extends StatelessWidget {
           radius: 18,
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
+            constraints: BoxConstraints(minHeight: desktop ? 84 : 64),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: desktop
+                  ? const EdgeInsets.symmetric(horizontal: 20, vertical: 16)
+                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
                   ExcludeSemantics(
                     child: CircleAvatar(
-                      radius: 20,
+                      radius: desktop ? 24 : 20,
                       backgroundColor: color,
                       child: Text(
                         initial,
@@ -315,7 +331,7 @@ class _Row extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: desktop ? 18 : 12),
                   Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -333,7 +349,7 @@ class _Row extends StatelessWidget {
                                 style: userTextStyle(
                                   name,
                                   rubik(
-                                    16,
+                                    desktop ? 18 : 16,
                                     weight: FbWeight.bold,
                                     color: dimmed
                                         ? FbColors.muted
@@ -362,7 +378,7 @@ class _Row extends StatelessWidget {
                               ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: desktop ? 10 : 6),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(3),
                           child: SizedBox(

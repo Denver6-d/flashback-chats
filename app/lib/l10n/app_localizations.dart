@@ -170,6 +170,36 @@ abstract class AppLocalizations {
   /// **'ملف ‎.zip أو ‎.txt من «تصدير الدردشة»'**
   String get homeWhatsappSub;
 
+  /// Desktop home: one line under the tagline.
+  ///
+  /// In ar, this message translates to:
+  /// **'محادثتكم في بطاقة واحدة: من يكتب أكثر، ومن يرد أسرع.'**
+  String get homeExplain;
+
+  /// No description provided for @homeHowTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيف يعمل؟'**
+  String get homeHowTitle;
+
+  /// No description provided for @homeHow1.
+  ///
+  /// In ar, this message translates to:
+  /// **'صدّر المحادثة من واتساب أو إنستغرام'**
+  String get homeHow1;
+
+  /// No description provided for @homeHow2.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر الملف هنا'**
+  String get homeHow2;
+
+  /// No description provided for @homeHow3.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاهد حكايتكم بالأرقام'**
+  String get homeHow3;
+
   /// No description provided for @homePrivacy.
   ///
   /// In ar, this message translates to:
@@ -763,6 +793,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اضغط على أي خانة لترى تفاصيلها'**
   String get resultHint;
+
+  /// Desktop: in the empty details pane beside the card.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على أي خانة في البطاقة لترى تفاصيلها هنا'**
+  String get paneHint;
+
+  /// No description provided for @saveImage.
+  ///
+  /// In ar, this message translates to:
+  /// **'احفظ الصورة'**
+  String get saveImage;
 
   /// No description provided for @shareToStory.
   ///

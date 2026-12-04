@@ -7,6 +7,7 @@ import '../../phrases/phrases.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../theme/user_text.dart';
+import '../../widgets/app_layout.dart';
 import '../../widgets/common.dart';
 import '../../widgets/guide_widgets.dart';
 import '../flow/chat_session.dart';
@@ -112,8 +113,23 @@ class _SetupScreenState extends State<SetupScreen> {
       Period.lastYear: l.periodLastYear,
       Period.wholeChat: l.periodWholeChat,
     };
+    // A desktop page has room for two people and four periods side by side.
+    final desktop = AppLayout.of(context).isDesktop;
+    final people = [
+      for (var i = 0; i < 2; i++)
+        _PersonCard(
+          index: i,
+          label: i == 0 ? l.setupFirst : l.setupSecond,
+          controller: _names[i],
+          hint: _fromFile ? null : l.setupNicknameHint,
+          gender: _genders[i],
+          onGender: (g) => setState(() => _genders[i] = g),
+          onChanged: () => setState(() {}),
+        ),
+    ];
     return FbPage(
       gap: 22,
+      desktopWidth: 760,
       children: [
         Text(l.setupTitle, style: rubik(32, weight: FbWeight.black)),
         Column(
@@ -134,30 +150,30 @@ class _SetupScreenState extends State<SetupScreen> {
             ),
           ],
         ),
-        Column(
-          children: [
-            for (var i = 0; i < 2; i++) ...[
-              if (i > 0) const SizedBox(height: 10),
-              _PersonCard(
-                index: i,
-                label: i == 0 ? l.setupFirst : l.setupSecond,
-                controller: _names[i],
-                hint: _fromFile ? null : l.setupNicknameHint,
-                gender: _genders[i],
-                onGender: (g) => setState(() => _genders[i] = g),
-                onChanged: () => setState(() {}),
-              ),
+        if (desktop)
+          Row(
+            children: [
+              Expanded(child: people.first),
+              const SizedBox(width: 12),
+              Expanded(child: people.last),
             ],
-          ],
-        ),
+          )
+        else
+          Column(
+            children: [people.first, const SizedBox(height: 10), people.last],
+          ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(l.setupPeriod, style: rubik(15, weight: FbWeight.bold)),
             const SizedBox(height: 10),
             for (final row in [
-              [Period.lastWeek, Period.lastMonth],
-              [Period.lastYear, Period.wholeChat],
+              if (desktop)
+                periods.keys
+              else ...[
+                [Period.lastWeek, Period.lastMonth],
+                [Period.lastYear, Period.wholeChat],
+              ],
             ]) ...[
               if (row.first == Period.lastYear) const SizedBox(height: 8),
               Row(

@@ -1,5 +1,6 @@
-// On a desktop window the app stands in a column of phone width, in the
-// middle; on anything narrower nothing changes.
+// On a wide Android screen the app stands in a column of phone width, in the
+// middle; on anything narrower nothing changes. (The website has layouts of
+// its own there: desktop_layout_test.dart.)
 import 'package:flashback/features/errors/error_screen.dart';
 import 'package:flashback/features/flow/chat_session.dart';
 import 'package:flashback/features/guide_instagram/instagram_guide_screen.dart';

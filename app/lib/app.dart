@@ -12,6 +12,7 @@ import 'l10n/app_localizations.dart';
 import 'platform/services.dart';
 import 'platform/share/incoming_shares.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_layout.dart';
 import 'widgets/phone_column.dart';
 
 /// The chosen app language. Null follows the device: Arabic for Arabic
@@ -46,6 +47,9 @@ class AppLocale extends InheritedNotifier<LocaleController> {
 
 /// Arabic first: it is the default and the fallback.
 const List<Locale> supportedAppLocales = [Locale('ar'), Locale('en')];
+
+/// A notice at the bottom of a wide page is not as wide as the page.
+const double wideSnackBarWidth = 450;
 
 /// Root widget of Flashback Chats.
 class FlashbackApp extends StatefulWidget {
@@ -139,6 +143,12 @@ class _FlashbackAppState extends State<FlashbackApp> {
         builder: (context, child) {
           // Keep large system fonts from breaking the fixed layouts.
           final media = MediaQuery.of(context);
+          final layout = _services.wideLayouts
+              ? AppLayout.ofWebsite(media.size.width)
+              : AppLayout.phone;
+          final theme = Theme.of(context);
+          // The same widgets in every layout, so that resizing the window
+          // keeps the state of everything inside.
           return MediaQuery(
             data: media.copyWith(
               textScaler: media.textScaler.clamp(
@@ -146,7 +156,22 @@ class _FlashbackAppState extends State<FlashbackApp> {
                 maxScaleFactor: 1.2,
               ),
             ),
-            child: PhoneColumn(child: child!),
+            child: LayoutScope(
+              layout: layout,
+              child: Theme(
+                data: layout.isWide
+                    ? theme.copyWith(
+                        snackBarTheme: theme.snackBarTheme.copyWith(
+                          width: wideSnackBarWidth,
+                        ),
+                      )
+                    : theme,
+                child: PhoneColumn(
+                  maxWidth: layout.isWide ? double.infinity : maxAppWidth,
+                  child: child!,
+                ),
+              ),
+            ),
           );
         },
         home: widget.home ?? const _Home(),

@@ -17,5 +17,6 @@ AppServices createPlatformServices() {
     openUrl: openInBrowser,
     analysisReady: pool.check,
     language: const WebLanguageStore(),
+    wideLayouts: true,
   );
 }

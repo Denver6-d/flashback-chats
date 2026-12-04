@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
+import '../../widgets/app_layout.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 
@@ -189,7 +190,7 @@ class ErrorScreen extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           child: FbWordmark(size: 20),
         ),
-        const SizedBox(height: 94),
+        SizedBox(height: AppLayout.of(context).isDesktop ? 48 : 94),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: DecoratedBox(

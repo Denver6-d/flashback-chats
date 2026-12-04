@@ -17,6 +17,12 @@
   "whatsapp": "واتساب",
   "homeInstagramSub": "ملف ‎.zip من «تصدير معلوماتك»",
   "homeWhatsappSub": "ملف ‎.zip أو ‎.txt من «تصدير الدردشة»",
+  "homeExplain": "محادثتكم في بطاقة واحدة: من يكتب أكثر، ومن يرد أسرع.",
+  "@homeExplain": {"description": "Desktop home: one line under the tagline."},
+  "homeHowTitle": "كيف يعمل؟",
+  "homeHow1": "صدّر المحادثة من واتساب أو إنستغرام",
+  "homeHow2": "اختر الملف هنا",
+  "homeHow3": "شاهد حكايتكم بالأرقام",
   "homePrivacy": "كل التحليل يتم على جهازك. لا شيء يُرفع إلى أي مكان.",
 
   "igGuideTitle": "من إنستغرام",
@@ -124,6 +130,9 @@
   "linkCopied": "نُسخ الرابط",
 
   "resultHint": "اضغط على أي خانة لترى تفاصيلها",
+  "paneHint": "اضغط على أي خانة في البطاقة لترى تفاصيلها هنا",
+  "@paneHint": {"description": "Desktop: in the empty details pane beside the card."},
+  "saveImage": "احفظ الصورة",
   "shareToStory": "شارك في الستوري",
   "shareFailed": "لم نستطع فتح المشاركة. جرّب مرة أخرى.",
   "startOver": "محادثة أخرى"
