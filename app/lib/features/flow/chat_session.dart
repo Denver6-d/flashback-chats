@@ -31,11 +31,16 @@ class ResultView {
     required this.result,
     required this.people,
     required this.reveal,
+    this.demo = false,
   });
 
   final AnalysisResult result;
   final List<Person> people;
   final RevealMemory reveal;
+
+  /// A sample chat that ships with the app: the card says so, and shows the
+  /// two people in the app's language.
+  final bool demo;
 }
 
 /// One picked chat: the runner that holds it in the background and what the

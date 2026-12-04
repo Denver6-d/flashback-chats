@@ -5,6 +5,7 @@ import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
+import '../demo/demo_chat.dart';
 import 'home_widgets.dart';
 
 /// The widest the desktop home gets.
@@ -17,10 +18,14 @@ class HomeDesktop extends StatelessWidget {
     super.key,
     required this.onInstagram,
     required this.onWhatsApp,
+    this.onDemo,
   });
 
   final VoidCallback onInstagram;
   final VoidCallback onWhatsApp;
+
+  /// Opens a sample chat; null leaves the samples out.
+  final ValueChanged<DemoChat>? onDemo;
 
   static const double _margin = 40;
 
@@ -30,6 +35,7 @@ class HomeDesktop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final samples = onDemo;
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
@@ -91,6 +97,10 @@ class HomeDesktop extends StatelessWidget {
                                 icon: FbIcons.whatsapp,
                                 onTap: onWhatsApp,
                               ),
+                              if (samples != null) ...[
+                                const SizedBox(height: 24),
+                                HomeSamples(onDemo: samples),
+                              ],
                             ],
                           ),
                         ),

@@ -6,6 +6,7 @@ import '../../theme/typography.dart';
 import '../../widgets/app_layout.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
+import '../demo/demo_chat.dart';
 import 'home_desktop.dart';
 import 'home_widgets.dart';
 
@@ -15,16 +16,25 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.onInstagram,
     required this.onWhatsApp,
+    this.onDemo,
   });
 
   final VoidCallback onInstagram;
   final VoidCallback onWhatsApp;
 
+  /// Opens a sample chat; null leaves the samples out.
+  final ValueChanged<DemoChat>? onDemo;
+
   @override
   Widget build(BuildContext context) {
     if (AppLayout.of(context).isDesktop) {
-      return HomeDesktop(onInstagram: onInstagram, onWhatsApp: onWhatsApp);
+      return HomeDesktop(
+        onInstagram: onInstagram,
+        onWhatsApp: onWhatsApp,
+        onDemo: onDemo,
+      );
     }
+    final samples = onDemo;
     final l = AppLocalizations.of(context);
     return FbPage(
       top: 56,
@@ -67,6 +77,10 @@ class HomeScreen extends StatelessWidget {
           icon: FbIcons.whatsapp,
           onTap: onWhatsApp,
         ),
+        if (samples != null) ...[
+          const SizedBox(height: 20),
+          HomeSamples(onDemo: samples),
+        ],
         const SizedBox(height: 28),
         const Spacer(),
         const HomePrivacyNote(),

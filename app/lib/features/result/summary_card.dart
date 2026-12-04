@@ -331,6 +331,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final instagram = data.source == ChatSource.instagram;
+    final sample = data.sampleLabel;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -375,7 +376,42 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        const FbWordmark(size: 17),
+        // A sample chat says so above the logo, on the screen and in the
+        // image. A real chat's card has the logo alone, as it always had.
+        if (sample == null)
+          const FbWordmark(size: 17)
+        else
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              DecoratedBox(
+                key: const ValueKey('card-sample-badge'),
+                decoration: BoxDecoration(
+                  color: FbColors.violetPale,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  child: Text(
+                    sample,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: rubik(
+                      11,
+                      weight: FbWeight.bold,
+                      color: FbColors.background,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const FbWordmark(size: 17),
+            ],
+          ),
       ],
     );
   }

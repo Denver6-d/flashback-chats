@@ -111,6 +111,9 @@ Future<void> main(List<String> args) async {
     'flashback_worker.js',
     'canvaskit/canvaskit.wasm',
     'fonts/fallback/LICENSES.md',
+    // The two sample chats of "try a sample": the site's own files.
+    'assets/assets/demo/instagram_demo.zip',
+    'assets/assets/demo/whatsapp_demo.zip',
     '_headers',
   ]) {
     if (!File('$buildDir/$required').existsSync()) {

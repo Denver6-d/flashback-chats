@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 
+import 'features/demo/demo_chat.dart';
 import 'features/flow/chat_flow.dart';
 import 'features/home/home_screen.dart';
 import 'l10n/app_localizations.dart';
@@ -88,10 +89,19 @@ class _FlashbackAppState extends State<FlashbackApp> {
     });
     // Web: no analysis off the page's thread means no analysis at all.
     _services.analysisReady().then((ready) {
-      if (ready || !mounted || widget.home != null) return;
+      if (!mounted || widget.home != null) return;
+      // The website's `?demo=` link opens a sample at once. Any other value
+      // is ignored.
+      final demo = DemoChat.fromQuery(_services.demoLink.requested);
+      if (ready && demo == null) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final navigator = _navigator.currentState;
-        if (navigator != null) ChatFlow.showUnsupportedBrowser(navigator);
+        if (navigator == null) return;
+        if (!ready) {
+          ChatFlow.showUnsupportedBrowser(navigator);
+        } else if (demo != null) {
+          ChatFlow.openDemo(navigator, _services, demo);
+        }
       });
       WidgetsBinding.instance.scheduleFrame();
     });
@@ -188,6 +198,8 @@ class _Home extends StatelessWidget {
     return HomeScreen(
       onInstagram: () => ChatFlow.openInstagramGuide(context),
       onWhatsApp: () => ChatFlow.openWhatsAppGuide(context),
+      onDemo: (demo) =>
+          ChatFlow.openDemo(Navigator.of(context), Services.of(context), demo),
     );
   }
 }

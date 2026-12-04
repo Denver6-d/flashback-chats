@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show Locale;
 
+import 'package:flashback/platform/demo_link.dart';
 import 'package:flashback/platform/language/language_store.dart';
 import 'package:flashback/platform/picker/source_picker.dart';
 import 'package:flashback/platform/runner/analysis_runner.dart';
@@ -193,7 +194,8 @@ class InProcessRunner implements AnalysisRunner {
       await holdInspect?.future;
       final Uint8List bytes;
       try {
-        bytes = File(path).readAsBytesSync();
+        // A bundled sample comes as bytes, a picked file as a path.
+        bytes = file.bytes ?? File(path).readAsBytesSync();
       } on FileSystemException {
         throw const AnalysisFailure('FileSystemException');
       }
@@ -216,7 +218,7 @@ class InProcessRunner implements AnalysisRunner {
       await holdInspect?.future;
       final list = await _session.openInstagram([
         for (final part in parts)
-          MemoryByteSource(File(part.path).readAsBytesSync()),
+          MemoryByteSource(part.bytes ?? File(part.path).readAsBytesSync()),
       ], onProgress: onProgress);
       // The same trip through JSON the isolate boundary makes.
       return [
@@ -331,6 +333,26 @@ class FakeLanguage implements LanguageStore {
   void save(Locale chosen) => saved.add(chosen);
 }
 
+/// The website's `?demo=` link, in memory.
+class FakeDemoLink implements DemoLink {
+  FakeDemoLink([this.requested]);
+
+  @override
+  String? requested;
+  int cleared = 0;
+
+  @override
+  void clear() {
+    cleared++;
+    requested = null;
+  }
+}
+
+/// The app's real sample chats, read from the source tree (`flutter test`
+/// runs in app/). Synchronous, so a widget test can drive it with `pump`.
+Future<Uint8List> loadSampleFromDisk(String asset) async =>
+    File(asset).readAsBytesSync();
+
 /// Fake platform services for one test.
 class FakeServices {
   FakeServices({
@@ -338,7 +360,17 @@ class FakeServices {
     this.runnerFactory,
     this.language = const DeviceLanguage(),
     this.website = false,
-  }) : picker = FakePicker(files);
+    String? demoLink,
+    this.loadSample = loadSampleFromDisk,
+  }) : picker = FakePicker(files),
+       demoLink = FakeDemoLink(demoLink);
+
+  /// What the app was "opened with": the value of `?demo=`.
+  final FakeDemoLink demoLink;
+
+  /// Assets asked for, in order.
+  final List<String> samplesLoaded = [];
+  final Future<Uint8List> Function(String asset) loadSample;
 
   final LanguageStore language;
 
@@ -372,5 +404,10 @@ class FakeServices {
     shares: shares,
     language: language,
     wideLayouts: website,
+    loadSample: (asset) {
+      samplesLoaded.add(asset);
+      return loadSample(asset);
+    },
+    demoLink: demoLink,
   );
 }

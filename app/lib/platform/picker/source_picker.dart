@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// A chat export the user picked or shared.
 ///
 /// - Android: [path] points at the app's private cache copy (made by the
@@ -5,14 +7,24 @@
 ///   is in memory.
 /// - Web: [handle] is the browser's `File`. It is passed by reference to the
 ///   analysis worker; the page never reads its bytes. [path] is empty.
+/// - A sample chat that ships with the app: [bytes] is the file itself, and
+///   it takes the same way through the analysis as a picked one.
 class PickedFile {
-  const PickedFile({required this.name, this.path = '', this.handle});
+  const PickedFile({
+    required this.name,
+    this.path = '',
+    this.handle,
+    this.bytes,
+  });
 
   final String name;
   final String path;
 
   /// The browser `File` (a JS object) on the web; null elsewhere.
   final Object? handle;
+
+  /// The whole file, for a bundled sample; null for a picked file.
+  final Uint8List? bytes;
 }
 
 /// The picker could not hand the file over.

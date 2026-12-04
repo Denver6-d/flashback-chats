@@ -16,6 +16,10 @@ coverage/
 
 # --- PRIVACY: never commit chat exports or real data ---
 *.zip
+# The two SYNTHETIC sample chats of "try a sample", written by
+# tool/gen_demo.dart (see app/assets/demo/README.md).
+!app/assets/demo/whatsapp_demo.zip
+!app/assets/demo/instagram_demo.zip
 _chat.txt
 WhatsApp Chat*
 # JSON is ignored everywhere except synthetic test fixtures

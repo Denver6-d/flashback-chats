@@ -71,7 +71,8 @@ for (const locale of ['ar-SA', 'en-US', 'en-GB', 'fr-FR', 'ku-IQ']) {
     await page.goto(`${site.origin}/`);
     await semantics(page);
     // The app itself starts in Arabic: Instagram first, then WhatsApp.
-    await expect(page.getByRole('button', { name: /واتساب/ })).toBeVisible();
+    // (The first button with the word: its sample chip has it too.)
+    await expect(button(page, /واتساب/)).toBeVisible();
     expect(await shell(page)).toEqual(arabicShell);
     const manifest = await (await page.request.get(`${site.origin}/manifest-ar.json`)).json();
     expect(manifest.name).toBe('فلاش باك');

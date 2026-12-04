@@ -19,6 +19,11 @@
   "homeHow1": "Export the chat from Instagram or WhatsApp",
   "homeHow2": "Pick the file here",
   "homeHow3": "See your story in numbers",
+  "homeNoFile": "No file? Try a sample",
+  "demoInstagram": "Instagram sample",
+  "demoWhatsapp": "WhatsApp sample",
+  "demoUser1": "User 1",
+  "demoUser2": "User 2",
   "homePrivacy": "All the analysis happens on your device. Nothing is uploaded anywhere.",
 
   "igGuideTitle": "From Instagram",

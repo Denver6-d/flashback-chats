@@ -1,3 +1,4 @@
+import 'demo_link_web.dart';
 import 'language/language_store_web.dart';
 import 'picker/picker_web.dart';
 import 'runner/runner_web.dart';
@@ -18,5 +19,6 @@ AppServices createPlatformServices() {
     analysisReady: pool.check,
     language: const WebLanguageStore(),
     wideLayouts: true,
+    demoLink: const WebDemoLink(),
   );
 }

@@ -37,6 +37,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # Tests open the bundled sample zips with a zip reader that is not the
+  # app's own (test/demo_samples_test.dart). Pure Dart; never in the app.
+  archive: ^4.7.1
   # Generates the Android launcher icons from app/assets/icon (dev tool only).
   flutter_launcher_icons: ^0.14.4
 
@@ -56,3 +59,6 @@ flutter:
 
   assets:
     - assets/fonts/OFL.txt
+    # The two invented sample chats of "try a sample" (tool/gen_demo.dart).
+    - assets/demo/instagram_demo.zip
+    - assets/demo/whatsapp_demo.zip

@@ -106,6 +106,9 @@ abstract class Phrases {
   String periodLabel(Period period);
   String sourceLabel(ChatSource source);
 
+  /// The badge on the card of a sample chat that ships with the app.
+  String get sampleChat;
+
   /// The word between the two names: «و» / "&".
   String get and;
   String mediaTileLabel(CardVariant variant);

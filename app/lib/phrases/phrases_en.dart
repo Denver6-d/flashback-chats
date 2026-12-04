@@ -100,6 +100,9 @@ class EnglishPhrases extends Phrases {
   };
 
   @override
+  String get sampleChat => 'Sample chat';
+
+  @override
   String get and => '&';
 
   @override

@@ -9,3 +9,8 @@ workspace:
   - packages/flashback_core
   - packages/flashback_worker
   - app
+
+# For tool/gen_demo.dart only: the same pure-Dart deflate on every machine,
+# so the sample zips come out byte for byte the same.
+dependencies:
+  archive: ^4.7.1

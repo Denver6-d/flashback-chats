@@ -62,6 +62,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeHow3 => 'See your story in numbers';
 
   @override
+  String get homeNoFile => 'No file? Try a sample';
+
+  @override
+  String get demoInstagram => 'Instagram sample';
+
+  @override
+  String get demoWhatsapp => 'WhatsApp sample';
+
+  @override
+  String get demoUser1 => 'User 1';
+
+  @override
+  String get demoUser2 => 'User 2';
+
+  @override
   String get homePrivacy =>
       'All the analysis happens on your device. Nothing is uploaded anywhere.';
 

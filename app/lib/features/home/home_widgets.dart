@@ -7,6 +7,7 @@ import '../../theme/typography.dart';
 import '../../widgets/app_layout.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
+import '../demo/demo_chat.dart';
 
 /// A source to pick a chat from; it opens that source's export guide.
 class HomeSourceCard extends StatelessWidget {
@@ -93,6 +94,81 @@ class HomeSourceCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// For a visitor without an export of their own: two sample chats, Instagram
+/// first. A chip opens its sample straight away.
+class HomeSamples extends StatelessWidget {
+  const HomeSamples({super.key, required this.onDemo});
+
+  final ValueChanged<DemoChat> onDemo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final desktop = AppLayout.of(context).isDesktop;
+    Widget chip(DemoChat demo, String label, Color color) => Semantics(
+      button: true,
+      child: FbPressable(
+        key: ValueKey('home-demo-${demo.name}'),
+        radius: 14,
+        border: const BorderSide(color: FbColors.outline),
+        onTap: () => onDemo(demo),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const SizedBox(width: 8, height: 8),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.fade,
+                    style: rubik(
+                      desktop ? 15 : 14,
+                      weight: FbWeight.medium,
+                      color: FbColors.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return Column(
+      key: const ValueKey('home-samples'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l.homeNoFile,
+          style: rubik(desktop ? 15 : 14, color: FbColors.muted),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            chip(DemoChat.instagram, l.demoInstagram, FbColors.pink),
+            chip(DemoChat.whatsapp, l.demoWhatsapp, FbColors.lime),
+          ],
+        ),
+      ],
     );
   }
 }

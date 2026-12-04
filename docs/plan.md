@@ -156,6 +156,18 @@ Only small JSON crosses the boundary: names, counts, and date lists. Chat text n
 - From 481 on, everything that can be tapped has a hand pointer, changes under the pointer, and has a ring when the keyboard is on it. On the card these marks and the selection are drawn **over** the card, outside the exported `RepaintBoundary` (`card_marks.dart`), so they can never be in the shared image; the tiles themselves draw nothing there. The exported image is byte-for-byte the same in every layout (tested).
 - Card: a fixed 360×640 logical design canvas inside a `FittedBox`, wrapped in its own `RepaintBoundary`. Export captures that boundary at pixel ratio 3 → 1080×1920.
 
+### 3.7 Sample chats: "try a sample" (decided 4 Dec 2026)
+
+For a visitor without an export of their own. Under the two sources the home has «ما عندك ملف؟ جرّب مثالًا» with two chips, «مثال إنستغرام» then «مثال واتساب» ("No file? Try a sample", "Instagram sample", "WhatsApp sample"), in every layout and on Android.
+
+- **The files** are two assets, `app/assets/demo/instagram_demo.zip` and `whatsapp_demo.zip`, written by `tool/gen_demo.dart` and committed. They are invented: fixed word lists and a number generator of its own with a fixed seed, so the same code always writes the same bytes (a test compares). Both are between «المستخدم 1» and «المستخدم 2», over four months, 3,000 to 5,000 messages, under 300 KB each. No real person, phone number or address; the only links are reel links with made-up ids (`instagram.com/reel/DEMO0000123/`).
+  - WhatsApp: an Android export in Arabic without media, exactly as in `docs/whatsapp-formats.md`: one `.txt` with the Arabic file name inside a zip, Arabic digits, the media placeholder `<تم استبعاد الوسائط>`.
+  - Instagram: `your_instagram_activity/messages/inbox/<folder>/message_1.json`, one 1:1 thread, newest first, every character above ASCII written as Instagram writes it (`docs/instagram-formats.md`). Every message is between 08:30 and 13:00 UTC, so the card is the same in every time zone from UTC−8 to UTC+11.
+- **The same pipeline.** A chip loads the asset's bytes (`AppServices.loadSample`; on the website one request to the site itself) and hands them to the same runner as a picked file: the isolate on Android, the Web Worker on the website (`PickedFile.bytes`). The same parser and the same stats engine run. Nothing is precomputed, nothing in the stats engine knows about samples, and the expected numbers exist only in tests.
+- **The flow** (`ChatFlow.openDemo`): chip → analysing screen (its usual rules: at least 3 seconds, real progress only) → card. No guide, no list of conversations, no setup: the period is the whole chat, the counted word is «أسطورة», both people are "he".
+- **The card** of a sample has the badge «محادثة تجريبية» / "Sample chat" above the logo, inside the exported boundary, so it is in the saved and shared image too. The two people are shown in the app's language: «المستخدم 1 / 2», "User 1 / 2". The card of a real chat has no badge and is drawn exactly as before (`CardData.sampleLabel` is null; the goldens did not change).
+- **Website link**: `?demo=instagram` or `?demo=whatsapp` opens that sample at once (`DemoLink`); any other value is ignored. Leaving the sample ("another chat", back, cancel) takes the query out of the address without loading the page again. Android has no such link.
+
 ---
 
 ## 4. Folder layout
@@ -203,7 +215,7 @@ flashback/
 │  ├─ test/               widget + golden tests
 │  └─ integration_test/
 ├─ e2e/                              # Playwright: web privacy + smoke tests
-└─ tool/                             # build_web script, check_privacy.dart, check_fixtures.dart
+└─ tool/                             # build_web script, check_privacy.dart, check_fixtures.dart, gen_demo.dart (3.7)
 ```
 
 ---
@@ -666,7 +678,7 @@ Remaining main-thread work on web is small and bounded: PNG encoding of the card
 | No tracking code ships | No analytics, crash-reporting, ad, HTTP-client or font-download packages. | `tool/check_privacy.dart` in CI: fails if `pubspec.lock` contains a denied package (http, dio, firebase*, sentry*, google_fonts, *analytics*, …) or if source contains network APIs (`HttpClient`, `Socket`, `fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`). Core additionally forbids `dart:io` and web imports. |
 | Chat content is never stored | In-memory only. Picker cache copies are deleted in `finally` and at startup. No logging of message text; errors carry masked shapes only. `android:allowBackup="false"`. On web, nothing but the language preference goes to local storage, and only when the visitor switches. | Unit test on the error/diagnostic types; integration test asserts the cache directory is empty after a run. |
 | The shared image contains only what the user sees | The export captures the card's own `RepaintBoundary`. | Golden test of the exported PNG (size 1080×1920, no buttons, no hint text). |
-| No real chats in the repository | `.gitignore` excludes `*.zip`, `_chat.txt`, `WhatsApp Chat*`, every `*.json` and every `*.txt` except under `test/fixtures/` (Arabic exports have Arabic file names). Every fixture file is under 20 KB, and its folder has a `MANIFEST.md` containing the word SYNTHETIC that explains where the files come from. Verified fixtures are byte-exact and protected by `.gitattributes` (`-text`). | `tool/check_fixtures.dart` in CI. |
+| No real chats in the repository | `.gitignore` excludes `*.zip`, `_chat.txt`, `WhatsApp Chat*`, every `*.json` and every `*.txt` except under `test/fixtures/` (Arabic exports have Arabic file names) and the two invented sample chats of 3.7 (`app/assets/demo/`, with a README marked SYNTHETIC). Every fixture file is under 20 KB, and its folder has a `MANIFEST.md` containing the word SYNTHETIC that explains where the files come from. Verified fixtures are byte-exact and protected by `.gitattributes` (`-text`). | `tool/check_fixtures.dart` in CI; `app/test/demo_samples_test.dart` proves the two samples are what the generator writes. |
 
 User-facing: a short privacy screen ("your chat never leaves this device — try it in airplane mode"), and a Play "Data safety" declaration of no data collected or shared.
 

@@ -167,8 +167,12 @@ class WebWorkerRunner implements AnalysisRunner {
     return ChatInspection.fromJson(data);
   }
 
-  /// The browser's File, which the web picker stores in the picked file.
+  /// The browser's File, which the web picker stores in the picked file. A
+  /// bundled sample becomes a Blob of its bytes, which the worker reads in
+  /// the same way.
   static JSAny _handleOf(PickedFile file) {
+    final bytes = file.bytes;
+    if (bytes != null) return web.Blob([bytes.toJS].toJS);
     // ignore: invalid_runtime_check_with_js_interop_types
     final handle = file.handle as JSAny?;
     if (handle == null || !handle.isA<web.Blob>()) {

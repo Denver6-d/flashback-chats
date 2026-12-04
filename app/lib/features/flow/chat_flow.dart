@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../phrases/phrases.dart';
 import '../../platform/picker/source_picker.dart';
 import '../../platform/runner/analysis_runner.dart';
 import '../../platform/services.dart';
 import '../../platform/share/incoming_shares.dart';
 import '../analyzing/analyzing_screen.dart';
+import '../demo/demo_chat.dart';
 import '../errors/error_screen.dart';
 import '../guide_instagram/instagram_guide_screen.dart';
 import '../guide_whatsapp/whatsapp_guide_screen.dart';
@@ -463,6 +465,135 @@ abstract final class ChatFlow {
     navigator.popUntil(_isGuideOrFirst);
     await _showError(navigator, error);
   }
+
+  /// Opens a sample chat that ships with the app: straight to the analysing
+  /// screen, then the result. There is nothing to pick or to set up, but the
+  /// file takes the same way as a picked one: the same runner (isolate or
+  /// Web Worker), the same parser, the same stats. Nothing is precomputed.
+  ///
+  /// The analysing screen keeps its rules: at least [analyzingMinimum], and
+  /// only real progress. Leaving the sample, by any way, takes `?demo=` out
+  /// of the website's address.
+  static Future<void> openDemo(
+    NavigatorState navigator,
+    AppServices services,
+    DemoChat demo,
+  ) async {
+    // A second tap on a chip, before the analysing screen covers it.
+    if (_openingDemo) return;
+    _openingDemo = true;
+    final runner = services.newRunner();
+    final progress = ValueNotifier(
+      const AnalyzingProgress(AnalyzingStage.opening),
+    );
+    var cancelled = false;
+    var shown = true;
+    final minimum = Completer<void>();
+    final minimumTimer = Timer(analyzingMinimum, minimum.complete);
+
+    void close() {
+      runner.dispose();
+      services.demoLink.clear();
+    }
+
+    void cancel() {
+      if (cancelled) return;
+      cancelled = true;
+      minimumTimer.cancel();
+      close();
+      navigator.popUntil((route) => route.isFirst);
+    }
+
+    // Parsing fills the first half of the ring, counting the second.
+    void report(AnalyzingStage stage, int done, int total) {
+      if (cancelled || !shown || total <= 0) return;
+      final counting = stage == AnalyzingStage.counting;
+      progress.value = AnalyzingProgress(
+        stage,
+        done: counting ? (total + done) ~/ 2 : done,
+        total: counting ? total : total * 2,
+      );
+    }
+
+    final screen = _fade<void>(
+      AnalyzingScreen(progress: progress, onCancel: cancel),
+    );
+    unawaited(navigator.push(screen));
+    // The notifier lives until the screen has finished leaving.
+    unawaited(
+      screen.completed.then((_) {
+        _openingDemo = false;
+        shown = false;
+        progress.dispose();
+      }),
+    );
+
+    try {
+      final file = PickedFile(
+        name: demo.asset,
+        bytes: await services.loadSample(demo.asset),
+      );
+      if (cancelled) return;
+      void sorting(int done, int total) =>
+          report(AnalyzingStage.sorting, done, total);
+      final ChatInspection inspection;
+      if (demo == DemoChat.instagram) {
+        // The sample export holds one conversation.
+        final list = await runner.openInstagram([file]);
+        inspection = await runner.selectConversation(
+          list.first.id,
+          onProgress: sorting,
+        );
+      } else {
+        inspection = await runner.inspect(file, onProgress: sorting);
+      }
+      final total = inspection.messages;
+      report(AnalyzingStage.counting, 0, total);
+      final result = await runner.analyze(
+        period: Period.wholeChat,
+        customWord: demoWord,
+        onProgress: (done, _) => report(AnalyzingStage.counting, done, total),
+      );
+      report(AnalyzingStage.counting, total, total);
+      await minimum.future;
+      await Future<void>.delayed(analyzingSettle);
+      if (cancelled) return;
+      // Something else took the screen's place (a chat shared from another
+      // app): the sample must not open over it.
+      if (!screen.isActive) return close();
+      final card = _page<void>(
+        ResultScreen(
+          view: ResultView(
+            result: result,
+            // The card shows them in the app's language.
+            people: [
+              for (final name in result.participants) Person(name, Gender.he),
+            ],
+            reveal: RevealMemory(),
+            demo: true,
+          ),
+        ),
+      );
+      // The sample is freed when its card is left.
+      unawaited(card.popped.then((_) => close()));
+      unawaited(navigator.pushReplacement(card));
+      return;
+    } on AnalysisCancelled {
+      return; // already back at the start
+    } on Object {
+      // A sample that cannot be opened is a fault of the app, not of a file.
+    } finally {
+      minimumTimer.cancel();
+    }
+    if (cancelled) return;
+    // Another flow has taken the screen's place: leave it alone.
+    if (!screen.isActive) return close();
+    cancel();
+    await _showError(navigator, ErrorKind.unexpected);
+  }
+
+  /// True from a tap on a sample until its analysing screen is gone.
+  static bool _openingDemo = false;
 
   /// The browser cannot run the analysis worker (docs/design/16): the only
   /// way forward is to open the site in Safari or Chrome. The screen

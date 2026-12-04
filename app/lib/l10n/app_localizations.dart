@@ -200,6 +200,36 @@ abstract class AppLocalizations {
   /// **'شاهد حكايتكم بالأرقام'**
   String get homeHow3;
 
+  /// No description provided for @homeNoFile.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما عندك ملف؟ جرّب مثالًا'**
+  String get homeNoFile;
+
+  /// No description provided for @demoInstagram.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال إنستغرام'**
+  String get demoInstagram;
+
+  /// No description provided for @demoWhatsapp.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال واتساب'**
+  String get demoWhatsapp;
+
+  /// No description provided for @demoUser1.
+  ///
+  /// In ar, this message translates to:
+  /// **'المستخدم 1'**
+  String get demoUser1;
+
+  /// No description provided for @demoUser2.
+  ///
+  /// In ar, this message translates to:
+  /// **'المستخدم 2'**
+  String get demoUser2;
+
   /// No description provided for @homePrivacy.
   ///
   /// In ar, this message translates to:

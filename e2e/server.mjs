@@ -31,6 +31,7 @@ const types = {
   '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
   '.bin': 'application/octet-stream',
+  '.zip': 'application/zip',
   '.frag': 'application/octet-stream',
 };
 

@@ -107,6 +107,7 @@ class CardData {
     required this.fastest,
     required this.footer,
     required this.dateRange,
+    this.sampleLabel,
   });
 
   final ChatSource source;
@@ -133,6 +134,10 @@ class CardData {
 
   /// The dates the card covers.
   final String dateRange;
+
+  /// The badge of a sample chat that ships with the app; null on the card of
+  /// a real chat, which then looks exactly as it always did.
+  final String? sampleLabel;
 
   /// Every tappable tile, in the order the reveal shows them.
   List<TileId> get revealOrder => [
@@ -174,7 +179,14 @@ SplitStat _mediaStat(AnalysisResult r) => switch (r.cardVariant) {
 };
 
 /// Builds the card's content from a result (docs/plan.md, section 12).
-CardData buildCardData(AnalysisResult r, List<Person> people, Phrases p) {
+///
+/// [sample] marks the card of a sample chat that ships with the app.
+CardData buildCardData(
+  AnalysisResult r,
+  List<Person> people,
+  Phrases p, {
+  bool sample = false,
+}) {
   final variant = r.cardVariant;
   final total = r.totalMessages.total;
   final days = r.days;
@@ -276,6 +288,7 @@ CardData buildCardData(AnalysisResult r, List<Person> people, Phrases p) {
     fastest: fastest,
     footer: p.footer,
     dateRange: p.footerRange(r.startDate, r.endDate),
+    sampleLabel: sample ? p.sampleChat : null,
   );
 }
 

@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'demo_link.dart';
 import 'language/language_store.dart';
 import 'picker/source_picker.dart';
 import 'platform_web.dart' if (dart.library.io) 'platform_io.dart' as platform;
@@ -20,6 +24,8 @@ class AppServices {
     this.analysisReady = _alwaysReady,
     this.language = const DeviceLanguage(),
     this.wideLayouts = false,
+    this.loadSample = loadBundledSample,
+    this.demoLink = const NoDemoLink(),
   });
 
   /// Android: system picker, background isolate, system share sheet.
@@ -50,6 +56,19 @@ class AppServices {
 
   /// Whether wide windows get their own layouts (AppLayout). Only the website.
   final bool wideLayouts;
+
+  /// The bytes of a sample chat that ships with the app (an asset).
+  final Future<Uint8List> Function(String asset) loadSample;
+
+  /// The website's `?demo=` link. Nothing on Android.
+  final DemoLink demoLink;
+}
+
+/// Reads a sample chat from the app's own assets: from the APK on Android,
+/// from the site itself on the web. Never from anywhere else.
+Future<Uint8List> loadBundledSample(String asset) async {
+  final data = await rootBundle.load(asset);
+  return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
 }
 
 /// Opens [url] outside the app. The app itself never talks to the network.

@@ -62,6 +62,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeHow3 => 'شاهد حكايتكم بالأرقام';
 
   @override
+  String get homeNoFile => 'ما عندك ملف؟ جرّب مثالًا';
+
+  @override
+  String get demoInstagram => 'مثال إنستغرام';
+
+  @override
+  String get demoWhatsapp => 'مثال واتساب';
+
+  @override
+  String get demoUser1 => 'المستخدم 1';
+
+  @override
+  String get demoUser2 => 'المستخدم 2';
+
+  @override
   String get homePrivacy =>
       'كل التحليل يتم على جهازك. لا شيء يُرفع إلى أي مكان.';
 

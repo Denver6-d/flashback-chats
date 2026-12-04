@@ -58,8 +58,9 @@ class PathByteSource implements ByteSource {
 /// Runs the analysis session in a background Dart isolate.
 ///
 /// The isolate receives a file path, opens the file itself and keeps the
-/// parsed chat. Only names, counts and dates are sent back. [cancel] kills
-/// the isolate, which frees everything it held.
+/// parsed chat. (A bundled sample has no path: its bytes are sent instead.)
+/// Only names, counts and dates are sent back. [cancel] kills the isolate,
+/// which frees everything it held.
 class IsolateRunner implements AnalysisRunner {
   Isolate? _isolate;
   SendPort? _commands;
@@ -160,7 +161,7 @@ class IsolateRunner implements AnalysisRunner {
     PickedFile file, {
     RunnerProgress? onProgress,
   }) async {
-    final data = await _request(['inspect', file.path], onProgress);
+    final data = await _request(['inspect', _target(file)], onProgress);
     return ChatInspection.fromJson(_deepCast(data));
   }
 
@@ -171,7 +172,7 @@ class IsolateRunner implements AnalysisRunner {
   }) async {
     final data = await _request([
       'openInstagram',
-      [for (final part in parts) part.path],
+      [for (final part in parts) _target(part)],
     ], onProgress);
     return [
       for (final c in _deepCast(data)['list']! as List<Object?>)
@@ -223,6 +224,10 @@ class IsolateRunner implements AnalysisRunner {
 
   @override
   void dispose() => cancel();
+
+  /// What the isolate opens: the path of a picked file, or the bytes of a
+  /// bundled sample.
+  static Object _target(PickedFile file) => file.bytes ?? file.path;
 }
 
 /// Maps that crossed an isolate boundary arrive as `Map<Object?, Object?>`;
@@ -244,10 +249,10 @@ void _isolateMain(SendPort out) {
   final session = AnalysisSession();
   // The parts of the open Instagram export. They are opened for one command
   // at a time, so that nothing holds the picker's copies in between.
-  var parts = <PathByteSource>[];
+  var parts = <ByteSource>[];
   Future<void> closeParts() async {
     for (final part in parts) {
-      await part.close();
+      if (part is PathByteSource) await part.close();
     }
   }
 
@@ -261,16 +266,20 @@ void _isolateMain(SendPort out) {
     try {
       switch (command[0]) {
         case 'inspect':
-          final info = await _inspectFile(
-            session,
-            command[1]! as String,
-            progress,
-          );
+          final target = command[1];
+          final info = target is Uint8List
+              ? await session.inspect(
+                  MemoryByteSource(target, name: 'sample'),
+                  onProgress: progress,
+                )
+              : await _inspectFile(session, target! as String, progress);
           out.send({'t': 'inspected', 'data': info.toJson()});
         case 'openInstagram':
           parts = [
-            for (final path in command[1]! as List<Object?>)
-              PathByteSource(path! as String),
+            for (final target in command[1]! as List<Object?>)
+              target is Uint8List
+                  ? MemoryByteSource(target, name: 'sample')
+                  : PathByteSource(target! as String),
           ];
           // Closed before the answer: the caller may delete the files as soon
           // as it has it.

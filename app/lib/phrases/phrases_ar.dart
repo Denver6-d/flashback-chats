@@ -173,6 +173,9 @@ class ArabicPhrases extends Phrases {
   };
 
   @override
+  String get sampleChat => 'محادثة تجريبية';
+
+  @override
   String get and => 'و';
 
   @override

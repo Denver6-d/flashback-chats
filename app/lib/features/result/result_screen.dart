@@ -12,6 +12,7 @@ import '../../widgets/app_layout.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fb_icon.dart';
 import '../../widgets/phone_column.dart';
+import '../demo/demo_chat.dart';
 import '../flow/chat_session.dart';
 import 'card_export.dart';
 import 'card_marks.dart';
@@ -152,8 +153,18 @@ class ResultScreenState extends State<ResultScreen>
     if (png != null) await Services.of(context).sharer.savePng(png);
   }
 
+  /// The two sides as shown. A sample's people have names in the app's
+  /// language, whatever the file calls them.
+  List<Person> get _people {
+    final view = widget.view;
+    if (!view.demo) return view.people;
+    return demoPeople([
+      for (final person in view.people) person.name,
+    ], AppLocalizations.of(context));
+  }
+
   SheetContent _content(TileId tile, Phrases phrases) =>
-      buildSheet(tile, widget.view.result, widget.view.people, phrases);
+      buildSheet(tile, widget.view.result, _people, phrases);
 
   void _onTile(TileId tile, Phrases phrases) {
     final desktop = AppLayout.of(context).isDesktop;
@@ -209,7 +220,12 @@ class ResultScreenState extends State<ResultScreen>
   /// The card, scaled to the room it gets. Nothing but the card itself is in
   /// the boundary that is exported.
   Widget _card(Phrases phrases, AppLayout layout) {
-    final data = buildCardData(widget.view.result, widget.view.people, phrases);
+    final data = buildCardData(
+      widget.view.result,
+      _people,
+      phrases,
+      sample: widget.view.demo,
+    );
     Widget card = ClipRRect(
       borderRadius: BorderRadius.circular(cardCornerRadius),
       child: RepaintBoundary(
