@@ -137,6 +137,29 @@ void main() {
     expect(h.last['t'], WorkerMessage.inspected);
   });
 
+  test('reset closes the open export and forgets the conversation', () async {
+    final h = Harness();
+    await h.host.openInstagram([
+      fileOf(
+        buildZip([TestZipEntry('$inbox/sara_1/message_1.json', _sara(0, 8))])
+            .bytes,
+        'instagram.zip',
+      ),
+    ]);
+    final id = h.conversations.single.id;
+    await h.select(id);
+    expect(h.last['t'], WorkerMessage.inspected);
+
+    await h.host.command(jsonEncode({'t': WorkerMessage.reset}));
+    expect(h.last['t'], WorkerMessage.inspected, reason: 'no answer to reset');
+    expect(h.host.lastSources, isEmpty, reason: 'the files are let go');
+
+    await h.analyze();
+    expect(h.last, {'t': 'error', 'code': null, 'detail': 'StateError'});
+    await h.select(id);
+    expect(h.last, {'t': 'error', 'code': null, 'detail': 'StateError'});
+  });
+
   test('typed errors keep their code', () async {
     final h = Harness();
     await h.host.openInstagram([

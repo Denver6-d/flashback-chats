@@ -224,7 +224,7 @@ for (const [width, height] of DESKTOPS) {
     expect(rec.requests.filter((r) => r.at >= exportAt).map((r) => r.url),
       'requests after the export was picked').toEqual([]);
 
-    // A new visit: the next chat of the same one would start its own worker.
+    // A new visit, to start again from the home screen.
     await openApp(page, site.origin);
     await tap(page, /واتساب/);
     await expect(button(page, 'اختر الملف')).toBeVisible();

@@ -24,11 +24,15 @@ import 'chat_session.dart';
 /// the ring is seen at 100 % before the card appears.
 const Duration analyzingSettle = Duration(milliseconds: 350);
 
-const String guideRouteName = 'whatsapp-guide';
-const String instagramGuideRouteName = 'instagram-guide';
+const String whatsAppGuideTag = 'whatsapp-guide';
+const String instagramGuideTag = 'instagram-guide';
 
-Route<T> _page<T>(Widget child, {String? name}) => MaterialPageRoute<T>(
-  settings: RouteSettings(name: name),
+/// [tag] marks a screen the flow returns to. It is kept in the route's
+/// arguments, not as its name: on the website, Flutter writes every new route
+/// name into the browser's history, and each such change makes the browser
+/// ask the site for its icon again, a request after the file was picked.
+Route<T> _page<T>(Widget child, {String? tag}) => MaterialPageRoute<T>(
+  settings: RouteSettings(arguments: tag),
   builder: (_) => child,
 );
 
@@ -43,8 +47,8 @@ PageRouteBuilder<T> _fade<T>(Widget child) => PageRouteBuilder<T>(
 );
 
 bool _isGuideOrFirst(Route<dynamic> route) =>
-    route.settings.name == guideRouteName ||
-    route.settings.name == instagramGuideRouteName ||
+    route.settings.arguments == whatsAppGuideTag ||
+    route.settings.arguments == instagramGuideTag ||
     route.isFirst;
 
 /// The quick inspection that follows picking or sharing a file. Its progress
@@ -74,7 +78,7 @@ abstract final class ChatFlow {
     Navigator.of(context).push(
       _page<void>(
         const InstagramGuideScreen(onPickFiles: pickInstagramFiles),
-        name: instagramGuideRouteName,
+        tag: instagramGuideTag,
       ),
     );
   }
@@ -83,7 +87,7 @@ abstract final class ChatFlow {
     Navigator.of(context).push(
       _page<void>(
         const WhatsAppGuideScreen(onPickFile: pickWhatsAppFile),
-        name: guideRouteName,
+        tag: whatsAppGuideTag,
       ),
     );
   }
@@ -101,7 +105,7 @@ abstract final class ChatFlow {
           sharedFile: file,
           onSharedFile: inspectFile,
         ),
-        name: guideRouteName,
+        tag: whatsAppGuideTag,
       ),
     );
     if (file == null) unawaited(_showError(navigator, ErrorKind.notAChat));
@@ -619,7 +623,7 @@ abstract final class ChatFlow {
             ),
           ),
         ),
-        name: 'unsupported-browser',
+        tag: 'unsupported-browser',
       ),
       (_) => false,
     );

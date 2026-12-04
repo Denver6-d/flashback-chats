@@ -9,20 +9,40 @@ import 'package:web/web.dart' as web;
 
 import '../picker/source_picker.dart';
 import 'analysis_runner.dart';
+import 'worker_keeper.dart';
 
-/// Starts analysis workers (docs/plan.md, 9.2).
+/// The page's analysis worker (docs/plan.md, 9.2).
 ///
 /// [check] starts one worker as soon as the app runs and waits for its
 /// `ready` message. If that does not arrive within [workerReadyTimeout], the
 /// browser cannot analyse a chat off the page's thread, and the app shows
 /// "open in Safari or Chrome" instead. There is no fallback that parses on
 /// the page's thread.
+///
+/// That worker is then kept for the whole visit and used for every chat
+/// ([keeper]), so picking a second file loads nothing.
 class WorkerPool {
   WorkerPool({this.scriptUrl = workerScriptUrl});
 
   final String scriptUrl;
-  web.Worker? _spare;
   Future<bool>? _check;
+
+  late final WorkerKeeper<web.Worker> keeper = WorkerKeeper(
+    start: () => web.Worker(scriptUrl.toJS),
+    stop: (worker) {
+      _detach(worker);
+      worker.terminate();
+    },
+    clear: (worker) {
+      _detach(worker);
+      worker.postMessage(jsonEncode({'t': WorkerMessage.reset}).toJS);
+    },
+  );
+
+  static void _detach(web.Worker worker) {
+    worker.onmessage = null;
+    worker.onerror = null;
+  }
 
   Future<bool> check() => _check ??= _probe();
 
@@ -46,21 +66,13 @@ class WorkerPool {
       workerReadyTimeout,
       onTimeout: () => false,
     );
-    worker.onmessage = null;
-    worker.onerror = null;
+    _detach(worker);
     if (ok) {
-      _spare = worker;
+      keeper.keep(worker);
     } else {
       worker.terminate();
     }
     return ok;
-  }
-
-  /// A worker for one chat: the one the check started, if still unused.
-  web.Worker take() {
-    final spare = _spare;
-    _spare = null;
-    return spare ?? web.Worker(scriptUrl.toJS);
   }
 }
 
@@ -74,29 +86,52 @@ String? _typeOf(JSAny? data) {
   }
 }
 
-/// Runs one analysis session in a dedicated Web Worker running the same Dart
-/// code as the Android isolate. The picked `File` is posted by reference;
-/// only names, counts and dates come back. [cancel] terminates the worker.
+/// Runs one analysis session in the page's Web Worker, which runs the same
+/// Dart code as the Android isolate. The picked `File` is posted by
+/// reference; only names, counts and dates come back.
+///
+/// The worker is borrowed from [WorkerPool.keeper] at the first step and
+/// given back when the chat is left ([dispose] or [cancel]): it then forgets
+/// the chat and serves the next one. Only if a step is still running is the
+/// worker ended instead, since a step cannot be stopped half-way.
 class WebWorkerRunner implements AnalysisRunner {
   WebWorkerRunner(this._pool);
+
+  static const _stopped = AnalysisFailure('the analysis worker stopped');
 
   final WorkerPool _pool;
   web.Worker? _worker;
   Completer<Map<String, Object?>>? _pending;
   RunnerProgress? _onProgress;
   bool _closed = false;
+  bool _broken = false;
+
+  WorkerKeeper<web.Worker> get _keeper => _pool.keeper;
+
+  bool get _busy {
+    final pending = _pending;
+    return pending != null && !pending.isCompleted;
+  }
 
   web.Worker _start() {
     final existing = _worker;
     if (existing != null) return existing;
-    final worker = _pool.take();
+    final worker = _keeper.take(this, cancel);
     worker.onmessage = ((web.MessageEvent event) => _onMessage(
       event.data,
     )).toJS;
-    worker.onerror = ((web.Event _) {
-      _fail(const AnalysisFailure('the analysis worker stopped'));
-    }).toJS;
+    worker.onerror = ((web.Event _) => _crashed()).toJS;
     return _worker = worker;
+  }
+
+  /// The worker failed: it is ended, and this chat cannot go on.
+  void _crashed() {
+    _broken = true;
+    if (_worker != null) {
+      _worker = null;
+      _keeper.release(this, reusable: false);
+    }
+    _fail(_stopped);
   }
 
   void _onMessage(JSAny? data) {
@@ -140,6 +175,7 @@ class WebWorkerRunner implements AnalysisRunner {
     RunnerProgress? onProgress,
   ) async {
     if (_closed) throw const AnalysisCancelled();
+    if (_broken) throw _stopped;
     if (_pending != null) throw StateError('the runner is busy');
     final completer = Completer<Map<String, Object?>>();
     // cancel() may fail this before anyone awaits it.
@@ -225,8 +261,11 @@ class WebWorkerRunner implements AnalysisRunner {
   void cancel() {
     if (_closed) return;
     _closed = true;
-    _worker?.terminate();
-    _worker = null;
+    if (_worker != null) {
+      _worker = null;
+      // A running step cannot be stopped half-way: then the worker is ended.
+      _keeper.release(this, reusable: !_busy);
+    }
     _fail(const AnalysisCancelled());
   }
 

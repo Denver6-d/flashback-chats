@@ -179,6 +179,34 @@ void main() {
     expect(fresh.last, {'t': 'error', 'code': null, 'detail': 'StateError'});
   });
 
+  test('reset forgets the chat; the same worker then serves the next one', () async {
+    final h = Harness();
+    await h.host.inspect(fileOf(utf8.encode(inventedChat()), 'a.txt'));
+    expect(h.last['t'], WorkerMessage.inspected);
+    expect(h.host.lastSource, isNotNull);
+
+    final before = h.messages.length;
+    await h.host.command(jsonEncode({'t': WorkerMessage.reset}));
+    expect(h.messages.length, before, reason: 'reset answers nothing');
+    expect(h.host.lastSources, isEmpty, reason: 'the file is let go');
+
+    // The chat is gone: analyze fails as on a fresh worker.
+    await h.host.command(
+      jsonEncode({'t': WorkerMessage.analyze, 'period': 'wholeChat', 'word': null}),
+    );
+    expect(h.last, {'t': 'error', 'code': null, 'detail': 'StateError'});
+
+    // The next chat is analysed alone.
+    await h.host.inspect(fileOf(utf8.encode(inventedChat(days: 3)), 'b.txt'));
+    await h.host.command(
+      jsonEncode({'t': WorkerMessage.analyze, 'period': 'wholeChat', 'word': null}),
+    );
+    final result = AnalysisResult.fromJson(
+      (h.last['data']! as Map).cast<String, Object?>(),
+    );
+    expect(result.totalMessages.total, 12);
+  });
+
   test('ready is the first message of a worker', () {
     final h = Harness();
     h.host.sendReady();

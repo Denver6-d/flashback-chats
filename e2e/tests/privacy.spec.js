@@ -13,7 +13,7 @@
 // must be in place before the pick (no font request after it).
 import { test, expect } from '@playwright/test';
 import { startServer } from '../server.mjs';
-import { syntheticChat, writeChat } from '../support/chats.mjs';
+import { groupChat, syntheticChat, writeChat } from '../support/chats.mjs';
 import {
   button, fillSetupAndGo, instrument, openApp, pickChat, tap, waitForCard,
 } from '../support/app.mjs';
@@ -97,6 +97,64 @@ test('the whole session talks only to the site, and to nobody after the pick', a
   expect(stored).toEqual({
     local: 0, session: 0, cookies: '', databases: 0, caches: 0, serviceWorkers: 0,
   });
+});
+
+test('one worker for the whole visit: chat after chat, then a sample, and no request after the first pick but the sample file', async ({ browser }) => {
+  test.setTimeout(300_000);
+  // The desktop layout has "another chat" on the result.
+  const context = await browser.newContext({
+    viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, serviceWorkers: 'block',
+  });
+  const page = await context.newPage();
+  const rec = await instrument(page);
+  const save = () => button(page, 'احفظ الصورة');
+  const choose = async (path) => {
+    const chooser = page.waitForEvent('filechooser');
+    await tap(page, 'اختر الملف');
+    await (await chooser).setFiles(path);
+  };
+
+  await openApp(page, site.origin);
+  // 1. A first chat, all the way to the card.
+  const pickedAt = await pickChat(page, writeChat(syntheticChat({ messages: 2000 })));
+  await fillSetupAndGo(page, { period: 'كل المحادثة' });
+  await expect(save()).toBeVisible({ timeout: 120_000 });
+  await expect(button(page, /2,000/)).toBeVisible();
+
+  // 2. Another file, which the worker refuses (a group): back to the guide.
+  await tap(page, 'محادثة أخرى');
+  await pickChat(page, writeChat(groupChat()));
+  await expect(page.getByText('هذه محادثة جماعية')).toBeVisible({ timeout: 60_000 });
+  await tap(page, 'اختر محادثة أخرى');
+
+  // 3. A third chat from the guide, to the card: its own numbers only.
+  await choose(writeChat(syntheticChat({ messages: 2500 })));
+  await fillSetupAndGo(page, { period: 'كل المحادثة' });
+  await expect(save()).toBeVisible({ timeout: 120_000 });
+  await expect(button(page, /2,500/)).toBeVisible();
+
+  // 4. A sample.
+  await tap(page, 'محادثة أخرى');
+  await tap(page, 'مثال إنستغرام');
+  await expect(save()).toBeVisible({ timeout: 120_000 });
+  await expect(save()).not.toHaveAttribute('aria-disabled', 'true', { timeout: 30_000 });
+  await expect(button(page, /3,693/)).toBeVisible();
+  await page.waitForTimeout(1500);
+
+  const paths = (list) => list.map((r) => new URL(r.url).pathname);
+  // After the first pick: the sample's own file, documented, and nothing else.
+  expect(paths(rec.requests.filter((r) => r.at >= pickedAt)), 'requests after the first pick')
+    .toEqual(['/assets/assets/demo/instagram_demo.zip']);
+  // The worker's script was loaded once in the whole visit, before the pick.
+  const worker = rec.requests.filter((r) => new URL(r.url).pathname === '/flashback_worker.js');
+  expect(worker.length).toBe(1);
+  expect(worker[0].at).toBeLessThan(pickedAt);
+
+  expect(rec.requests.filter((r) => new URL(r.url).origin !== site.origin)).toEqual([]);
+  expect(rec.failures, 'failed requests').toEqual([]);
+  expect(rec.consoleErrors).toEqual([]);
+  expect(await page.evaluate(() => window.__csp), 'CSP violations').toEqual([]);
+  await context.close();
 });
 
 test('with the network switched off after the page loaded, the flow still works', async ({ page, context }) => {

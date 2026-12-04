@@ -37,7 +37,7 @@ The app never needs your chat to leave your device, and the project is built so 
 - **All analysis happens on the device**: in a background isolate on Android, in a Web Worker on the website. There is no server and no account.
 - **The Android app has no INTERNET permission.** The manifest removes it even if a plugin asks for it, and CI builds the release APK and fails unless its permission list matches an allow-list (`tool/check_apk_permissions.dart`).
 - **The website loads only its own files.** A strict Content-Security-Policy (`app/web/_headers`: `default-src 'self'`, `connect-src 'self'`, no frames, no forms) makes the browser itself refuse any other host. Fonts, emoji fallback fonts and the CanvasKit renderer are self-hosted; no CDN, no service worker.
-- **End-to-end tests prove it on the built site** (`e2e/tests/privacy.spec.js`, `instagram.spec.js`, `demo.spec.js`, Playwright in CI): every request of a whole session goes to the site's own origin; **zero requests after the file is picked**; the flow completes with the network switched off after the page has loaded; no cookie, storage entry, cache or service worker is left behind.
+- **End-to-end tests prove it on the built site** (`e2e/tests/privacy.spec.js`, `instagram.spec.js`, `demo.spec.js`, Playwright in CI): every request of a whole session goes to the site's own origin; **zero requests after the first file is picked**, even across several chats in one visit (the page keeps one analysis worker for the whole visit, and the worker forgets each chat when you leave it); the flow completes with the network switched off after the page has loaded; no cookie, storage entry, cache or service worker is left behind.
 - **No tracking code.** `tool/check_privacy.dart` fails CI if the lockfile contains an HTTP client, analytics, crash-reporting, ads or remote-font package, or if the source uses a network API.
 - **Nothing is stored**, except the language a website visitor switches to. The only file the app writes is the card image you choose to share.
 - **No private chats in the repository.** Test data is invented, plus sanitized exports of one throwaway test conversation between the developer's own phones, used to pin down the exact export formats. Every fixture folder says where its files come from, and CI enforces it (`tool/check_fixtures.dart`).
@@ -47,6 +47,7 @@ Honest notes:
 - Like any website, the host (Cloudflare Pages) sees a visitor's IP address when the site's files load. No chat data is involved.
 - On the free `pages.dev` address, Cloudflare adds two response headers of its own, `Report-To` and `NEL`, which ask Chromium-based browsers to report *failed page loads* to Cloudflare. `app/web/_headers` asks for them to be dropped, but on `pages.dev` they cannot be removed. Such a report holds the address of a file of the site and an error type, never chat content: a chat is not part of any address or request. Details in [`docs/deploy-cloudflare.md`](docs/deploy-cloudflare.md).
 - "Try a sample" loads the sample file with one request to the site itself; the tests above cover it.
+- One exception to "zero requests": if you cancel while a file is still being analysed, or the worker crashes, the page stops that worker. The next chat then loads the worker's script (`flashback_worker.js`) from the site once more. It is the same file every visitor loads, and the request carries no chat data.
 
 ## Architecture
 
@@ -190,7 +191,7 @@ The full reasoning is in [`docs/plan.md`](docs/plan.md); the export formats are 
 - **كل التحليل يتم على الجهاز:** في isolate في الخلفية على أندرويد، وفي Web Worker في الموقع. لا خادم ولا حساب.
 - **تطبيق أندرويد بلا صلاحية INTERNET.** ملف manifest يحذفها حتى لو طلبتها إضافة، ونظام CI يبني نسخة الإصدار APK ويفشل إن لم تطابق صلاحياتها قائمة مسموحة (`tool/check_apk_permissions.dart`).
 - **الموقع يحمّل ملفاته هو فقط.** سياسة أمان محتوى صارمة (`app/web/_headers`: ‏`default-src 'self'` و`connect-src 'self'`، بلا إطارات ولا نماذج) تجعل المتصفح نفسه يرفض أي نطاق آخر. الخطوط وخطوط الإيموجي ومحرك الرسم CanvasKit كلها مستضافة في الموقع نفسه، بلا CDN وبلا service worker.
-- **اختبارات شاملة تثبت ذلك على الموقع المبني** (`e2e/tests/privacy.spec.js` و`instagram.spec.js` و`demo.spec.js`، بأداة Playwright ضمن CI): كل طلب في الجلسة كلها يذهب إلى نطاق الموقع نفسه، **ولا طلب واحد بعد اختيار الملف**، وتكتمل الخطوات والشبكة مقطوعة بعد تحميل الصفحة، ولا يبقى كوكي ولا تخزين ولا cache ولا service worker.
+- **اختبارات شاملة تثبت ذلك على الموقع المبني** (`e2e/tests/privacy.spec.js` و`instagram.spec.js` و`demo.spec.js`، بأداة Playwright ضمن CI): كل طلب في الجلسة كلها يذهب إلى نطاق الموقع نفسه، **ولا طلب واحد بعد اختيار أول ملف**، حتى مع عدة محادثات في الزيارة نفسها (تُبقي الصفحة worker واحدًا للتحليل طوال الزيارة، وهو ينسى كل محادثة حين تغادرها)، وتكتمل الخطوات والشبكة مقطوعة بعد تحميل الصفحة، ولا يبقى كوكي ولا تخزين ولا cache ولا service worker.
 - **لا شيفرة تتبّع.** الأداة `tool/check_privacy.dart` تُفشل CI إذا احتوى ملف القفل حزمة HTTP أو تحليلات أو تقارير أعطال أو إعلانات أو خطوط عن بُعد، أو إذا استعملت الشيفرة واجهة شبكة.
 - **لا شيء يُخزَّن** سوى اللغة التي يختارها زائر الموقع. والملف الوحيد الذي يكتبه التطبيق هو صورة البطاقة التي تختار مشاركتها.
 - **لا محادثات خاصة في المستودع.** بيانات الاختبار مؤلَّفة، ومعها تصديرات منقَّحة لمحادثة اختبار واحدة أُنشئت لهذا الغرض بين هاتفَي المطوّر لضبط صيغ الملفات بدقة. كل مجلد بيانات يذكر مصدر ملفاته، وCI يفرض ذلك (`tool/check_fixtures.dart`).
@@ -200,6 +201,7 @@ The full reasoning is in [`docs/plan.md`](docs/plan.md); the export formats are 
 - مثل أي موقع، يرى المستضيف (Cloudflare Pages) عنوان IP للزائر عند تحميل ملفات الموقع. لا علاقة لذلك ببيانات المحادثة.
 - على العنوان المجاني `pages.dev` تضيف Cloudflare ترويستين من عندها، `Report-To` و`NEL`، تطلبان من المتصفحات المبنية على Chromium إبلاغ Cloudflare عن *فشل تحميل الصفحة*. يطلب الملف `app/web/_headers` حذفهما، لكن ذلك غير ممكن على `pages.dev`. مثل هذا البلاغ يحمل عنوان ملف من ملفات الموقع ونوع الخطأ، ولا يحمل محتوى محادثة أبدًا: المحادثة ليست جزءًا من أي عنوان أو طلب. التفاصيل في [`docs/deploy-cloudflare.md`](docs/deploy-cloudflare.md).
 - «جرّب مثالًا» يحمّل ملف المثال بطلب واحد إلى الموقع نفسه، والاختبارات أعلاه تشمله.
+- استثناء وحيد من «ولا طلب واحد»: إذا ألغيت والملف ما زال قيد التحليل، أو تعطّل الـ worker، توقف الصفحة ذلك الـ worker، فتحمّل المحادثة التالية ملفه (`flashback_worker.js`) من الموقع مرة أخرى. هو الملف نفسه الذي يحمّله كل زائر، والطلب لا يحمل أي شيء من المحادثة.
 
 ### البنية
 

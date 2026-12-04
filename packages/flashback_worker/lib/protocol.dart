@@ -4,7 +4,11 @@
 /// `{t: 'openInstagram', files: [File, …]}` — a File is passed by reference,
 /// its bytes are never copied to the page — or a JSON string
 /// `{"t": "select", "id": ...}` or
-/// `{"t": "analyze", "period": ..., "word": ...}`.
+/// `{"t": "analyze", "period": ..., "word": ...}` or `{"t": "reset"}`.
+///
+/// The page keeps one worker for its whole visit and uses it for every chat
+/// in turn. When a chat is left, the page sends `reset`: the worker forgets
+/// that chat and its files, and answers nothing.
 ///
 /// Worker → page: JSON strings. Only names, counts and dates cross: chat
 /// text never leaves the worker.
@@ -24,6 +28,9 @@ abstract final class WorkerMessage {
   static const String openInstagram = 'openInstagram';
   static const String select = 'select';
   static const String analyze = 'analyze';
+
+  /// Page → worker, between two chats: forget the last one.
+  static const String reset = 'reset';
 }
 
 /// The worker script, next to index.html.

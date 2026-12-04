@@ -136,7 +136,7 @@ The runner keeps a long-lived worker/isolate per session with a small JSON messa
 1. `inspect(files)` → detects the source, rejects groups/HTML exports, returns participants, date range, `MediaTyping`, and for Instagram the conversation list. For WhatsApp the full parse happens here and the `MessageTable` stays in the worker.
 2. `selectConversation(id)` (Instagram) → parses that thread.
 3. `analyze(period, customWord)` → computes stats from the table (milliseconds), runs the word pass, returns `AnalysisResult`.
-4. `dispose` → frees everything; on web `worker.terminate()`.
+4. `dispose` → frees everything. On Android the isolate ends. On the web the page keeps its one worker for the whole visit (`app/lib/platform/runner/worker_keeper.dart`) and sends it `reset`: the worker forgets the chat and its files, and serves the next chat. Starting a new worker would load its script again, a request after the pick. Only when a step is still running (the user cancelled) or the worker failed is it ended with `worker.terminate()`; the next chat then starts a new one, and that one request is documented in the README.
 
 Only small JSON crosses the boundary: names, counts, and date lists. Chat text never reaches the UI thread.
 
@@ -646,7 +646,8 @@ The solution:
    - The main thread posts the picked `File` objects to the worker. Browsers pass `File` by reference, so no bytes are copied and the UI thread never holds the chat.
    - The worker reads slices (1–4 MB) with `file.slice().arrayBuffer()`, decodes UTF-8 incrementally, parses, fills the `MessageTable`, and computes stats.
    - The parser is a plain loop. About every 100 ms (checked with a `Stopwatch` inside the loop) it posts a progress message, and at the end one small JSON result. The loop never needs to yield, because the worker has its own thread. Posted messages are queued to the main thread, which stays free to animate the progress screen.
-   - Cancel = `worker.terminate()`.
+   - Cancel while a step runs = `worker.terminate()`. Leaving a chat otherwise keeps the worker for the next chat, after a `reset` (section 3.5).
+   - Screens of the flow have no route names (they are tagged with route arguments): on the web, Flutter writes route names into the browser history, and each change makes the browser ask for the site's icon again.
 2. **No main-thread fallback.** If the worker cannot start, we never parse on the main thread. At app start, before any file is picked, the app creates the worker and waits for a `ready` message. If `new Worker()` throws, the worker reports an error, or no `ready` arrives within 5 seconds, the app shows a friendly screen (`features/unsupported_browser/`): "Open this page in Safari or Chrome", with a "copy link" button. This mainly affects in-app browsers.
 3. **Never touching what we do not need.** Zip handling reads the central directory and only the wanted entries by random access. Message text is dropped after each pass. Columns are typed arrays.
 

@@ -6,9 +6,10 @@ import 'package:web/web.dart' as web;
 import 'blob_byte_source.dart';
 import 'protocol.dart';
 
-/// The worker side of the protocol: one analysis session, driven by
-/// messages. Kept apart from the worker's entry point so it can be tested in
-/// a browser without starting a real worker.
+/// The worker side of the protocol: one analysis session at a time, driven
+/// by messages. The same worker serves every chat of a visit; [reset] makes
+/// it forget the last one. Kept apart from the worker's entry point so it can
+/// be tested in a browser without starting a real worker.
 class WorkerHost {
   WorkerHost(this._send, {this.now, this.localTime});
 
@@ -30,6 +31,13 @@ class WorkerHost {
   void _post(Map<String, Object?> message) => _send(jsonEncode(message));
 
   void sendReady() => _post({'t': WorkerMessage.ready});
+
+  /// Forgets the chat: its text, its message table, the open export and the
+  /// files it came from. Nothing is posted back.
+  void reset() {
+    _session.dispose();
+    lastSources = const [];
+  }
 
   void _progress(int done, int total) =>
       _post({'t': WorkerMessage.progress, 'done': done, 'total': total});
@@ -95,6 +103,9 @@ class WorkerHost {
       return _answer('', () => throw StateError('not a command'));
     }
     switch (message['t']) {
+      case WorkerMessage.reset:
+        reset();
+        return;
       case WorkerMessage.analyze:
         return _answer(WorkerMessage.result, () async {
           final result = await _session.analyze(
