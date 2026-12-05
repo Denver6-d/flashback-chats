@@ -1,5 +1,3 @@
-**Draft.** Notes for the first GitHub Release, used by `docs/release-android.md`. Fill in the checksum before publishing, and delete this line.
-
 ## Flashback Chats 1.0.0 · فلاش باك
 
 The story of one chat, in numbers: a single card for a WhatsApp or Instagram conversation between two people, made on your phone.
@@ -24,7 +22,7 @@ The story of one chat, in numbers: a single card for a WhatsApp or Instagram con
 1. Download `flashback-chats-1.0.0.apk` below, on an Android phone (Android 7 or newer).
 2. Open it, and allow your browser or file manager to install apps when Android asks.
 
-SHA-256: `PUT-THE-CHECKSUM-HERE`
+SHA-256: `2ec4bc022f2e90b586832f3d52372fff1690e83bf79fd54b94768a4c9e67b7f5`
 
 ### Known limits
 
