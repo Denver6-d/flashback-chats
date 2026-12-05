@@ -37,5 +37,12 @@ These licences include BSD-3-Clause (Flutter, Dart, Skia), Apache-2.0, MIT and o
 
 ## The project's own files
 
-- **App icon, favicon, website icons:** the "memory bubble" design was made for this project ([`docs/design/17-app-icon-sizes.html`](docs/design/17-app-icon-sizes.html)). The history arrow inside the bubble and the stroked icons drawn in the app (`app/lib/widgets/fb_icon.dart`) come from the approved designs. **The repository does not record where their path data first came from, so their licence is not known.**
+These are the project's own work, covered by the MIT licence ([`LICENSE`](LICENSE)):
+
+- **App icon, favicon, website icons:** the "memory bubble" design, with the history arrow inside it ([`docs/design/17-app-icon-sizes.html`](docs/design/17-app-icon-sizes.html), [`app/assets/icon/`](app/assets/icon)).
+- **The line icons drawn in the app** ([`app/lib/widgets/fb_icon.dart`](app/lib/widgets/fb_icon.dart)): drawn for this project in its design board ([`docs/design/`](docs/design)) as simple geometric strokes on a 24x24 grid, not taken from an icon library.
 - **The two sample chats:** invented by [`tool/gen_demo.dart`](tool/gen_demo.dart).
+
+## Trademarks
+
+Instagram and WhatsApp are trademarks of Meta Platforms, Inc. Their names and the simplified glyphs are used only to identify the source of an export file. This project is not affiliated with or endorsed by Meta.

@@ -152,6 +152,8 @@ The full reasoning is in [`docs/plan.md`](docs/plan.md); the export formats are 
 
 The code is under the [MIT licence](LICENSE). The app and the website also ship fonts and libraries made by others (Rubik, Noto, Roboto, Material Icons, Flutter, CanvasKit). They keep their own licences, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
+Instagram and WhatsApp are trademarks of Meta Platforms, Inc., named here only to identify the source of an export file; this project is not affiliated with or endorsed by Meta.
+
 ---
 
 <div dir="rtl">
@@ -277,5 +279,7 @@ docs/                      الخطة، وصيغ الملفات، والتصام
 ### الترخيص
 
 الشيفرة مرخّصة بـ [رخصة MIT](LICENSE). ويحمل التطبيق والموقع أيضًا خطوطًا ومكتبات من صنع غيرنا (Rubik و Noto و Roboto و Material Icons و Flutter و CanvasKit)، ولكلٍّ منها رخصته الخاصة، وهي مذكورة في [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+إنستغرام وواتساب علامتان تجاريتان لشركة Meta Platforms, Inc.، ويُذكر اسماهما هنا فقط لتعريف مصدر ملف التصدير؛ وهذا المشروع غير تابع لـ Meta ولا تعتمده.
 
 </div>
