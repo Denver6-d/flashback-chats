@@ -26,29 +26,36 @@ import {
   pickChat,
 } from '../support/app.mjs';
 
-// The longest the page's thread may stay busy in one go while the worker
-// parses the chat or computes the stats.
+// How many frames are drawn says little: it depends on how fast the machine
+// parses, and Chrome sometimes skips frames under load while the page's
+// code is not even running. Long tasks are the direct signal that the page's
+// thread was busy.
 //
-// How many frames are drawn in that time says little: it depends on how fast
-// the machine parses, and Chrome sometimes skips frames under load while the
-// page's code is not even running. A long task is the direct signal: if the
-// chat were parsed on the page's thread, the whole parse would be one long
-// task.
+// Parse job: the share of the window in which the page's thread was busy
+// (long-task time inside the window, divided by the window's length). A
+// fixed limit in milliseconds cannot work on every machine: CI parses the
+// whole chat in about 0.35 s, less than a normal long task on a slow laptop.
+// A share does not depend on the machine's speed: if the parse runs in the
+// worker, the page is busy for only a small part of the window; if it runs
+// on the page's thread, the page is busy for most of it.
 //
-// Measured on a Windows laptop (headless Chrome), 40 runs, Dec 2026:
-// - parse job: 1 to 3 long tasks (the page reacting to the pick), the
-//   longest usually 65-95 ms, at worst 267 ms. The limit is 600 ms, 2.2
-//   times the worst.
-// - stats job: 2 to 5 long tasks (the analysing screen is built just as the
-//   job starts), the longest usually 120-180 ms, at worst 573 ms. The limit
-//   is 1,200 ms, 2.1 times the worst.
-// With the parse forced onto the page's thread as well, the same laptop
-// showed one long task of 1.4 s in the parse job (two runs, 1,372 and
-// 1,463 ms), 2.3 times the parse limit. CI parses about four times faster:
-// there such a task would be roughly 0.35 s, under the limit, so this check
-// catches a parse on the page's thread on a machine like the laptop, not on
-// CI's fastest machines.
-const MAX_PARSE_LONG_TASK_MS = 600;
+// Measured, Dec 2026 (share of the parse window the page was busy):
+// - parse in the worker (as shipped): CI 0 (no long task at all); a Windows
+//   laptop, 20 runs: usually 0.06-0.11, 0.20 in one run where the whole
+//   machine was slow (the parse took 5.1 s instead of about 1.8 s).
+// - parse forced onto the page's thread as well (a temporary change, never
+//   shipped): CI 0.68, the laptop 0.87-0.89.
+// The limit, 0.33, is half of CI's 0.68: a parse on the page fails on CI
+// with twice the margin, and on the laptop with more. The laptop's usual
+// runs stay a third of the way to it; its slowest one reached 0.20.
+const MAX_PARSE_BLOCKED = 0.33;
+// And no single task may block the page for long during the parse, whatever
+// the share: a safety net for a freeze in a long window.
+const MAX_PARSE_LONG_TASK_MS = 1_200;
+// Stats job: the longest long task. Measured on the laptop, 40 runs: 2 to 5
+// long tasks (the analysing screen is built just as the job starts), the
+// longest usually 120-180 ms, at worst 573 ms. The limit is 1,200 ms, 2.1
+// times the worst.
 const MAX_STATS_LONG_TASK_MS = 1_200;
 
 let site;
@@ -108,16 +115,21 @@ async function job(page, from, type, after) {
 
 /**
  * The page's long tasks that overlap the window from [from] to [to] (page
- * times): also one that began before the window or ended after it, counted
- * with its whole duration.
+ * times). [longestTask] counts a task's whole duration, also when it began
+ * before the window or ended after it. [blocked] is the share of the window
+ * itself that long tasks covered (0 to 1).
  */
 async function longTasks(page, from, to) {
   return page.evaluate(([a, b]) => {
     const tasks = window.__longTasks.filter((t) => t.start < b && t.start + t.duration > a);
+    let busy = 0;
+    for (const t of tasks) busy += Math.min(b, t.start + t.duration) - Math.max(a, t.start);
     return {
       ms: Math.round(b - a),
       longTasks: tasks.length,
       longestTask: Math.round(Math.max(0, ...tasks.map((t) => t.duration))),
+      blockedMs: Math.round(busy),
+      blocked: Math.round((busy / (b - a)) * 1000) / 1000,
     };
   }, [from, to]);
 }
@@ -187,8 +199,9 @@ test('100k messages: parsed in the worker, the page is never blocked', async ({ 
     // The card counts all 100,000 messages.
     await expect(button(page, /100,000/)).toBeVisible();
 
-    // While the worker parses and computes, nothing keeps the page's thread
-    // busy for long: the parse and the stats did not run there.
+    // While the worker parses and computes, the page's thread stays mostly
+    // free: the parse and the stats did not run there.
+    expect(parseJob.blocked).toBeLessThan(MAX_PARSE_BLOCKED);
     expect(parseJob.longestTask).toBeLessThan(MAX_PARSE_LONG_TASK_MS);
     expect(statsJob.longestTask).toBeLessThan(MAX_STATS_LONG_TASK_MS);
     // The recorder itself works: the PNG export below is always a long task.
@@ -202,6 +215,10 @@ test('100k messages: parsed in the worker, the page is never blocked', async ({ 
     // Including the setup screen's first frame.
     expect(parse.longestFrameGap).toBeLessThan(600);
     // Same on the analysing screen, which shows for at least 3 seconds.
+    // CI is the reference for this limit (100-167 ms there). A slow machine
+    // can go over it now and then: on a Windows laptop, 2 runs in 40 had a
+    // 621 and a 688 ms gap, each one task on the page after the stats result
+    // was back, while the card is being prepared.
     expect(analyse.frames).toBeGreaterThan(20);
     expect(analyse.longestFrameGap).toBeLessThan(500);
     // docs/plan.md 9.1: 5 s on iPhone Safari; a desktop browser is well inside.
