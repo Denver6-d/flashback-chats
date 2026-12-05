@@ -2,7 +2,9 @@
 
 **The story of one chat, in numbers:** Wrapped-style stats for a single WhatsApp or Instagram conversation between two people, on one shareable 9:16 card, analysed entirely on your own device.
 
-**[Open the website](https://flashback-chats.pages.dev)** · try it without a file: **[Instagram sample](https://flashback-chats.pages.dev/?demo=instagram)** · **[WhatsApp sample](https://flashback-chats.pages.dev/?demo=whatsapp)** · [العربية ↓](#بالعربية)
+**[Open the website](https://flashback-chats.pages.dev)** · try it without a file: **[Instagram sample](https://flashback-chats.pages.dev/?demo=instagram)** · **[WhatsApp sample](https://flashback-chats.pages.dev/?demo=whatsapp)** · **[Download for Android (APK)](https://github.com/Denver6-d/flashback-chats/releases/latest)** · [العربية ↓](#بالعربية)
+
+The Android app needs Android 7 or newer. It is installed from outside the Play Store, and it asks for no permissions.
 
 <p>
   <img src="docs/media/phone-home-en.png" alt="Home screen on a phone: two sources and two sample chips" width="24%">
@@ -122,7 +124,7 @@ dart run tool/gen_demo.dart                             # rewrites the two sampl
 
 - Golden images of the card are compared pixel-exactly on the CI's Linux runner only and skipped elsewhere; `.github/workflows/goldens.yml` regenerates them.
 - Deploying the website: [`docs/deploy-cloudflare.md`](docs/deploy-cloudflare.md). Previewing it from a phone on the same Wi-Fi: [`docs/web-preview.md`](docs/web-preview.md).
-- Releasing the Android app: [`docs/release-android.md`](docs/release-android.md). It is not published yet.
+- Releasing the Android app: [`docs/release-android.md`](docs/release-android.md). Releases are on [GitHub](https://github.com/Denver6-d/flashback-chats/releases), signed with the owner's key.
 
 ## Key technical decisions
 
@@ -146,7 +148,7 @@ The full reasoning is in [`docs/plan.md`](docs/plan.md); the export formats are 
 - WhatsApp on Android exports GIFs as videos; an Android export without media cannot tell photos, stickers and voice notes apart.
 - Times in WhatsApp exports have no time zone, so a gap across a daylight-saving change can be off by one hour.
 - On the website, a name in a script other than Arabic or Latin (Chinese, for example) is drawn as boxes: the fonts for Arabic, Latin, emoji and symbols are self-hosted, and no other font is ever fetched.
-- The Android app is not published yet.
+- The Android app is not on the Play Store. Its releases are on [GitHub](https://github.com/Denver6-d/flashback-chats/releases), signed with the owner's key.
 
 ## License
 
@@ -162,7 +164,9 @@ Instagram and WhatsApp are trademarks of Meta Platforms, Inc., named here only t
 
 **حكاية محادثة واحدة بالأرقام:** إحصاءات على طريقة «Wrapped» لمحادثة واحدة بين شخصين من واتساب أو إنستغرام، في بطاقة واحدة بقياس 9:16 تصلح للمشاركة، وكل التحليل يتم على جهازك.
 
-**[افتح الموقع](https://flashback-chats.pages.dev)** · جرّب بلا ملف: **[مثال إنستغرام](https://flashback-chats.pages.dev/?demo=instagram)** · **[مثال واتساب](https://flashback-chats.pages.dev/?demo=whatsapp)**
+**[افتح الموقع](https://flashback-chats.pages.dev)** · جرّب بلا ملف: **[مثال إنستغرام](https://flashback-chats.pages.dev/?demo=instagram)** · **[مثال واتساب](https://flashback-chats.pages.dev/?demo=whatsapp)** · **[نزّل لأندرويد (APK)](https://github.com/Denver6-d/flashback-chats/releases/latest)**
+
+تطبيق أندرويد يحتاج Android 7 أو أحدث. يُثبَّت من خارج متجر Play، ولا يطلب أي صلاحية.
 
 <p>
   <img src="docs/media/phone-home-ar.png" alt="الشاشة الرئيسية على الهاتف: مصدران ومثالان" width="24%">
@@ -250,7 +254,7 @@ docs/                      الخطة، وصيغ الملفات، والتصام
 
 - الصور المرجعية للبطاقة تُقارَن بكسلًا ببكسل على Linux في CI فقط، وتُتخطّى في غيره.
 - نشر الموقع: [`docs/deploy-cloudflare.md`](docs/deploy-cloudflare.md). ومعاينته من هاتف على الشبكة نفسها: [`docs/web-preview.md`](docs/web-preview.md).
-- إصدار تطبيق أندرويد: [`docs/release-android.md`](docs/release-android.md). لم يُنشر بعد.
+- إصدار تطبيق أندرويد: [`docs/release-android.md`](docs/release-android.md). الإصدارات على [GitHub](https://github.com/Denver6-d/flashback-chats/releases)، موقّعة بمفتاح صاحب المشروع.
 
 ### أهم القرارات التقنية
 
@@ -274,7 +278,7 @@ docs/                      الخطة، وصيغ الملفات، والتصام
 - واتساب على أندرويد يصدّر صور GIF كفيديو، وتصدير أندرويد بلا وسائط لا يفرّق بين الصور والملصقات والرسائل الصوتية.
 - أوقات واتساب بلا منطقة زمنية، فقد تختلف مدة فجوة تعبر تغيير التوقيت الصيفي بساعة.
 - في الموقع يُرسم الاسم المكتوب بغير العربية واللاتينية (كالصينية) مربعات: خطوط العربية واللاتينية والإيموجي والرموز مستضافة في الموقع، ولا يُجلب أي خط آخر أبدًا.
-- تطبيق أندرويد لم يُنشر بعد.
+- تطبيق أندرويد ليس في متجر Play. إصداراته على [GitHub](https://github.com/Denver6-d/flashback-chats/releases)، موقّعة بمفتاح صاحب المشروع.
 
 ### الترخيص
 

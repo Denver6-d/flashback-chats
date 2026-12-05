@@ -1,5 +1,7 @@
 # Releasing the Android app on GitHub
 
+Version 1.0.0 was released on 2026-12-05.
+
 You do this yourself, by hand, on your own PC. Nothing in the repository can
 sign or publish the app: there is no keystore and no password in it, and
 none must ever be added. Commands are for PowerShell, from the repository
