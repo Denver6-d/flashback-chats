@@ -59,6 +59,10 @@ flutter:
 
   assets:
     - assets/fonts/OFL.txt
+    # The Material Icons font's licence (CC BY 4.0), copied unchanged from the
+    # Flutter SDK (bin/cache/artifacts/material_fonts/materialicons_license.txt).
+    # The font ships in the app and on the website, so its licence does too.
+    - assets/licenses/MaterialIcons-LICENSE.txt
     # The two invented sample chats of "try a sample" (tool/gen_demo.dart).
     - assets/demo/instagram_demo.zip
     - assets/demo/whatsapp_demo.zip

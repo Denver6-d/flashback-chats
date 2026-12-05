@@ -148,6 +148,10 @@ The full reasoning is in [`docs/plan.md`](docs/plan.md); the export formats are 
 - On the website, a name in a script other than Arabic or Latin (Chinese, for example) is drawn as boxes: the fonts for Arabic, Latin, emoji and symbols are self-hosted, and no other font is ever fetched.
 - The Android app is not published yet.
 
+## License
+
+The code is under the [MIT licence](LICENSE). The app and the website also ship fonts and libraries made by others (Rubik, Noto, Roboto, Material Icons, Flutter, CanvasKit). They keep their own licences, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
 ---
 
 <div dir="rtl">
@@ -269,5 +273,9 @@ docs/                      الخطة، وصيغ الملفات، والتصام
 - أوقات واتساب بلا منطقة زمنية، فقد تختلف مدة فجوة تعبر تغيير التوقيت الصيفي بساعة.
 - في الموقع يُرسم الاسم المكتوب بغير العربية واللاتينية (كالصينية) مربعات: خطوط العربية واللاتينية والإيموجي والرموز مستضافة في الموقع، ولا يُجلب أي خط آخر أبدًا.
 - تطبيق أندرويد لم يُنشر بعد.
+
+### الترخيص
+
+الشيفرة مرخّصة بـ [رخصة MIT](LICENSE). ويحمل التطبيق والموقع أيضًا خطوطًا ومكتبات من صنع غيرنا (Rubik و Noto و Roboto و Material Icons و Flutter و CanvasKit)، ولكلٍّ منها رخصته الخاصة، وهي مذكورة في [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 </div>

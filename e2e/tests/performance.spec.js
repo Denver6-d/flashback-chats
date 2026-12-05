@@ -212,7 +212,10 @@ test('100k messages: parsed in the worker, the page is never blocked', async ({ 
     // slowly.
     expect(parse.frames).toBeGreaterThanOrEqual(Math.floor(report.parseMs / 100));
     expect(parsing.longestFrameGap).toBeLessThan(400);
-    // Including the setup screen's first frame.
+    // Including the setup screen's first frame. CI is the reference for this
+    // limit (about 130 ms there). A slow machine can go over it now and
+    // then: on a Windows laptop, 2 runs in 40 had a 611 and a 630 ms gap.
+    // Both were slow runs, with a long task of 507 and 620 ms on the page.
     expect(parse.longestFrameGap).toBeLessThan(600);
     // Same on the analysing screen, which shows for at least 3 seconds.
     // CI is the reference for this limit (100-167 ms there). A slow machine

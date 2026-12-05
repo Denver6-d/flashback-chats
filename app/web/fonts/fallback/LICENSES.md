@@ -20,7 +20,9 @@ engine's list of paths can change). Nothing in this folder is modified.
 | `notosansmath/` | Noto Sans Math | SIL Open Font License 1.1, `notosansmath/OFL.txt` |
 
 Roboto, which the engine needs at start, is not here: `flutter build web
---no-web-resources-cdn` bundles it under `assets/fonts/fallback/`.
+--no-web-resources-cdn` bundles it under `assets/fonts/fallback/`. Its
+licence (Apache 2.0) ships at `fonts/roboto/LICENSE.txt`; see
+`THIRD_PARTY_NOTICES.md` at the repository root.
 
 The licence texts come from the official
 [google/fonts](https://github.com/google/fonts/tree/main/ofl) repository.

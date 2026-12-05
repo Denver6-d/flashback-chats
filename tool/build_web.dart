@@ -115,9 +115,26 @@ Future<void> main(List<String> args) async {
     'assets/assets/demo/instagram_demo.zip',
     'assets/assets/demo/whatsapp_demo.zip',
     '_headers',
+    // Each third-party font's licence ships with it (THIRD_PARTY_NOTICES.md),
+    // and Flutter's NOTICES covers the engine, CanvasKit and the packages.
+    'assets/NOTICES',
+    'assets/assets/fonts/OFL.txt',
+    'assets/assets/licenses/MaterialIcons-LICENSE.txt',
+    'fonts/roboto/LICENSE.txt',
   ]) {
     if (!File('$buildDir/$required').existsSync()) {
       _fail('$required is missing from $buildDir');
+    }
+  }
+  // Every self-hosted fallback font carries its OFL text in its folder.
+  for (final folder in Directory('$buildDir/fonts/fallback')
+      .listSync()
+      .whereType<Directory>()) {
+    final hasFont = folder
+        .listSync(recursive: true)
+        .any((f) => f is File && f.path.endsWith('.woff2'));
+    if (hasFont && !File('${folder.path}/OFL.txt').existsSync()) {
+      _fail('${folder.path} has a font but no OFL.txt');
     }
   }
   final bootstrap = File('$buildDir/flutter_bootstrap.js').readAsStringSync();

@@ -38,6 +38,9 @@ WhatsApp Chat*
 !app/assets/fonts/OFL.txt
 # Licence texts of the self-hosted fallback fonts.
 !app/web/fonts/fallback/**/OFL.txt
+# Licence texts of the fonts Flutter adds (THIRD_PARTY_NOTICES.md).
+!app/assets/licenses/MaterialIcons-LICENSE.txt
+!app/web/fonts/roboto/LICENSE.txt
 
 # --- end-to-end tests (dev tool) ---
 e2e/node_modules/

@@ -1,7 +1,8 @@
 // Documentation gate. Run from the repo root:
 //   dart run tool/check_docs.dart
 //
-// For README.md and every Markdown file under docs/ and app/assets/demo/:
+// For README.md, THIRD_PARTY_NOTICES.md and every Markdown file under docs/
+// and app/assets/demo/:
 //  - every relative link `[text](path)` points at a file or folder that
 //    exists;
 //  - every image, `![alt](path)` or `<img src="path">`, exists;
@@ -52,6 +53,7 @@ String _decode(String target) {
 void main() {
   final files = <File>[
     File('README.md'),
+    File('THIRD_PARTY_NOTICES.md'),
     for (final dir in ['docs', 'app/assets/demo'])
       ...Directory(dir)
           .listSync(recursive: true)
