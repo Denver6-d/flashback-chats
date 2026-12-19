@@ -151,15 +151,8 @@ class _FbIconPainter extends CustomPainter {
 
 /// The icons used by the screen designs (docs/design).
 abstract final class FbIcons {
-  static const instagram = FbIconData(
-    rects: [
-      [3, 3, 18, 18, 5],
-    ],
-    circles: [
-      [12, 12, 4],
-      [17.5, 6.5, 0.8],
-    ],
-  );
+  /// A plain round speech bubble, with no handset inside: a generic chat
+  /// icon, not WhatsApp's logo. No other brand's logo is drawn in the app.
   static const whatsapp = FbIconData(
     paths: ['M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z'],
   );

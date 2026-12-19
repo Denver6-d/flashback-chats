@@ -64,7 +64,7 @@ class HomeScreen extends StatelessWidget {
           subtitle: l.homeInstagramSub,
           color: FbColors.pink,
           foreground: FbColors.onPink,
-          icon: FbIcons.instagram,
+          icon: FbIcons.picture,
           onTap: onInstagram,
         ),
         const SizedBox(height: 14),
